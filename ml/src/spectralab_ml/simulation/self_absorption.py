@@ -88,32 +88,20 @@ def cowan_dieke_sa_factor(tau: float) -> float:
     return float((1.0 - math.exp(-tau)) / tau)
 
 
-def solve_cowan_dieke_tau(r_obs: float, r_theo: float) -> float:
-    """Solve for line 1 optical depth tau_0 from observed doublet ratio r_obs <= r_theo."""
-    if not math.isfinite(r_obs) or r_obs <= 0:
-        return 0.0
-    if r_obs >= r_theo - 1e-4:
+def solve_cowan_dieke_tau(r_obs: float, r_theo: float) -> float | None:
+    """Invert the doublet ratio for a finite nonnegative optical depth."""
+    if not (math.isfinite(r_obs) and math.isfinite(r_theo) and 1 < r_obs <= r_theo):
+        return None
+    if r_obs == r_theo:
         return 0.0
 
-    # f(tau) = (1 - exp(-tau)) / (1 - exp(-tau / r_theo)) - r_obs
-    def objective(tau: float) -> float:
-        num = 1.0 - math.exp(-tau)
-        den = 1.0 - math.exp(-tau / r_theo)
-        if den <= 1e-12:
+    def residual(tau: float) -> float:
+        if tau == 0:
             return r_theo - r_obs
-        return (num / den) - r_obs
+        return math.expm1(-tau) / math.expm1(-tau / r_theo) - r_obs
 
-    val_at_0 = r_theo - r_obs
-    val_at_50 = objective(50.0)
-
-    if val_at_0 * val_at_50 > 0:
-        return 50.0 if r_obs < 1.0 else 0.0
-
-    try:
-        sol = scipy.optimize.brentq(objective, 1e-4, 50.0, xtol=1e-5)
-        return float(sol)
-    except (ValueError, RuntimeError):
-        return 0.0
+    # At 40 optical depths even the weaker component is saturated in float64.
+    return float(scipy.optimize.brentq(residual, 0.0, 40.0 * r_theo))
 
 
 @dataclass(frozen=True)
@@ -122,18 +110,18 @@ class DoubletAbsorptionResult:
     element: str
     ion_stage: int
     status: str
-    observed_ratio: float
     theoretical_ratio: float
-    tau_line1: float
-    tau_line2: float
-    sa_factor_line1: float
-    sa_factor_line2: float
     line1_wl_nm: float
     line2_wl_nm: float
-    line1_i_obs: float
-    line2_i_obs: float
-    line1_i_corrected: float
-    line2_i_corrected: float
+    line1_i_obs: float | None
+    line2_i_obs: float | None
+    observed_ratio: float | None = None
+    tau_line1: float | None = None
+    tau_line2: float | None = None
+    sa_factor_line1: float | None = None
+    sa_factor_line2: float | None = None
+    line1_i_corrected: float | None = None
+    line2_i_corrected: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -142,7 +130,7 @@ class DoubletAbsorptionResult:
 @dataclass(frozen=True)
 class SelfAbsorptionReport:
     doublets: tuple[DoubletAbsorptionResult, ...]
-    mean_self_absorption_factor: float
+    mean_self_absorption_factor: float | None
     summary: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -158,19 +146,23 @@ def _extract_net_peak(
     flux: np.ndarray,
     target_wl: float,
     half_width_nm: float = 0.08,
-) -> tuple[float, float, bool]:
-    mask = np.abs(wave - target_wl) <= half_width_nm
-    if not np.any(mask) or np.sum(mask) < 2:
-        return 0.0, 0.0, False
-
-    bg_mask = (np.abs(wave - target_wl) >= 0.16) & (np.abs(wave - target_wl) <= 0.30)
-    bg = float(np.median(flux[bg_mask])) if np.any(bg_mask) else float(np.min(flux[mask]))
-    bg = max(bg, 1e-9)
-
-    peak = float(np.max(flux[mask]))
-    net = max(peak - bg, 0.0)
-    detected = (peak / bg >= 1.25) and net > 0.05 * bg
-    return net, peak, detected
+) -> tuple[float | None, bool]:
+    offset = wave - target_wl
+    peak_window = np.abs(offset) <= half_width_nm
+    left = (offset >= -0.30) & (offset <= -0.16)
+    right = (offset >= 0.16) & (offset <= 0.30)
+    peak_offsets = offset[peak_window]
+    if (
+        peak_offsets.size < 2
+        or peak_offsets.min() > 0
+        or peak_offsets.max() < 0
+        or not left.any()
+        or not right.any()
+    ):
+        return None, False
+    bg = max(float(np.median(flux[left | right])), 1e-9)
+    peak = float(np.max(flux[peak_window]))
+    return max(peak - bg, 0.0), peak >= 1.25 * bg
 
 
 def analyze_self_absorption(
@@ -190,105 +182,46 @@ def analyze_self_absorption(
     sa_factors: list[float] = []
 
     for d in CURATED_DOUBLETS:
-        # Check wavelength coverage
-        if (
-            d.line1_wl_vac < wave[0] + 0.3
-            or d.line1_wl_vac > wave[-1] - 0.3
-            or d.line2_wl_vac < wave[0] + 0.3
-            or d.line2_wl_vac > wave[-1] - 0.3
-        ):
-            results.append(
-                DoubletAbsorptionResult(
-                    name=d.name,
-                    element=d.element,
-                    ion_stage=d.ion_stage,
-                    status="not_covered",
-                    observed_ratio=0.0,
-                    theoretical_ratio=d.r_theo,
-                    tau_line1=0.0,
-                    tau_line2=0.0,
-                    sa_factor_line1=1.0,
-                    sa_factor_line2=1.0,
-                    line1_wl_nm=d.line1_wl_vac,
-                    line2_wl_nm=d.line2_wl_vac,
-                    line1_i_obs=0.0,
-                    line2_i_obs=0.0,
-                    line1_i_corrected=0.0,
-                    line2_i_corrected=0.0,
-                )
-            )
-            continue
-
-        net1, _peak1, det1 = _extract_net_peak(wave, flux, d.line1_wl_vac)
-        net2, _peak2, det2 = _extract_net_peak(wave, flux, d.line2_wl_vac)
-
-        if not (det1 and det2) or net1 <= 0 or net2 <= 0:
-            results.append(
-                DoubletAbsorptionResult(
-                    name=d.name,
-                    element=d.element,
-                    ion_stage=d.ion_stage,
-                    status="not_detected",
-                    observed_ratio=0.0,
-                    theoretical_ratio=d.r_theo,
-                    tau_line1=0.0,
-                    tau_line2=0.0,
-                    sa_factor_line1=1.0,
-                    sa_factor_line2=1.0,
-                    line1_wl_nm=d.line1_wl_vac,
-                    line2_wl_nm=d.line2_wl_vac,
-                    line1_i_obs=net1,
-                    line2_i_obs=net2,
-                    line1_i_corrected=net1,
-                    line2_i_corrected=net2,
-                )
-            )
-            continue
-
-        r_obs = net1 / net2
-        r_theo = d.r_theo
-        tau1 = solve_cowan_dieke_tau(r_obs, r_theo)
-        tau2 = tau1 / r_theo if r_theo > 0 else 0.0
-
-        sa1 = cowan_dieke_sa_factor(tau1)
-        sa2 = cowan_dieke_sa_factor(tau2)
-
-        sa_factors.append(sa1)
-
-        i1_corr = net1 / sa1 if sa1 > 0 else net1
-        i2_corr = net2 / sa2 if sa2 > 0 else net2
-
-        status = "absorbed" if tau1 >= 0.2 else "thin"
-
-        results.append(
-            DoubletAbsorptionResult(
-                name=d.name,
-                element=d.element,
-                ion_stage=d.ion_stage,
-                status=status,
-                observed_ratio=r_obs,
-                theoretical_ratio=r_theo,
-                tau_line1=tau1,
-                tau_line2=tau2,
-                sa_factor_line1=sa1,
-                sa_factor_line2=sa2,
-                line1_wl_nm=d.line1_wl_vac,
-                line2_wl_nm=d.line2_wl_vac,
-                line1_i_obs=net1,
-                line2_i_obs=net2,
-                line1_i_corrected=i1_corr,
-                line2_i_corrected=i2_corr,
-            )
+        net1, detected1 = _extract_net_peak(wave, flux, d.line1_wl_vac)
+        net2, detected2 = _extract_net_peak(wave, flux, d.line2_wl_vac)
+        result = DoubletAbsorptionResult(
+            name=d.name,
+            element=d.element,
+            ion_stage=d.ion_stage,
+            status="not_covered",
+            theoretical_ratio=d.r_theo,
+            line1_wl_nm=d.line1_wl_vac,
+            line2_wl_nm=d.line2_wl_vac,
+            line1_i_obs=net1,
+            line2_i_obs=net2,
         )
+        if net1 is not None and net2 is not None:
+            result = replace(result, status="not_detected")
+            if detected1 and detected2:
+                ratio = net1 / net2
+                tau = solve_cowan_dieke_tau(ratio, d.r_theo)
+                result = replace(result, status="ratio_out_of_model", observed_ratio=ratio)
+                if tau is not None:
+                    tau2 = tau / d.r_theo
+                    sa1 = cowan_dieke_sa_factor(tau)
+                    sa2 = cowan_dieke_sa_factor(tau2)
+                    sa_factors.append(sa1)
+                    result = replace(
+                        result,
+                        status="absorbed" if tau >= 0.2 else "thin",
+                        tau_line1=tau,
+                        tau_line2=tau2,
+                        sa_factor_line1=sa1,
+                        sa_factor_line2=sa2,
+                        line1_i_corrected=net1 / sa1,
+                        line2_i_corrected=net2 / sa2,
+                    )
+        results.append(result)
 
-    mean_sa = float(np.mean(sa_factors)) if sa_factors else 1.0
-    detected_count = sum(1 for r in results if r.status in ("absorbed", "thin"))
-    absorbed_count = sum(1 for r in results if r.status == "absorbed")
-
-    summary = (
-        f"Анализ {len(results)} реперных дублетов: {detected_count} обнаружено, "
-        f"{absorbed_count} с оптической толщиной tau_0 >= 0.2 (средний SA={mean_sa:.1%})."
-    )
+    mean_sa = float(np.mean(sa_factors)) if sa_factors else None
+    summary = f"Оптическая толщина определена для {len(sa_factors)} из {len(results)} дублетов."
+    if mean_sa is not None:
+        summary += f" Среднее пропускание сильной линии составляет {mean_sa:.1%}."
 
     return SelfAbsorptionReport(
         doublets=tuple(results),

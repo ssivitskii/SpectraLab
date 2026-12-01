@@ -40,6 +40,7 @@ test("generator → analysis → compare → export, history and preset", async 
   await expect(page.getByText("Истинный состав (генератор)")).toBeVisible();
   await page.getByRole("link", { name: "Передать на анализ →" }).click();
   await expect(page.getByText("Истинный состав (генератор)")).toHaveCount(0);
+  await page.getByText("Настройки модели", { exact: true }).click();
   await page.getByText("Сравнить несколько моделей", { exact: true }).click();
   const trained = models.find(
     (model: { ready: boolean; model_id: string }) =>
@@ -81,6 +82,7 @@ test("generator → analysis → compare → export, history and preset", async 
     .focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".line-active")).toHaveCount(1);
+  await page.getByText("Настройки графика", { exact: true }).click();
   await page.getByLabel("Начало диапазона").fill("400");
   await page.getByLabel("Конец диапазона").fill("500");
   await page.getByRole("button", { name: "Показать диапазон" }).press("Enter");
@@ -105,22 +107,23 @@ test("generator → analysis → compare → export, history and preset", async 
   expect(exported.record.model_version).toBe(prediction.model_version);
   expect(exported.record.warnings).toEqual(prediction.warnings);
   expect(exported.manifest).toBeTruthy();
-  await page.getByText("Метаданные измерения", { exact: true }).click();
+  await page.getByText("Данные спектра и экспорт", { exact: true }).click();
   await page.getByLabel("Образец", { exact: true }).fill("E2E-sample");
   await page.getByRole("button", { name: "Сохранить метаданные" }).click();
   await expect(page.getByText("Метаданные сохранены.")).toBeVisible();
   await page.reload();
-  await page.getByText("Метаданные измерения", { exact: true }).click();
+  await page.getByText("Данные спектра и экспорт", { exact: true }).click();
   await expect(page.getByLabel("Образец", { exact: true })).toHaveValue(
     "E2E-sample",
   );
   await page.getByText("История спектров", { exact: true }).click();
-  await expect(page.getByRole("button", { name: /E2E-sample/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Последние спектры" }).getByRole("heading", { name: "E2E-sample" })).toBeVisible();
   await page.screenshot({
     path: info.outputPath("analysis-desktop.png"),
     fullPage: true,
   });
   await page.setViewportSize({ width: 820, height: 1100 });
+  await page.getByText("Настройки графика", { exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Показать диапазон" }),
   ).toBeVisible();
@@ -184,6 +187,7 @@ test("real CSV upload, client rejection without POST, missing spectrum and unava
   const uploaded = await (await uploadResponse).json();
   expect(uploaded.origin).toBe("uploaded");
   await expect(page).toHaveURL(new RegExp(uploaded.spectrum_id));
+  await page.getByText("Данные спектра и экспорт", { exact: true }).click();
   await expect(page.getByText("Неизвестен", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Распознать элементы" }).click();
   await expect(
@@ -192,6 +196,7 @@ test("real CSV upload, client rejection without POST, missing spectrum and unava
   const models = await (await request.get("/api/v1/models")).json();
   const unavailable = models.find((model: { ready: boolean }) => !model.ready);
   expect(unavailable).toBeTruthy();
+  await page.getByText("Настройки модели", { exact: true }).click();
   await expect(
     page.getByRole("option", { name: new RegExp(unavailable.model_id) }),
   ).toHaveAttribute("disabled", "");

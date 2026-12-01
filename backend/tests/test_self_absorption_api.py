@@ -49,12 +49,16 @@ def test_self_absorption_api_success(client):
     assert "mean_self_absorption_factor" in data
     assert 0.0 < data["mean_self_absorption_factor"] <= 1.0
 
-    # Verify Mg II was detected
+    # Coarse sampling biases the Mg peak ratio above the optically thin limit.
     mg = next(d for d in data["doublets"] if d["element"] == "Mg")
-    assert mg["status"] in ("absorbed", "thin")
+    assert mg["status"] == "ratio_out_of_model"
+    assert mg["observed_ratio"] > mg["theoretical_ratio"]
     assert mg["line1_i_obs"] > 0
     assert mg["line2_i_obs"] > 0
-    assert mg["line1_i_corrected"] >= mg["line1_i_obs"]
+    assert mg["tau_line1"] is mg["line1_i_corrected"] is None
+    ca = next(d for d in data["doublets"] if d["element"] == "Ca")
+    assert ca["status"] == "absorbed"
+    assert ca["line1_i_corrected"] > ca["line1_i_obs"]
 
 
 def test_cf_libs_api_success(client):

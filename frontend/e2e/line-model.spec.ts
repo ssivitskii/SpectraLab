@@ -12,6 +12,7 @@ for (const modelId of ["line-logistic", "line-logistic-robust"]) {
     expect(generated.ok()).toBe(true);
     const spectrum = await generated.json();
     await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
+    await page.getByText("Настройки модели", { exact: true }).click();
     await page.getByRole("combobox", { name: "Метод распознавания", exact: true }).selectOption(modelId);
     const pending = page.waitForResponse((response) =>
       response.url().endsWith("/predict") && response.request().method() === "POST" &&

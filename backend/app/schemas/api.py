@@ -67,6 +67,45 @@ class SpectrumResponse(BaseModel):
     reference_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class SpectrumComparisonRequest(StrictModel):
+    left_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    right_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+class ComparisonSegment(BaseModel):
+    start_index: int
+    end_exclusive: int
+
+
+class SpectrumComparison(BaseModel):
+    left_id: str
+    right_id: str
+    left_label: str
+    right_label: str
+    left_origin: Literal["generated", "uploaded"]
+    right_origin: Literal["generated", "uploaded"]
+    wavelength_medium: Literal["vacuum"]
+    protocol_version: Literal["spectral-comparison-v1"]
+    left_signal_sha256: str
+    right_signal_sha256: str
+    left_normalization_scale: float
+    right_normalization_scale: float
+    normalization: Literal["max_abs_on_overlap"]
+    overlap_start_nm: float
+    overlap_end_nm: float
+    covered_width_nm: float
+    compared_points: int
+    correlation: float | None
+    normalized_rmse: float
+    max_absolute_difference: float
+    max_difference_wavelength_nm: float
+    wavelength_nm: list[float]
+    left_normalized: list[float]
+    right_normalized: list[float]
+    difference: list[float]
+    segments: list[ComparisonSegment]
+
+
 class PredictByIdRequest(StrictModel):
     input_type: Literal["spectrum_id"]
     spectrum_id: str = Field(pattern=r"^[a-f0-9]{32}$")
@@ -1135,24 +1174,24 @@ class DoubletAbsorptionDto(BaseModel):
     name: str
     element: str
     ion_stage: int
-    status: Literal["absorbed", "thin", "not_detected", "not_covered"]
-    observed_ratio: float
+    status: Literal["absorbed", "thin", "not_detected", "not_covered", "ratio_out_of_model"]
+    observed_ratio: float | None
     theoretical_ratio: float
-    tau_line1: float
-    tau_line2: float
-    sa_factor_line1: float
-    sa_factor_line2: float
+    tau_line1: float | None
+    tau_line2: float | None
+    sa_factor_line1: float | None
+    sa_factor_line2: float | None
     line1_wl_nm: float
     line2_wl_nm: float
-    line1_i_obs: float
-    line2_i_obs: float
-    line1_i_corrected: float
-    line2_i_corrected: float
+    line1_i_obs: float | None
+    line2_i_obs: float | None
+    line1_i_corrected: float | None
+    line2_i_corrected: float | None
 
 
 class SelfAbsorptionResponse(BaseModel):
     doublets: list[DoubletAbsorptionDto]
-    mean_self_absorption_factor: float
+    mean_self_absorption_factor: float | None
     summary: str
 
 

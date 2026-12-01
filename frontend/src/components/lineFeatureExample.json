@@ -1,0 +1,16 @@
+{
+  "referenceNm": 500,
+  "peakNm": 500.15,
+  "sigmaNm": 0.25,
+  "background": 0.1,
+  "amplitude": 0.9,
+  "stepNm": 0.05,
+  "stepsPerSide": 60,
+  "sideInnerNm": 1.6,
+  "sideOuterNm": 2.5,
+  "windows": [
+    { "halfWidthNm": 0.2, "p90Feature": 3.56834676, "meanFeature": 3.32107934 },
+    { "halfWidthNm": 0.6, "p90Feature": 3.55262461, "meanFeature": 2.93201064 },
+    { "halfWidthNm": 1.2, "p90Feature": 3.42539414, "meanFeature": 2.23165781 }
+  ]
+}

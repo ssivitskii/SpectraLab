@@ -19,6 +19,7 @@ test("Applicability domain space toggle displays PCA projection, Hotelling T2 el
   await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
 
   // Find Quantitative Assay Card
+  await page.getByRole("button", { name: "Состав оксидов", exact: true }).click();
   const assayCard = page.getByTestId("quantitative-assay-card");
   await expect(assayCard).toBeVisible();
 
@@ -51,6 +52,7 @@ test("a series covering the analytical lines displays the measured calibration P
   expect(response.ok()).toBe(true);
   const series = await response.json();
   await page.goto(`/series?series=${series.series_id}`);
+  await page.getByRole("button", { name: "Состав оксидов", exact: true }).click();
   await page.getByTestId("toggle-pca-btn").click();
   const chart = page.getByTestId("applicability-domain-card");
   await expect(chart.getByText("Hotelling T² (порог 95%)")).toBeVisible();

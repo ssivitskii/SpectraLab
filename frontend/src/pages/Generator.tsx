@@ -11,14 +11,7 @@ import {
 import { SpectrumChart } from "../components/Chart";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
-const elementNames: Record<string, string> = {
-  H: "Водород",
-  He: "Гелий",
-  Na: "Натрий",
-  Mg: "Магний",
-  Ca: "Кальций",
-  Fe: "Железо",
-};
+import { elementNames } from "../elementNames";
 const controls = [
   ["instrumental_fwhm_nm", "Аппаратная FWHM, nm", 0.001, undefined, 0.001],
   ["sampling_step_nm", "Шаг дискретизации, nm", undefined, undefined, 0.001],

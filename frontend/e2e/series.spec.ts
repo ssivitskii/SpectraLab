@@ -74,13 +74,16 @@ test("two air series retain their own signal and selected transfer in exported d
       res.request().postDataJSON().intensity?.[0] === record.aggregate[0].intensity);
     if (i === 0) await page.goto(`/series?series=${record.series_id}`);
     else await page.locator(`a[href="/series?series=${record.series_id}"]`).filter({hasText:"Открыть"}).click();
+    await page.getByRole("button", {name: "Состав оксидов", exact: true}).click();
     expect((await prediction).ok()).toBe(true);
     const correction = page.waitForResponse(res => res.url().endsWith("/transfer/apply") &&
       res.request().postDataJSON().profile_id === "chemcam_pds_v1");
     const correctedPrediction = page.waitForResponse(res => res.url().endsWith("/quantitative/predict") &&
       res.request().postDataJSON().medium === "vacuum");
+    await page.getByRole("button", {name: "Калибровочный перенос", exact: true}).click();
     await page.getByTestId("transfer-profile-select").selectOption("chemcam_pds_v1");
     const corrected = await (await correction).json();
+    await page.getByRole("button", {name: "Состав оксидов", exact: true}).click();
     const correctedReply = await correctedPrediction;
     expect(correctedReply.request().postDataJSON().wavelength_nm).toEqual(corrected.wavelength_nm);
     expect(correctedReply.request().postDataJSON().intensity).toEqual(corrected.intensity);

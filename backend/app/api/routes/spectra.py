@@ -15,11 +15,14 @@ from app.api.dependencies import get_services
 from app.schemas.api import (
     GenerateSpectrumRequest,
     MeasurementMetadata,
+    SpectrumComparison,
+    SpectrumComparisonRequest,
     SpectrumPage,
     SpectrumResponse,
 )
 from app.services.container import Services
 from app.services.exports import export_record
+from app.services.spectrum_comparison import compare_spectra
 
 router = APIRouter(prefix="/spectra", tags=["spectra"])
 
@@ -145,6 +148,15 @@ async def upload(
             "reference_metadata": services.catalog.metadata,
         }
     )
+
+
+@router.post("/compare", response_model=SpectrumComparison)
+def compare(
+    request: SpectrumComparisonRequest, services: Annotated[Services, Depends(get_services)]
+) -> SpectrumComparison:
+    left = services.spectra.get(request.left_id)
+    right = left if request.right_id == request.left_id else services.spectra.get(request.right_id)
+    return compare_spectra(left, right, max_points=services.settings.max_spectrum_points)
 
 
 @router.get("/{spectrum_id}", response_model=SpectrumResponse)

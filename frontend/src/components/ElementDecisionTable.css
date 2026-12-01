@@ -1,0 +1,67 @@
+.decision-table {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 18px 0 0;
+}
+
+.decision-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.decision-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.decision-legend-value { width: 16px; height: 5px; background: var(--accent); border-radius: 2px; }
+.decision-legend-threshold { width: 3px; height: 14px; background: var(--warning); }
+.decision-legend .decision-scale { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+
+.decision-table table {
+  table-layout: fixed;
+  width: 100%;
+  margin-block: 10px 0;
+  font-size: clamp(13px, 2cqi, 16px);
+}
+
+.decision-table :is(th, td) { padding: 10px 8px; overflow-wrap: anywhere; }
+.decision-table thead th { font-size: 13px; }
+.decision-table thead th:first-child { width: 15%; }
+.decision-table thead th:nth-child(3) { width: 18%; }
+.decision-table thead th:last-child { width: 23%; }
+.decision-table tbody th { color: var(--ink); font-size: 18px; font-weight: 600; }
+.decision-table .decision-present { color: var(--success); }
+.decision-table .decision-absent { color: var(--muted); }
+
+.decision-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8ch;
+  align-items: center;
+  gap: 12px;
+  text-align: right;
+}
+
+.decision-track {
+  display: block;
+  position: relative;
+  height: 6px;
+  margin-inline: 1px;
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.decision-fill { position: absolute; inset-block: 0; background: var(--accent); border-radius: 2px; }
+.decision-zero, .decision-threshold { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.decision-zero { width: 1px; height: 10px; background: var(--ink); }
+.decision-threshold { width: 3px; height: 15px; background: var(--warning); outline: 1px solid var(--surface); }
+
+@container (max-width: 520px) {
+  .decision-legend .decision-scale { width: 100%; margin-inline-start: 0; }
+  .decision-table :is(th, td) { padding-inline: 4px; }
+  .decision-table thead th { font-size: 12px; }
+  .decision-table thead th:first-child { width: 21%; }
+  .decision-table thead th:nth-child(3) { width: 21%; }
+  .decision-table thead th:last-child { width: 27%; }
+  .decision-score { display: flex; flex-direction: column-reverse; gap: 6px; align-items: stretch; }
+}

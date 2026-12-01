@@ -48,18 +48,18 @@ const mockSelfAbsorption: SelfAbsorptionResponse = {
       element: "Na",
       ion_stage: 1,
       status: "not_detected",
-      observed_ratio: 0.0,
+      observed_ratio: null,
       theoretical_ratio: 2.0,
-      tau_line1: 0.0,
-      tau_line2: 0.0,
-      sa_factor_line1: 1.0,
-      sa_factor_line2: 1.0,
+      tau_line1: null,
+      tau_line2: null,
+      sa_factor_line1: null,
+      sa_factor_line2: null,
       line1_wl_nm: 589.158,
       line2_wl_nm: 589.756,
       line1_i_obs: 0.0,
       line2_i_obs: 0.0,
-      line1_i_corrected: 0.0,
-      line2_i_corrected: 0.0,
+      line1_i_corrected: null,
+      line2_i_corrected: null,
     },
   ],
   mean_self_absorption_factor: 0.7515,
@@ -126,10 +126,10 @@ describe("SelfAbsorptionCard", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Mg II 279.64 / 280.35")).toBeInTheDocument();
+      expect(screen.getByText("Mg II 279.64 / 280.35 нм")).toBeInTheDocument();
     });
     expect(screen.getByText("Самопоглощение (τ₀ ≥ 0.2)")).toBeInTheDocument();
-    expect(screen.getByText("Ca II 393.48 / 396.96")).toBeInTheDocument();
+    expect(screen.getByText("Ca II 393.48 / 396.96 нм")).toBeInTheDocument();
     expect(screen.getByText("Оптически тонкий")).toBeInTheDocument();
     expect(screen.getByText("Не обнаружен")).toBeInTheDocument();
 
@@ -163,7 +163,7 @@ describe("SelfAbsorptionCard", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Ошибка расчёта самопоглощения плазмы или CF-LIBS/),
+        screen.getByText(/Ошибка расчёта самопоглощения плазмы/),
       ).toBeInTheDocument();
     });
   });

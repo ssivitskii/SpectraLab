@@ -13,6 +13,7 @@ export type Estimate = components["schemas"]["AggregateStatistic"];
 export type Aggregate = components["schemas"]["SeriesAggregate"];
 export type Experiment = components["schemas"]["ExperimentDetail"];
 export type MeasurementMetadata = components["schemas"]["MeasurementMetadata"];
+export type SpectrumComparison = components["schemas"]["SpectrumComparison"];
 export type SpectrumSummary = components["schemas"]["SpectrumSummary"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 export type Capabilities = components["schemas"]["ServiceCapabilities"];
@@ -173,6 +174,12 @@ export const api = {
     request<ModelInfo[]>("/models", {}, options),
   spectrum: (id: string, options?: RequestOptions) =>
     request<Spectrum>(`/spectra/${encodeURIComponent(id)}`, {}, options),
+  compareSpectra: (leftId: string, rightId: string, options?: RequestOptions) =>
+    request<SpectrumComparison>(
+      "/spectra/compare",
+      json({ left_id: leftId, right_id: rightId } satisfies components["schemas"]["SpectrumComparisonRequest"]),
+      options,
+    ),
   spectra: (cursor?: string, options?: RequestOptions) =>
     request<Page<SpectrumSummary>>(
       `/spectra?${queryString({ limit: 20, cursor })}`,
@@ -199,6 +206,8 @@ export const api = {
     body.append("measurement_metadata", JSON.stringify(metadata));
     return request<Spectrum>("/spectra/upload", { method: "POST", body });
   },
+  getPrediction: (id: string, options?: RequestOptions) =>
+    request<Prediction>(`/predictions/${encodeURIComponent(id)}`, {}, options),
   predict: (spectrum_id: string, model_id: string, options?: RequestOptions) =>
     request<Prediction>(
       "/predict",

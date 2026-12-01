@@ -1,8 +1,12 @@
+import type { PeakSelection } from "../components/peakExamples";
+import { SpectrumLibrary } from "../components/SpectrumLibrary";
 import { SpectrumDiagnostics } from "../components/SpectrumDiagnostics";
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { AnalysisWelcome } from "../components/AnalysisWelcome";
+import { ElementDecisionTable } from "../components/ElementDecisionTable";
+import { SpectrumPresentation, SpectrumSource } from "../components/SpectrumPresentation";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
-  useInfiniteQuery,
   useMutation,
   useQueries,
   useQuery,
@@ -10,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import {
   api,
+  ApiError,
   download,
   validateUpload,
   type MeasurementMetadata,
@@ -17,17 +22,23 @@ import {
   type Spectrum,
 } from "../api/client";
 import { SpectrumChart } from "../components/Chart";
+import { ModelExplanation } from "../components/ModelExplanation";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
+
+let recognitionSequence = 0;
+
 export function Analysis() {
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   const id = search.get("spectrum") ?? "";
+  const location = useLocation();
+  // Preserve workspace state for changes made inside it, reset on external navigation.
+  const workspaceKey: string = location.state?.analysisKey ?? location.key;
   return (
     <>
       <header className="page-title">
         <div>
           <h1>Анализ спектра</h1>
-          <p>От измерения к оценкам присутствия элементов.</p>
         </div>
         <Link className="button" to="/generator" aria-label="Создать образец →">
           <Icon name="flask" />
@@ -35,25 +46,64 @@ export function Analysis() {
           <Icon name="arrowRight" />
         </Link>
       </header>
-      <AnalysisWorkspace
-        key={id}
-        id={id}
-        onSelect={(value) => setSearch({ spectrum: value })}
-      />
+      <AnalysisWorkspace key={`${id}/${workspaceKey}`} id={id} workspaceKey={workspaceKey} />
     </>
   );
 }
-function AnalysisWorkspace({
-  id,
-  onSelect,
-}: {
-  id: string;
-  onSelect: (id: string) => void;
-}) {
+function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: string }) {
+  const [search, setSearch] = useSearchParams();
+  const { hash } = useLocation();
+  const savedId = search.get("prediction");
+  const presenting = search.get("view") === "presentation";
+  const updateParams = useCallback((patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(search);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
+    if (next.toString() !== search.toString()) {
+      setSearch(next, { replace: true, preventScrollReset: true, state: { analysisKey: workspaceKey } });
+    }
+  }, [search, setSearch, workspaceKey]);
+  const onPresentationChange = (open: boolean) => updateParams({ view: open ? "presentation" : null });
+  const onSelect = (spectrum: string) => setSearch({ spectrum });
+  const setSelectedLine = (selection: PeakSelection | null) => updateParams({
+    peak: selection?.symbol ?? null,
+    line: selection?.lineIndex == null ? null : String(selection.lineIndex),
+  });
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState(["builtin-nnls"]),
-    [attempt, setAttempt] = useState(0),
-    [mediumOverride, setMedium] = useState<string>();
+  const [selectedModels, setSelectedModels] = useState<string[]>();
+  const [attempt, setAttempt] = useState<number | null>(null);
+  const archived = useQuery({
+    queryKey: ["savedPrediction", id, savedId],
+    queryFn: async ({ signal }) => {
+      if (!savedId || !/^[a-f0-9]{32}$/.test(savedId)) {
+        throw new Error("Некорректный ID сохранённого результата.");
+      }
+      let record: Prediction;
+      try {
+        record = await api.getPrediction(savedId, { signal });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          throw new Error("Сохранённый результат не найден. Запустите распознавание ещё раз.");
+        }
+        throw error;
+      }
+      if (record.spectrum_id !== id || record.prediction_id !== savedId) {
+        throw new Error("Сохранённый результат не соответствует выбранному спектру.");
+      }
+      return record;
+    },
+    enabled: Boolean(id && savedId && !attempt),
+    retry: false,
+    staleTime: Infinity,
+  });
+  const selected = selectedModels ?? [archived.data?.model_id ?? "builtin-nnls"];
+  function changeModels(next: string[]) {
+    setSelectedModels(next);
+    setAttempt(null);
+    updateParams({ prediction: null, peak: null, line: null });
+  }
   const capabilities = useQuery({
     queryKey: ["capabilities"],
     queryFn: ({ signal }) => api.capabilities({ signal }),
@@ -67,28 +117,52 @@ function AnalysisWorkspace({
     queryFn: ({ signal }) => api.spectrum(id, { signal }),
     enabled: !!id,
   });
-  const history = useInfiniteQuery({
-    queryKey: ["spectra"],
-    queryFn: ({ pageParam, signal }) => api.spectra(pageParam, { signal }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
   const ready = selected.filter((model) =>
     models.data?.some((item) => item.model_id === model && item.ready),
   );
   const predictions = useQueries({
     queries: ready.map((model) => ({
       queryKey: ["prediction", id, model, attempt],
-      queryFn: ({ signal }: { signal: AbortSignal; }) =>
-        api.predict(id, model, { signal }),
-      enabled: !!spectrum.data && attempt > 0,
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const record = await api.predict(id, model, { signal });
+        if (record.spectrum_id != null && record.spectrum_id !== id) {
+          throw new Error("Результат не соответствует выбранному спектру.");
+        }
+        return record;
+      },
+      enabled: !!spectrum.data && !!attempt,
       retry: false,
       staleTime: Infinity,
     })),
   });
-  const result = predictions[0]?.data;
-  const medium =
-    mediumOverride ?? capabilities.data?.spectrum.wavelength_medium ?? "";
+  const resultQueries = attempt ? predictions : savedId ? [archived] : [];
+  const primaryPrediction = resultQueries[0];
+  const result = !primaryPrediction?.isFetching && !primaryPrediction?.error ? primaryPrediction?.data : undefined;
+  useEffect(() => {
+    if (hash === "#recognition-results" && result) {
+      document.getElementById("recognition-results")?.scrollIntoView?.({ block: "start" });
+    }
+  }, [hash, result]);
+  useEffect(() => {
+    if (attempt && !savedId && result?.prediction_id && result.spectrum_id === id) {
+      queryClient.setQueryData(["savedPrediction", id, result.prediction_id], result);
+      updateParams({ prediction: result.prediction_id });
+    }
+  }, [attempt, savedId, result, id, queryClient, updateParams]);
+  const peak = search.get("peak");
+  const line = search.get("line");
+  const index = line != null && /^\d+$/.test(line) ? Number(line) : undefined;
+  const selectedLine = peak && result?.detected_elements.includes(peak)
+    ? { symbol: peak, lineIndex: Number.isSafeInteger(index) ? index : undefined }
+    : null;
+  const recognizing = archived.isFetching || predictions.some(query => query.isFetching);
+  const resultModels = attempt ? ready : [archived.data?.model_id ?? "Сохранённый результат"];
+  const recognize = () => {
+    setSelectedModels(selected);
+    setAttempt(++recognitionSequence);
+    updateParams({ prediction: null, peak: null, line: null });
+  };
+  const medium = capabilities.data?.spectrum.wavelength_medium ?? "";
   const upload = useMutation({
     mutationFn: async (file: File) => {
       if (!capabilities.data)
@@ -97,6 +171,32 @@ function AnalysisWorkspace({
       return api.upload(file, medium, capabilities.data.spectrum.units);
     },
     onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["spectra"] });
+      onSelect(data.spectrum_id);
+    },
+  });
+  const demo = useMutation({
+    mutationFn: () => api.generate({
+      elements: ["Fe", "H", "Na"],
+      component_weights: [1, 0.8, 0.5],
+      seed: 42,
+      instrumental_fwhm_nm: 0.5,
+      sampling_step_nm: 0.05,
+      profile: "gaussian",
+      lorentzian_fwhm_nm: 0,
+      ion_stage: 1,
+      noise_model: "gaussian",
+      snr_db: 20,
+      photon_scale: 1000,
+      read_noise_std: 0,
+      background_level: 0,
+      background_slope: 0,
+      response_slope: 0,
+      amplitude_variation: 0.08,
+      calibration_shift_nm: 0,
+    }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["spectrum", data.spectrum_id], data);
       void queryClient.invalidateQueries({ queryKey: ["spectra"] });
       onSelect(data.spectrum_id);
     },
@@ -121,41 +221,23 @@ function AnalysisWorkspace({
           }}
         />
       </label>
-      <p id="upload-format" className="muted upload-format">
-        {capabilities.data ? (
-          <>
-            Колонки: <code>{capabilities.data.spectrum.csv_columns.join(",")}</code>.
-            {" "}Полное покрытие {capabilities.data.spectrum.wavelength_start_nm}–
-            {capabilities.data.spectrum.wavelength_end_nm}{" "}
-            {capabilities.data.spectrum.units}; до{" "}
-            {(capabilities.data.spectrum.max_upload_bytes / 1_000_000).toLocaleString("ru")} MB.
-          </>
-        ) : "Формат и диапазон будут доступны после загрузки настроек сервиса."}
-      </p>
+      <details className="control-details">
+        <summary>Формат CSV</summary>
+        <p id="upload-format" className="muted upload-format">
+          {capabilities.data ? (
+            <>Колонки <code>{capabilities.data.spectrum.csv_columns.join(",")}</code>.
+              Диапазон {capabilities.data.spectrum.wavelength_start_nm}–{capabilities.data.spectrum.wavelength_end_nm} нм
+              ({medium === "vacuum" ? "вакуум" : medium}), до {(capabilities.data.spectrum.max_upload_bytes / 1_000_000).toLocaleString("ru")} МБ.
+            </>
+          ) : "Загружаются требования к файлу…"}
+        </p>
+      </details>
       {upload.isPending && <Loading>Проверка и загрузка спектра…</Loading>}
       <ErrorNotice id="upload-error" error={upload.error} />
-      <label>
-        Система длин волн
-        <select
-          value={medium}
-          disabled={!capabilities.data}
-          onChange={(e) => setMedium(e.target.value)}
-        >
-          <option value={capabilities.data?.spectrum.wavelength_medium ?? ""}>
-            {capabilities.data?.spectrum.wavelength_medium ?? "Загрузка…"}
-          </option>
-        </select>
-      </label>
-      {capabilities.data && (
-        <p className="muted">
-          Поддерживается среда {capabilities.data.spectrum.wavelength_medium}.
-          Преобразуйте другие среды явно до загрузки.
-        </p>
-      )}
     </>
   );
   return (
-    <div className="workspace analysis-workspace">
+    <div className={`workspace analysis-workspace ${id ? "has-spectrum" : "select-spectrum"}`}>
       <aside className="panel controls" aria-label="Ввод и распознавание">
         <section className="control-section">
           <div className="section-heading">
@@ -163,204 +245,126 @@ function AnalysisWorkspace({
             <h2>Входной спектр</h2>
           </div>
           <ErrorNotice error={capabilities.error} />
-          {spectrum.data && (
-            <p className="muted">
-              <strong>{spectrum.data.measurement_metadata?.sample_id || (spectrum.data.origin === "uploaded" ? "Загруженный CSV" : "Синтетический образец")}</strong>
-              <br />
-              <span className="mono" title={id}>{id.slice(0, 12)}</span>
-              {" · "}{spectrum.data.wavelength_nm.length.toLocaleString("ru")} точек
-            </p>
-          )}
           {id ? (
             <details className="control-details" open={upload.isPending || !!upload.error || undefined}>
               <summary>Заменить входной спектр</summary>
               {intake}
             </details>
           ) : intake}
-          <details className="control-details">
-            <summary>История спектров</summary>
-            <ErrorNotice error={history.error} />
-            {history.isPending && <Loading />}
-            {history.data?.pages
-              .flatMap((p) => p.items)
-              .map((item) => (
-                <button
-                  key={item.spectrum_id}
-                  className={`run-choice ${id === item.spectrum_id ? "active" : ""}`}
-                  aria-current={id === item.spectrum_id ? "true" : undefined}
-                  onClick={() => onSelect(item.spectrum_id)}
-                >
-                  <strong>
-                    {item.measurement_metadata?.sample_id ||
-                      item.spectrum_id.slice(0, 12)}
-                  </strong>
-                  <small>
-                    {item.origin} · {item.reference_source}
-                  </small>
-                  <small>{new Date(item.created_at).toLocaleString("ru")}</small>
-                </button>
-              ))}
-            {history.data?.pages[0].items.length === 0 && (
-              <p>История пока пуста.</p>
-            )}
-            {history.hasNextPage && (
-              <button
-                disabled={history.isFetchingNextPage}
-                onClick={() => void history.fetchNextPage()}
-              >
-                Ещё спектры
-              </button>
-            )}
-          </details>
+          <a className="library-jump" href="#spectrum-library">
+            <Icon name="folder" size={16} />История спектров
+          </a>
         </section>
         <section className="control-section">
           <div className="section-heading">
             <Icon name="layers" />
-            <h2>Модель распознавания</h2>
+            <h2>Распознавание</h2>
           </div>
-          {models.isPending ? (
-            <Loading />
-          ) : (
-            <label>
-              Метод
-              <select
-                aria-label="Метод распознавания"
-                value={selected[0] ?? ""}
-                onChange={(event) => {
-                  setSelected([event.target.value]);
-                  setAttempt(0);
-                }}
-              >
-                {models.data?.map((item) => (
-                  <option
-                    key={item.model_id}
-                    value={item.model_id}
-                    disabled={!item.ready}
-                  >
-                    {item.model_id} · v{item.version ?? "—"}
-                    {!item.ready ? " · недоступна" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <button
             className="primary full"
-            disabled={
-              !spectrum.data ||
-              !ready.length ||
-              predictions.some((p) => p.isFetching)
-            }
-            onClick={() => setAttempt((v) => v + 1)}
+            disabled={!spectrum.data || !ready.length || recognizing}
+            onClick={recognize}
           >
             <Icon name="play" />
-            {predictions.some((p) => p.isFetching)
+            {recognizing
               ? "Распознавание…"
               : "Распознать элементы"}
           </button>
-          {!spectrum.data && <p className="muted">Сначала выберите входной спектр.</p>}
           <ErrorNotice error={models.error} />
-          {models.data
-            ?.filter((item) => !item.ready)
-            .map((item) => (
-              <p className="muted" key={item.model_id}>
-                {item.model_id}: {item.unavailable_reason ?? "Модель не обучена"}
-                {item.diagnostic_code && <> ({item.diagnostic_code})</>}
-              </p>
-            ))}
           <details className="control-details">
-            <summary>Сравнить несколько моделей</summary>
+            <summary>Настройки модели</summary>
+            {models.isPending ? (
+              <Loading />
+            ) : (
+              <label>
+                Метод
+                <select
+                  aria-label="Метод распознавания"
+                  value={selected[0] ?? ""}
+                  onChange={(event) => changeModels([event.target.value])}
+                >
+                  {archived.data && !models.data?.some(item => item.model_id === archived.data.model_id) && (
+                    <option value={archived.data.model_id} disabled>{archived.data.model_id} · сохранённая модель</option>
+                  )}
+                  {models.data?.map((item) => (
+                    <option
+                      key={item.model_id}
+                      value={item.model_id}
+                      disabled={!item.ready}
+                    >
+                      {item.model_id} · v{item.version ?? "—"}
+                      {!item.ready ? " · недоступна" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {models.data
-              ?.filter((item) => item.ready)
+              ?.filter((item) => !item.ready)
               .map((item) => (
-                <label className="check" key={item.model_id}>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(item.model_id)}
-                    onChange={(event) => {
-                      setSelected((current) =>
-                        event.target.checked
-                          ? [...current, item.model_id]
-                          : current.filter((v) => v !== item.model_id),
-                      );
-                      setAttempt(0);
-                    }}
-                  />
-                  {item.model_id} · v{item.version}
-                </label>
-              ))}
-          </details>
-          <details className="control-details">
-            <summary>Область применения моделей</summary>
-            {selected.map((model) => {
-              const item = models.data?.find((entry) => entry.model_id === model);
-              return item ? (
-                <p key={model} className="muted">
-                  {item.model_id}: {item.data_source} ·{" "}
-                  {item.score_kind ?? "Оценка недоступна"}
-                  <br />
-                  Область: {item.applicability}
+                <p className="muted" key={item.model_id}>
+                  {item.model_id}: {item.unavailable_reason ?? "Модель не обучена"}
+                  {item.diagnostic_code && <> ({item.diagnostic_code})</>}
                 </p>
-              ) : null;
-            })}
-            {!selected.length && <p className="muted">Модель пока не выбрана.</p>}
+              ))}
+            {selected[0] && <Link className="library-jump" to={`/methods?model=${encodeURIComponent(selected[0])}`}
+              state={{ returnTo: "/analysis" + (search.size ? "?" + search : "") }}>
+              <Icon name="info" size={16} />Как устроен этот метод
+            </Link>}
+            <details className="control-details">
+              <summary>Сравнить несколько моделей</summary>
+              {models.data
+                ?.filter((item) => item.ready)
+                .map((item) => (
+                  <label className="check" key={item.model_id}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(item.model_id)}
+                      onChange={(event) => changeModels(event.target.checked
+                        ? [...selected, item.model_id]
+                        : selected.filter(model => model !== item.model_id)
+                      )}
+                    />
+                    {item.model_id} · v{item.version}
+                  </label>
+                ))}
+            </details>
+            <details className="control-details">
+              <summary>Область применения моделей</summary>
+              {selected.map((model) => {
+                const item = models.data?.find((entry) => entry.model_id === model);
+                return item ? (
+                  <p key={model} className="muted">
+                    {item.model_id}: {item.data_source} ·{" "}
+                    {item.score_kind ?? "Оценка недоступна"}
+                    <br />
+                    Область: {item.applicability}
+                  </p>
+                ) : null;
+              })}
+              {!selected.length && <p className="muted">Модель пока не выбрана.</p>}
+            </details>
           </details>
         </section>
-        {spectrum.data && (
-          <section className="control-section">
-            <details className="control-details source-details">
-              <summary>Происхождение спектра</summary>
-              <dl className="metadata">
-                <dt>Источник сигнала</dt>
-                <dd>
-                  {spectrum.data.origin === "uploaded"
-                    ? "Загруженный CSV"
-                    : "Генератор"}
-                </dd>
-                <dt>ID образца</dt>
-                <dd className="mono">{id}</dd>
-                <dt>Справочник</dt>
-                <dd>{spectrum.data.reference_source}</dd>
-              </dl>
-            </details>
-          </section>
-        )}
+        {spectrum.data && <section className="control-section sample-compare">
+          <h2>Сравнить образец</h2>
+          <p>Наложите второй сигнал на этот спектр и измерьте разность в общей полосе.</p>
+          <Link className="button" to={`/compare?a=${id}`}><Icon name="layers" size={17} />Выбрать второй спектр</Link>
+        </section>}
       </aside>
       <div className="main-column">
         <section className="panel spectrum-panel">
-          <div className="panel-heading">
-            <h2>Эмиссионный спектр</h2>
-            {capabilities.data && (
-              <span className="tag">
-                {medium} · {capabilities.data.spectrum.units}
-              </span>
-            )}
-          </div>
           {spectrum.data && (
-            <div className="spectrum-summary">
-              <span>
-                <Icon name={spectrum.data.origin === "uploaded" ? "file" : "flask"} />
-                {spectrum.data.origin === "uploaded" ? "Загруженный CSV" : "Синтетический образец"}
-              </span>
-              <span>{spectrum.data.wavelength_nm.length.toLocaleString("ru")} точек</span>
-              <span>
-                SNR:{" "}
-                <span>
-                  {spectrum.data.origin === "uploaded"
-                    ? "Неизвестен"
-                    : spectrum.data.parameters.noise_model === "poisson_read"
-                      ? "Не задан; Poisson/read noise"
-                      : String(spectrum.data.parameters.snr_db ?? "Без шума")}
-                </span>
-              </span>
-            </div>
-          )}
-          {attempt > 0 && result && !predictions[0]?.isFetching && !predictions[0]?.error && (
-            <div className="spectrum-outcome" aria-label="Краткий результат распознавания">
-              <strong>{result.model_id}</strong>
-              <span>{result.detected_elements.length ? `Обнаружены: ${result.detected_elements.join(", ")}` : "Обнаружений нет"}</span>
-              <span>{result.calibrated ? "Калибровка: см. область применения модели" : "Оценки не являются вероятностями"}</span>
-            </div>
+            <header className="instrument-heading">
+              <div>
+                <SpectrumSource spectrum={spectrum.data} />
+                <h2>{spectrum.data.measurement_metadata?.sample_id || "Эмиссионный спектр"}</h2>
+              </div>
+              <button type="button" className="open-presentation" aria-haspopup="dialog"
+                onClick={event => { event.currentTarget.focus(); onPresentationChange(true); }}>
+                <Icon name="projector" size={18} />Режим показа
+              </button>
+            </header>
           )}
           <ErrorNotice error={spectrum.error} />
           {spectrum.error && (
@@ -376,70 +380,63 @@ function AnalysisWorkspace({
                 key={id}
                 spectrum={spectrum.data}
                 prediction={result}
+                selectedLine={selectedLine} onSelectLine={setSelectedLine}
                 medium={medium}
                 units={capabilities.data?.spectrum.units}
               />
               <SpectrumMetadata key={`metadata-${id}`} spectrum={spectrum.data} />
-              <SpectrumDiagnostics key={id} spectrumId={id}
-                wavelengthNm={spectrum.data.wavelength_nm} intensity={spectrum.data.intensity}
-                medium={spectrum.data.parameters.wavelength_medium === "air" ? "air" : "vacuum"} />
             </>
           ) : (
-            <div className="empty tall spectrum-empty">
-              <div className="empty-symbol" aria-hidden="true"><Icon name="spectrum" /></div>
-              <h3>Спектр ещё не выбран</h3>
-              <p>Загрузите измерение или создайте синтетический образец, чтобы изучить сигнал и справочные линии.</p>
-              <ol className="empty-steps">
-                <li className="empty-step"><Icon name="upload" /><span>Выберите CSV</span></li>
-                <li className="empty-step"><Icon name="search" /><span>Изучите спектр</span></li>
-                <li className="empty-step"><Icon name="layers" /><span>Запустите модель</span></li>
-              </ol>
-              <Link className="button" to="/generator" aria-label="Открыть генератор →">
-                <Icon name="flask" />Открыть генератор<Icon name="arrowRight" />
-              </Link>
-            </div>
+            !id && <AnalysisWelcome onDemo={() => demo.mutate()} loading={demo.isPending}
+              disabled={!capabilities.data} error={demo.error} />
           )}
         </section>
-        {attempt === 0 && (
-          <section className="panel result result-placeholder">
-            <div className="section-heading"><Icon name="layers" /><h2>Результаты распознавания</h2></div>
-            <p className="muted">После запуска здесь появятся элементы, оценки и пороги выбранной модели. Оценка сохраняет смысл и шкалу своего метода.</p>
-          </section>
-        )}
-        {attempt > 0 && ready.length > 1 && (
+        {presenting && spectrum.data && <SpectrumPresentation
+          spectrum={spectrum.data} prediction={result} modelId={result?.model_id ?? ready[0]}
+          busy={recognizing} error={primaryPrediction?.error ?? models.error}
+          selectedLine={selectedLine} onSelectLine={setSelectedLine}
+          onRecognize={recognize} onExit={() => onPresentationChange(false)}
+        />}
+        {attempt && ready.length > 1 && (
           <p className="notice">
             Сравнивайте обнаруженный состав. Оценки разных типов имеют
             собственные шкалы; их нельзя усреднять или ранжировать как общую
             уверенность.
           </p>
         )}
-        {attempt > 0 &&
-          predictions.map((query, index) => (
+        {resultQueries.map((query, index) => (
             <section
               className="panel result"
+              id={index === 0 ? "recognition-results" : undefined}
               aria-label={
                 index === 0
                   ? "Результат распознавания"
-                  : `Результат ${ready[index]}`
+                  : `Результат ${resultModels[index]}`
               }
-              key={ready[index]}
+              key={resultModels[index]}
             >
               <div className="panel-heading result-heading">
-                <h2>{ready[index]}</h2>
-                {query.data && !query.isFetching && <span className="tag"><Icon name="check" />Расчёт завершён</span>}
+                <h2>Оценки и пороги</h2>
+                <span className="tag result-method">{resultModels[index]}</span>
               </div>
               {query.isFetching && (
-                <Loading>Модель обрабатывает спектр…</Loading>
+                <Loading>{attempt ? "Модель обрабатывает спектр…" : "Загрузка сохранённого результата…"}</Loading>
               )}
               <ErrorNotice error={query.error} />
               {query.error && (
                 <button onClick={() => void query.refetch()}>
-                  Повторить {ready[index]}
+                  {attempt ? `Повторить ${resultModels[index]}` : "Повторить загрузку результата"}
                 </button>
               )}
               {query.data && <PredictionResult result={query.data} />}
             </section>
           ))}
+        {spectrum.data && (
+          <SpectrumDiagnostics key={id} spectrumId={id}
+            wavelengthNm={spectrum.data.wavelength_nm} intensity={spectrum.data.intensity}
+            medium={spectrum.data.parameters.wavelength_medium === "air" ? "air" : "vacuum"} />
+        )}
+        <div id="spectrum-library"><SpectrumLibrary activeId={id || undefined} /></div>
       </div>
     </div>
   );
@@ -462,8 +459,17 @@ function SpectrumMetadata({ spectrum }: { spectrum: Spectrum; }) {
   });
   return (
     <>
-      <details className="source-details">
-        <summary>Метаданные измерения</summary>
+      <details className="source-details spectrum-files">
+        <summary>Данные спектра и экспорт</summary>
+        <dl className="metadata">
+          <dt>ID спектра</dt><dd className="mono">{spectrum.spectrum_id}</dd>
+          <dt>Справочник</dt><dd>{spectrum.reference_source}</dd>
+          <dt>Число точек</dt><dd>{spectrum.wavelength_nm.length.toLocaleString("ru")}</dd>
+          <dt>Шкала</dt><dd>{spectrum.parameters.wavelength_medium === "air" ? "Воздух" : "Вакуум"} · нм</dd>
+          <dt>SNR</dt><dd>{spectrum.origin === "uploaded" ? "Неизвестен"
+            : spectrum.parameters.noise_model === "poisson_read" ? "Пуассоновский шум и шум считывания"
+            : spectrum.parameters.snr_db == null ? "Без шума" : `${spectrum.parameters.snr_db} дБ`}</dd>
+        </dl>
         <form
           className="metadata-form"
           onSubmit={(e) => {
@@ -503,28 +509,24 @@ function SpectrumMetadata({ spectrum }: { spectrum: Spectrum; }) {
           {save.isSuccess && <p role="status">Метаданные сохранены.</p>}
           <ErrorNotice error={save.error} />
         </form>
-        <p className="muted">
-          Это сведения пользователя. Вычисленные характеристики хранятся
-          отдельно; SNR загруженного CSV остаётся неизвестным.
-        </p>
+        <div className="actions">
+          <button
+            disabled={exportSpectrum.isPending}
+            onClick={() => exportSpectrum.mutate("zip")}
+          >
+            <Icon name="download" />
+            Экспорт исследования ZIP
+          </button>
+          <button
+            disabled={exportSpectrum.isPending}
+            onClick={() => exportSpectrum.mutate("csv")}
+          >
+            <Icon name="download" />
+            Экспорт спектра CSV
+          </button>
+        </div>
+        <ErrorNotice error={exportSpectrum.error} />
       </details>
-      <div className="actions">
-        <button
-          disabled={exportSpectrum.isPending}
-          onClick={() => exportSpectrum.mutate("zip")}
-        >
-          <Icon name="download" />
-          Экспорт исследования ZIP
-        </button>
-        <button
-          disabled={exportSpectrum.isPending}
-          onClick={() => exportSpectrum.mutate("csv")}
-        >
-          <Icon name="download" />
-          Экспорт спектра CSV
-        </button>
-      </div>
-      <ErrorNotice error={exportSpectrum.error} />
     </>
   );
 }
@@ -543,53 +545,15 @@ function PredictionResult({ result }: { result: Prediction; }) {
   });
   return (
     <>
-      <div className="detections">
-        {result.detected_elements.length ? (
-          result.detected_elements.map((name) => (
-            <span className="detected" key={name}>
-              {name}
-            </span>
-          ))
-        ) : (
-          <p>Поддерживаемые элементы не обнаружены.</p>
-        )}
-      </div>
+      {result.detected_elements.length === 0 && <p>Поддерживаемые элементы не обнаружены.</p>}
+      <ElementDecisionTable result={result} />
       <p className="score-explanation">
-        Тип оценки: <code>{result.score_kind}</code>.{" "}
+        Тип оценки · <code>{result.score_kind}</code>.{" "}
         {result.calibrated
-          ? "Применена калибровка; область проверки указана в модели."
-          : "Не калибрована; не является вероятностью."}
+          ? "Параметры калибровки указаны в описании модели."
+          : "Для этой модели вероятность присутствия не калибрована."}
       </p>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Элемент</th>
-              <th>Score</th>
-              <th>Порог</th>
-              <th>Решение</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.scores.map((score) => (
-              <tr key={score.element}>
-                <th scope="row">{score.element}</th>
-                <td className="mono">{score.value.toFixed(4)}</td>
-                <td className="mono">
-                  {result.thresholds[score.element]?.toFixed(4) ?? "—"}
-                </td>
-                <td>
-                  <span className={result.detected_elements.includes(score.element) ? "result-status detected" : "result-status"}>
-                    {result.detected_elements.includes(score.element)
-                      ? "Обнаружен"
-                      : "Не обнаружен"}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ModelExplanation key={result.prediction_id ?? result.model_id} result={result} />
       <details className="source-details">
         <summary>Модель и происхождение результата</summary>
         <dl className="metadata">

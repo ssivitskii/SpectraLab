@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -9,6 +10,25 @@ from spectralab_ml.inference.predictor import ModelRegistry
 from spectralab_ml.models import load_artifact
 from spectralab_ml.models.line_classifier import LineLogisticOVR
 from spectralab_ml.training import train_and_save_models
+
+
+def test_teaching_example_uses_the_line_classifiers_actual_features():
+    path = Path(__file__).resolve().parents[2] / "frontend/src/components/lineFeatureExample.json"
+    sample = json.loads(path.read_text())
+    steps = sample["stepsPerSide"]
+    wavelength = sample["referenceNm"] + np.arange(-steps, steps + 1) * sample["stepNm"]
+    offset = (wavelength - sample["peakNm"]) / sample["sigmaNm"]
+    intensity = sample["background"] + sample["amplitude"] * np.exp(-0.5 * offset**2)
+    model = LineLogisticOVR(wavelength, (sample["referenceNm"],))
+    assert (model.side_inner_nm, model.side_outer_nm) == (
+        sample["sideInnerNm"],
+        sample["sideOuterNm"],
+    )
+    assert model.half_widths_nm == tuple(window["halfWidthNm"] for window in sample["windows"])
+    expected = [[window["p90Feature"], window["meanFeature"]] for window in sample["windows"]]
+    np.testing.assert_allclose(
+        model.features(intensity[None, :]).reshape(-1, 2), expected, atol=1e-8, rtol=0
+    )
 
 
 def test_line_evidence_is_invariant_to_additive_continuum():

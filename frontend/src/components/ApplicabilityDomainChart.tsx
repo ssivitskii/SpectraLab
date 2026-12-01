@@ -209,8 +209,8 @@ export function ApplicabilityDomainChart({
         marginTop: "1.25rem",
         padding: "1rem",
         borderRadius: "8px",
-        border: "1px solid var(--color-border, #e5e7eb)",
-        background: "var(--color-surface, #ffffff)",
+        border: "1px solid var(--border)",
+        background: "var(--surface)",
       }}
       data-testid="applicability-domain-card"
     >
@@ -235,7 +235,7 @@ export function ApplicabilityDomainChart({
           >
             <Icon name="search" /> Пространство применимости (PCA & Hotelling T²)
           </h4>
-          <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
+          <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
             Многомерный хемометрический контроль экстраполяции и ортогональных Q-невязок
           </span>
         </div>
@@ -257,8 +257,8 @@ export function ApplicabilityDomainChart({
         <div
           style={{
             padding: "0.75rem 1rem",
-            background: "var(--color-danger-subtle, #fee2e2)",
-            color: "var(--color-danger-text, #991b1b)",
+            background: "var(--danger-soft)",
+            color: "var(--danger)",
             borderRadius: "6px",
             fontSize: "0.85rem",
           }}
@@ -281,17 +281,17 @@ export function ApplicabilityDomainChart({
               style={{
                 padding: "0.5rem 0.75rem",
                 borderRadius: "6px",
-                background: "var(--color-surface-subtle, #f9fafb)",
-                border: "1px solid var(--color-border-subtle, #f3f4f6)",
+                background: "var(--input)",
+                border: "1px solid var(--border)",
                 fontSize: "0.85rem",
               }}
             >
-              <div style={{ color: "var(--color-text-muted)", fontSize: "0.75rem" }}>
+              <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
                 Hotelling T² (порог 95%)
               </div>
               <div style={{ fontWeight: 600, fontSize: "1.05rem" }}>
                 {data.t_squared.toFixed(2)}{" "}
-                <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--color-text-muted)" }}>
+                <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--muted)" }}>
                   / {data.t_squared_limit_95.toFixed(2)}
                 </span>
               </div>
@@ -301,17 +301,17 @@ export function ApplicabilityDomainChart({
               style={{
                 padding: "0.5rem 0.75rem",
                 borderRadius: "6px",
-                background: "var(--color-surface-subtle, #f9fafb)",
-                border: "1px solid var(--color-border-subtle, #f3f4f6)",
+                background: "var(--input)",
+                border: "1px solid var(--border)",
                 fontSize: "0.85rem",
               }}
             >
-              <div style={{ color: "var(--color-text-muted)", fontSize: "0.75rem" }}>
+              <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
                 Q-residual (порог 95%)
               </div>
               <div style={{ fontWeight: 600, fontSize: "1.05rem" }}>
                 {data.q_residual.toFixed(2)}{" "}
-                <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--color-text-muted)" }}>
+                <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--muted)" }}>
                   / {data.q_residual_limit_95.toFixed(2)}
                 </span>
               </div>
@@ -321,12 +321,12 @@ export function ApplicabilityDomainChart({
               style={{
                 padding: "0.5rem 0.75rem",
                 borderRadius: "6px",
-                background: "var(--color-surface-subtle, #f9fafb)",
-                border: "1px solid var(--color-border-subtle, #f3f4f6)",
+                background: "var(--input)",
+                border: "1px solid var(--border)",
                 fontSize: "0.85rem",
               }}
             >
-              <div style={{ color: "var(--color-text-muted)", fontSize: "0.75rem" }}>
+              <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
                 Координаты проекции
               </div>
               <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>
@@ -353,7 +353,7 @@ export function ApplicabilityDomainChart({
                 <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>
                   Вклад спектральных линий в невязку (Influence decomposition)
                 </span>
-                <span style={{ fontSize: "0.8rem", color: "var(--color-primary, #2563eb)" }}>
+                <span style={{ fontSize: "0.8rem", color: "var(--accent)" }}>
                   {showContributions ? "Скрыть" : "Показать"}
                 </span>
               </div>
@@ -373,8 +373,8 @@ export function ApplicabilityDomainChart({
                       style={{
                         padding: "0.5rem 0.75rem",
                         borderRadius: "6px",
-                        background: "var(--color-surface-subtle, #f9fafb)",
-                        border: "1px solid var(--color-border-subtle, #e5e7eb)",
+                        background: "var(--input)",
+                        border: "1px solid var(--border)",
                         fontSize: "0.8rem",
                         display: "flex",
                         justifyContent: "space-between",
@@ -383,7 +383,7 @@ export function ApplicabilityDomainChart({
                     >
                       <div>
                         <strong>{c.species}</strong> ({c.line_wl_nm.toFixed(2)} нм)
-                        <div style={{ color: "var(--color-text-muted)", fontSize: "0.75rem" }}>
+                        <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
                           {c.deviation_direction === "high" ? "Превышение нормы" : "Ниже нормы"}
                         </div>
                       </div>
@@ -391,7 +391,7 @@ export function ApplicabilityDomainChart({
                         style={{
                           fontWeight: 600,
                           color:
-                            c.contribution_percent > 30 ? "var(--color-danger-text, #dc2626)" : "inherit",
+                            c.contribution_percent > 30 ? "var(--danger)" : "inherit",
                         }}
                       >
                         {c.contribution_percent.toFixed(1)}%

@@ -5,6 +5,7 @@ import errno
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import uuid
@@ -93,6 +94,57 @@ def paginate(
             ).encode()
         ).decode()
     return {"items": page, "next_cursor": next_cursor}
+
+
+def _spectrum_history_metrics(record: dict[str, Any]) -> dict[str, Any]:
+    wavelengths = record["wavelength_nm"]
+    intensity = record["intensity"]
+    count = len(wavelengths)
+    if not count or count != len(intensity):
+        raise ValueError("Invalid stored spectrum arrays")
+    start, end = wavelengths[0], wavelengths[-1]
+    span = end - start
+    if not math.isfinite(span) or span < 0:
+        raise ValueError("Invalid stored wavelength range")
+    # Equal wavelength intervals retain narrow peaks and leave unsampled intervals empty.
+    bins = min(64, count)
+    envelope: list[list[float] | None] = [None] * bins
+    previous = -math.inf
+    for wavelength, value in zip(wavelengths, intensity, strict=True):
+        if not math.isfinite(wavelength) or wavelength <= previous or not math.isfinite(value):
+            raise ValueError("Invalid stored spectrum samples")
+        previous = wavelength
+        index = min(int((wavelength - start) / span * bins), bins - 1) if span else 0
+        limits = envelope[index]
+        if limits is None:
+            envelope[index] = [value, value]
+        elif value < limits[0]:
+            limits[0] = value
+        elif value > limits[1]:
+            limits[1] = value
+
+    params = record.get("parameters")
+    if not isinstance(params, dict):
+        params = {}
+    display_name = None
+    filename = params.get("original_filename")
+    elements = params.get("elements")
+    if record["origin"] == "uploaded" and isinstance(filename, str):
+        display_name = Path(filename.replace("\\", "/")).name or None
+    elif (
+        record["origin"] == "generated"
+        and isinstance(elements, list)
+        and all(isinstance(symbol, str) for symbol in elements)
+    ):
+        display_name = " · ".join(elements) or None
+    return {
+        **record["computed"],
+        "display_name": display_name,
+        "point_count": count,
+        "wavelength_min_nm": start,
+        "wavelength_max_nm": end,
+        "preview_envelope": envelope,
+    }
 
 
 class SpectrumStorage:
@@ -193,6 +245,9 @@ class SpectrumStorage:
                         not path.is_symlink()
                         and isinstance(cached, dict)
                         and isinstance(cached.get("summary"), dict)
+                        and cached.get("version") == 2
+                        and isinstance(cached["summary"].get("computed"), dict)
+                        and isinstance(cached["summary"]["computed"].get("preview_envelope"), list)
                         and {
                             "spectrum_id",
                             "created_at",
@@ -218,8 +273,9 @@ class SpectrumStorage:
                             "computed",
                         )
                     }
-                    updated[path.stem] = {"signature": signature, "summary": summary}
-                except (KeyError, ValueError, OSError):
+                    summary["computed"] = _spectrum_history_metrics(record)
+                    updated[path.stem] = {"version": 2, "signature": signature, "summary": summary}
+                except (KeyError, TypeError, ValueError, OSError):
                     continue
             if updated != index:
                 atomic_json(index_path, updated)

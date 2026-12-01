@@ -1,0 +1,25 @@
+.line-feature-example { min-width: 0; margin-top: 20px; padding: clamp(14px, 2vw, 24px); background: var(--input); border: 1px solid var(--border); border-radius: 8px; }
+.line-feature-example h3 { margin: 0; font-size: clamp(18px, 2vw, 24px); }
+.line-feature-example p { max-width: 78ch; margin: 8px 0; line-height: 1.5; color: var(--muted); }
+.line-feature-example figure { margin: 14px 0; }
+.feature-window-controls, .line-feature-example figcaption, .feature-readings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.feature-window-controls { margin-top: 14px; }
+.feature-window-controls > span, .line-feature-example figcaption, .feature-wavelengths { font-size: 13px; color: var(--muted); }
+.feature-window-controls button { min-height: 40px; padding: 4px 11px; }
+.feature-window-controls [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.line-feature-example figcaption { margin-bottom: 6px; }
+.line-feature-example figcaption span { display: inline-flex; align-items: center; gap: 6px; }
+.line-feature-example figcaption span::before { content: ''; width: 10px; height: 10px; border: 1px solid currentColor; }
+.feature-window-key::before { color: var(--accent); background: var(--accent-soft); }
+.line-feature-example figcaption .feature-side-key::before { color: var(--warning); border-style: dashed; }
+.line-feature-example svg { display: block; width: 100%; height: clamp(85px, 9vw, 120px); border-block-end: 1px solid var(--border-strong); }
+.feature-side-band { fill: var(--warning); fill-opacity: .12; stroke: var(--warning); stroke-opacity: .5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.feature-central-band { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-opacity: .65; vector-effect: non-scaling-stroke; }
+.feature-reference { stroke: var(--muted); stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+.feature-curve { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.feature-wavelengths { display: flex; justify-content: space-between; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.feature-readings { margin: 14px 0; align-items: flex-start; gap: 10px 24px; }
+.feature-readings dt { font-size: 13px; color: var(--muted); }
+.feature-readings dd { margin: 0; font-size: 23px; font-variant-numeric: tabular-nums; }
+.line-feature-example details { margin-top: 12px; }
+@media (max-width: 480px) { .feature-window-controls > span { flex-basis: 100%; } }

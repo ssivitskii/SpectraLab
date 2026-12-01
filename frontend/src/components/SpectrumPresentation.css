@@ -1,0 +1,35 @@
+.spectrum-source { display: inline-flex; align-items: center; gap: .5em; color: var(--muted); font-size: .92rem; }
+.spectrum-source .icon { color: var(--accent); }
+dialog.spectrum-presentation {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none;
+  padding: 0; margin: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+  color: var(--ink); background: var(--canvas); color-scheme: dark;
+}
+body:has(.spectrum-presentation[open]) { overflow: hidden; }
+.presentation-frame { max-width: 1780px; margin-inline: auto; padding: 0 clamp(16px, 4vw, 72px) 18px; }
+.presentation-bar, .presentation-heading, .presentation-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px 24px;
+}
+.presentation-bar { min-height: 64px; padding-block: 9px; border-bottom: 1px solid var(--border-strong); }
+.presentation-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; letter-spacing: -.05em; }
+.presentation-brand .brand-mark { width: 26px; }
+button.presentation-exit { min-height: 44px; padding: 7px 12px; background: transparent; }
+.presentation-exit kbd { margin-left: 4px; padding: 1px 5px; font: 11px/1.5 var(--font-data); color: var(--muted); border: 1px solid var(--border-strong); border-radius: 3px; }
+.presentation-heading { margin-block: clamp(14px, 2.7vh, 30px); flex-wrap: wrap; }
+.presentation-heading h2 { margin-top: 3px; font-size: clamp(28px, 3.2vw, 54px); letter-spacing: -.05em; line-height: 1.1; }
+.presentation-readings { display: flex; flex-wrap: wrap; gap: 12px clamp(20px, 3vw, 56px); margin: 0; }
+.presentation-readings > div { padding-left: 16px; border-left: 1px solid var(--border-strong); }
+.presentation-readings dt { font-size: .92rem; color: var(--muted); }
+.presentation-readings dd { margin: 3px 0 0; font-size: clamp(21px, 2.2vw, 36px); letter-spacing: -.035em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.presentation-instrument { min-width: 0; }
+.presentation-recognize { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.presentation-footer { justify-content: flex-start; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.presentation-footer b { margin-inline-start: 4px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.presentation-footer a { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 4px; }
+@media (max-width: 600px) {
+  .presentation-frame { padding-inline: 12px; }
+  .presentation-heading { gap: 14px; align-items: flex-start; }
+  .presentation-bar { min-height: 58px; }
+  .presentation-exit kbd { display: none; }
+  .presentation-readings > div { padding-left: 8px; }
+}

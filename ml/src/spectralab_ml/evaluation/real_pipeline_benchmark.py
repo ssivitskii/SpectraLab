@@ -300,6 +300,7 @@ class RealPipelineBenchmark:
                 diag = plasma.summary
                 te = diag["temperature_k"] if diag["diagnostics_ready"] else None
                 cf = cf_libs_from_fit(wave, aggregate, plasma.boltzmann, medium="vacuum")
+                absorption = analyze_self_absorption(wave, aggregate)
                 physical.append(
                     {
                         "measurement_id": row["id"],
@@ -311,9 +312,8 @@ class RealPipelineBenchmark:
                         "cf_libs": cf.to_dict() if cf.elements else None,
                         "cf_libs_status": cf.status,
                         "cf_temperature_element": cf.temperature_element,
-                        "self_absorption_factor": analyze_self_absorption(
-                            wave, aggregate
-                        ).mean_self_absorption_factor,
+                        "self_absorption_factor": absorption.mean_self_absorption_factor,
+                        "self_absorption_doublets": [d.to_dict() for d in absorption.doublets],
                         "line_blends": analyze_spectral_explainability(wave, aggregate).blend_count,
                     }
                 )

@@ -1,0 +1,26 @@
+.model-explanation { margin-block: 14px; }
+.model-explanation > summary { color: var(--ink); font-size: 15px; }
+.model-explanation > summary > .icon { color: var(--accent); }
+.model-explanation-body { display: grid; gap: 14px; max-width: 76ch; }
+.model-explanation-body h3 { margin: 0; color: var(--ink); font-size: 16px; }
+.model-explanation-body p { margin: 0; color: var(--muted); line-height: 1.55; }
+.model-explanation-method p { margin-top: 4px; }
+.model-explanation-choice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  color: var(--muted); font-size: 13px;
+}
+.model-explanation-choice select { width: auto; max-width: 100%; margin: 0; }
+.model-explanation-reading {
+  min-width: 0; padding: 14px; background: var(--input); border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.model-explanation-reading dl { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0; }
+.model-explanation-reading dt { margin: 0; color: var(--muted); font-size: 12px; }
+.model-explanation-reading dd {
+  margin: 4px 0 0; overflow-wrap: anywhere; color: var(--ink); font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.model-explanation-reading .reading-positive { color: var(--success); }
+.model-explanation-reading p { margin-top: 10px; }
+.model-explanation-line strong, .model-explanation-score strong { font-weight: 500; color: var(--ink); }
+.model-explanation-link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }

@@ -29,7 +29,9 @@ def test_solve_cowan_dieke_tau() -> None:
     r_theo = 2.0
     # If r_obs == r_theo, tau = 0
     assert solve_cowan_dieke_tau(2.0, r_theo) == 0.0
-    assert solve_cowan_dieke_tau(2.05, r_theo) == 0.0
+    for ratio in (2.05, 0.48, 1, 0, float("nan")):
+        assert solve_cowan_dieke_tau(ratio, r_theo) is None
+    assert solve_cowan_dieke_tau(1 + 1e-14, r_theo) > 50
 
     # If r_obs < r_theo, e.g. r_obs = 1.5, tau > 0
     tau = solve_cowan_dieke_tau(1.5, r_theo)
@@ -64,6 +66,30 @@ def test_analyze_self_absorption_spectrum() -> None:
     as_dict = report.to_dict()
     assert "doublets" in as_dict
     assert "mean_self_absorption_factor" in as_dict
+
+
+def test_self_absorption_preserves_out_of_model_ratio_and_requires_both_backgrounds():
+    wave = np.arange(588, 591, 0.01)
+    flux = np.ones_like(wave)
+    flux[np.abs(wave - 589.158) < 0.03] += 4.8
+    flux[np.abs(wave - 589.756) < 0.03] += 10.0
+    report = analyze_self_absorption(wave, flux)
+    na = next(d for d in report.doublets if d.element == "Na")
+    assert na.observed_ratio == pytest.approx(0.48)
+    assert na.status == "ratio_out_of_model"
+    assert na.line1_i_obs == pytest.approx(4.8)
+    assert na.tau_line1 is na.line2_i_corrected is report.mean_self_absorption_factor is None
+
+    keep = (wave < 588.85) | (wave > 589.01)
+    na = analyze_self_absorption(wave[keep], flux[keep]).doublets[-1]
+    assert na.status == "not_covered"
+    assert na.line1_i_obs is na.observed_ratio is None
+    assert na.line2_i_obs == pytest.approx(10.0)
+
+    flat = analyze_self_absorption(wave, np.ones_like(wave))
+    assert flat.doublets[-1].status == "not_detected"
+    assert flat.doublets[-1].line1_i_obs == 0
+    assert flat.mean_self_absorption_factor is None
 
 
 def test_cf_libs_inversion() -> None:

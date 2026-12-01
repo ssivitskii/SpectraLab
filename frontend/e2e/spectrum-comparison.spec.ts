@@ -1,0 +1,53 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import type { SpectrumComparison } from "../src/api/client";
+
+test("compare a generated pair, inspect the difference, export it and reopen through the spectrum library", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  let generated = 0;
+  page.on("request", req => {
+    if (req.method() === "POST" && req.url().endsWith("/spectra/generate")) generated++;
+  });
+  await page.goto("/analysis");
+  await page.getByRole("link", { name: "Сравнить два спектра", exact: true }).click();
+  const reportResponse = page.waitForResponse(res => res.url().endsWith("/spectra/compare") && res.ok());
+  await page.getByRole("button", { name: "Открыть пример со сдвигом" }).click();
+  const report: SpectrumComparison = await (await reportResponse).json();
+  expect(generated).toBe(2);
+  expect(report.max_absolute_difference).toBeGreaterThan(0);
+  expect(report.compared_points).toBeGreaterThan(report.wavelength_nm.length);
+  const compareUrl = new URL(page.url());
+  expect(compareUrl.searchParams.get("a")).toBe(report.left_id);
+  expect(compareUrl.searchParams.get("b")).toBe(report.right_id);
+  const mode = page.getByRole("button", { name: "Разность A − B" });
+  await mode.click();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  const plot = page.getByLabel("Сравнение сигналов").locator(".js-plotly-plot");
+  await expect(plot).toBeVisible();
+  const zoom = page.getByRole("button", { name: "Увеличить расхождение" });
+  await zoom.click();
+  await page.reload();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  await expect(zoom).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => plot.evaluate(node => {
+    const limits = (node as unknown as {_fullLayout: {xaxis: {range: number[]}}})._fullLayout.xaxis.range;
+    return limits[1] - limits[0];
+  })).toBeCloseTo(4);
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Скачать сравнение" }).click();
+  const file = await saved;
+  expect(JSON.parse(await readFile((await file.path())!, "utf8"))).toEqual(report);
+  await page.getByRole("button", { name: "Наложение", exact: true }).click();
+  await page.getByRole("region", {name: "График сравнения"}).screenshot({path: info.outputPath("comparison.png")});
+  await page.getByRole("link", { name: "Анализ спектра A" }).click();
+  const library = page.getByRole("region", { name: "Последние спектры" });
+  await expect(library.locator("li").filter({hasText: report.right_label})).toBeVisible();
+  await library.locator("li").filter({hasText: report.right_label}).getByRole("link", { name: /Сравнить/ }).click();
+  await expect(page).toHaveURL(compareUrl.href);
+  await page.setViewportSize({width: 390, height: 844});
+  await expect(page.getByRole("button", { name: "Наложение", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Скачать сравнение" })).toBeVisible();
+  expect(generated).toBe(2);
+});

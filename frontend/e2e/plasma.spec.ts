@@ -19,6 +19,7 @@ test("Plasma diagnostics card displays Boltzmann temperature and McWhirter statu
   await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
 
   // Plasma Diagnostics card should be rendered
+  await page.getByRole("button", { name: "Плазма", exact: true }).click();
   const plasmaCard = page.getByTestId("plasma-diagnostics-card");
   await expect(plasmaCard).toBeVisible();
   await expect(plasmaCard.getByRole("heading", { name: "Параметры плазмы и LTE" })).toBeVisible();

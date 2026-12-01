@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spectra/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare */
+        post: operations["compare_api_v1_spectra_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spectra/{spectrum_id}": {
         parameters: {
             query?: never;
@@ -1425,6 +1442,13 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** ComparisonSegment */
+        ComparisonSegment: {
+            /** Start Index */
+            start_index: number;
+            /** End Exclusive */
+            end_exclusive: number;
+        };
         /** CoverageRequirements */
         CoverageRequirements: {
             /** Bands Nm */
@@ -1522,31 +1546,31 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "absorbed" | "thin" | "not_detected" | "not_covered";
+            status: "absorbed" | "thin" | "not_detected" | "not_covered" | "ratio_out_of_model";
             /** Observed Ratio */
-            observed_ratio: number;
+            observed_ratio: number | null;
             /** Theoretical Ratio */
             theoretical_ratio: number;
             /** Tau Line1 */
-            tau_line1: number;
+            tau_line1: number | null;
             /** Tau Line2 */
-            tau_line2: number;
+            tau_line2: number | null;
             /** Sa Factor Line1 */
-            sa_factor_line1: number;
+            sa_factor_line1: number | null;
             /** Sa Factor Line2 */
-            sa_factor_line2: number;
+            sa_factor_line2: number | null;
             /** Line1 Wl Nm */
             line1_wl_nm: number;
             /** Line2 Wl Nm */
             line2_wl_nm: number;
             /** Line1 I Obs */
-            line1_i_obs: number;
+            line1_i_obs: number | null;
             /** Line2 I Obs */
-            line2_i_obs: number;
+            line2_i_obs: number | null;
             /** Line1 I Corrected */
-            line1_i_corrected: number;
+            line1_i_corrected: number | null;
             /** Line2 I Corrected */
-            line2_i_corrected: number;
+            line2_i_corrected: number | null;
         };
         /** ElementScore */
         ElementScore: {
@@ -2543,7 +2567,7 @@ export interface components {
             /** Doublets */
             doublets: components["schemas"]["DoubletAbsorptionDto"][];
             /** Mean Self Absorption Factor */
-            mean_self_absorption_factor: number;
+            mean_self_absorption_factor: number | null;
             /** Summary */
             summary: string;
         };
@@ -2844,6 +2868,83 @@ export interface components {
              *     ]
              */
             csv_columns: string[];
+        };
+        /** SpectrumComparison */
+        SpectrumComparison: {
+            /** Left Id */
+            left_id: string;
+            /** Right Id */
+            right_id: string;
+            /** Left Label */
+            left_label: string;
+            /** Right Label */
+            right_label: string;
+            /**
+             * Left Origin
+             * @enum {string}
+             */
+            left_origin: "generated" | "uploaded";
+            /**
+             * Right Origin
+             * @enum {string}
+             */
+            right_origin: "generated" | "uploaded";
+            /**
+             * Wavelength Medium
+             * @constant
+             */
+            wavelength_medium: "vacuum";
+            /**
+             * Protocol Version
+             * @constant
+             */
+            protocol_version: "spectral-comparison-v1";
+            /** Left Signal Sha256 */
+            left_signal_sha256: string;
+            /** Right Signal Sha256 */
+            right_signal_sha256: string;
+            /** Left Normalization Scale */
+            left_normalization_scale: number;
+            /** Right Normalization Scale */
+            right_normalization_scale: number;
+            /**
+             * Normalization
+             * @constant
+             */
+            normalization: "max_abs_on_overlap";
+            /** Overlap Start Nm */
+            overlap_start_nm: number;
+            /** Overlap End Nm */
+            overlap_end_nm: number;
+            /** Covered Width Nm */
+            covered_width_nm: number;
+            /** Compared Points */
+            compared_points: number;
+            /** Correlation */
+            correlation: number | null;
+            /** Normalized Rmse */
+            normalized_rmse: number;
+            /** Max Absolute Difference */
+            max_absolute_difference: number;
+            /** Max Difference Wavelength Nm */
+            max_difference_wavelength_nm: number;
+            /** Wavelength Nm */
+            wavelength_nm: number[];
+            /** Left Normalized */
+            left_normalized: number[];
+            /** Right Normalized */
+            right_normalized: number[];
+            /** Difference */
+            difference: number[];
+            /** Segments */
+            segments: components["schemas"]["ComparisonSegment"][];
+        };
+        /** SpectrumComparisonRequest */
+        SpectrumComparisonRequest: {
+            /** Left Id */
+            left_id: string;
+            /** Right Id */
+            right_id: string;
         };
         /** SpectrumPage */
         SpectrumPage: {
@@ -4050,6 +4151,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpectrumResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient Storage */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compare_api_v1_spectra_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpectrumComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpectrumComparison"];
                 };
             };
             /** @description Bad Request */

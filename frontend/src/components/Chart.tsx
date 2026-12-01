@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type { Data, Layout, PlotHoverEvent, PlotRelayoutEvent } from "plotly.js";
+import { elementNames } from "../elementNames";
+import { elementColor, groupMeasuredPeaks, peakWindow, type PeakSelection } from "./peakExamples";
+import "./peak-chart.css";
 import { displaySeries } from "./plotData";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import type { Spectrum, Prediction } from "../api/client";
 const emptyLayout: Partial<Layout> = {};
+const wavelengthFormat = new Intl.NumberFormat("ru", { minimumFractionDigits: 3, maximumFractionDigits: 4 });
 export function Chart({
   data,
   layout = emptyLayout,
@@ -108,11 +113,17 @@ export function SpectrumChart({
   prediction,
   units = "nm",
   medium,
+  presentation = false,
+  selectedLine,
+  onSelectLine,
 }: {
   spectrum: Spectrum;
   prediction?: Prediction;
   units?: string;
   medium?: string;
+  presentation?: boolean;
+  selectedLine?: PeakSelection | null;
+  onSelectLine?: (selection: PeakSelection | null) => void;
 }) {
   const [references, setReferences] = useState(true),
     [clean, setClean] = useState(true),
@@ -122,16 +133,27 @@ export function SpectrumChart({
   const [range, setRange] = useState<[number, number] | undefined>(),
     [reset, setReset] = useState(0),
     [dragmode, setDragmode] = useState<"zoom" | "pan">("zoom");
-  const [from, setFrom] = useState(String(spectrum.wavelength_nm[0])),
-    [to, setTo] = useState(String(spectrum.wavelength_nm.at(-1)));
-  const displayUnits = spectrum.units ?? units;
-  const wavelengthMedium = spectrum.wavelength_medium ?? medium;
+  const axisUnits = spectrum.units ?? units;
+  const displayUnits = axisUnits === "nm" ? "нм" : axisUnits;
+  const wavelengthMedium = spectrum.wavelength_medium ?? spectrum.parameters.wavelength_medium ?? medium;
   const displayMedium =
     wavelengthMedium === "vacuum"
       ? "вакуум"
       : wavelengthMedium === "air"
         ? "воздух"
         : wavelengthMedium;
+  const [localSelection, setLocalSelection] = useState<{ prediction: Prediction; selection: PeakSelection }>();
+  const groups = useMemo(() => groupMeasuredPeaks(spectrum, prediction), [spectrum, prediction]);
+  const selection = selectedLine === undefined
+    ? (localSelection?.prediction === prediction ? localSelection?.selection : null)
+    : selectedLine;
+  const group = selection && groups.get(selection.symbol);
+  const focus = group && ((selection.lineIndex != null && group.lines[selection.lineIndex]) || group.strongest);
+  const zoom = useMemo(() => focus ? peakWindow(spectrum, focus) : undefined, [focus, spectrum]);
+  const [draft, setDraft] = useState<{ from: string; to: string; symbol?: string }>();
+  const editing = draft && draft.symbol === focus?.line.element;
+  const from = editing ? draft.from : String(zoom?.[0] ?? range?.[0] ?? spectrum.wavelength_nm[0]);
+  const to = editing ? draft.to : String(zoom?.[1] ?? range?.[1] ?? spectrum.wavelength_nm.at(-1));
   const validRange =
     from.trim() !== "" &&
     to.trim() !== "" &&
@@ -139,66 +161,129 @@ export function SpectrumChart({
     Number.isFinite(Number(to)) &&
     Number(from) < Number(to);
   const lines = useMemo(
-    () =>
-      (prediction?.matched_reference_lines ?? []).filter(
-        (line) => !element || line.element === element,
-      ),
+    () => (prediction?.matched_reference_lines ?? []).filter(
+      (line) => !element || line.element === element,
+    ),
     [prediction, element],
   );
   const shown = lines.slice(page * 50, (page + 1) * 50);
+
+  function changeFocus(next: PeakSelection | null) {
+    if (selectedLine === undefined) {
+      setLocalSelection(prediction && next ? { prediction, selection: next } : undefined);
+    }
+    onSelectLine?.(next);
+    setDraft(undefined);
+    setRange(undefined);
+    setActive(null);
+    setReset((v) => v + 1);
+  }
+
+  function highlightLine(index: number) {
+    if (focus) changeFocus(null);
+    setActive(index);
+  }
+
   const data = useMemo<Data[]>(() => {
-    const observed = displaySeries(spectrum.wavelength_nm, spectrum.intensity);
+    // At peak scale draw the original local samples, including the measured maximum.
+    let start = 0;
+    let end = spectrum.wavelength_nm.length;
+    if (zoom && focus) {
+      start = focus.index;
+      end = start + 1;
+      while (start > 0 && spectrum.wavelength_nm[start] >= zoom[0]) start--;
+      while (end < spectrum.wavelength_nm.length && spectrum.wavelength_nm[end - 1] <= zoom[1]) end++;
+    }
+    const cut = (values: number[]) => zoom ? values.slice(start, end) : values;
+    const wave = cut(spectrum.wavelength_nm);
+    const intensity = cut(spectrum.intensity);
     const result: Data[] = [
       {
-        ...observed,
+        ...displaySeries(wave, intensity),
         uid: "observed",
         name: "Наблюдаемый",
         type: "scatter",
         mode: "lines",
-        line: { color: chartColors.observed, width: 1.6 },
+        line: { color: chartColors.observed, width: presentation ? 2.5 : 1.8 },
       },
     ];
     if (clean && spectrum.clean_signal)
       result.push({
-        ...displaySeries(spectrum.wavelength_nm, spectrum.clean_signal),
+        ...displaySeries(wave, cut(spectrum.clean_signal)),
         uid: "clean",
         name: "Чистый сигнал",
         type: "scatter",
         mode: "lines",
-        line: { color: chartColors.clean, width: 1.4 },
+        line: { color: chartColors.clean, width: 1.3, dash: "dot" },
       });
-    if (references && lines.length) {
-      const top = spectrum.intensity.reduce((a, b) => Math.max(a, b), 0);
+    if (references && (focus || lines.length)) {
+      const top = intensity.reduce((a, b) => Math.max(a, b), 0);
+      const referenceLines = focus ? [focus.line] : lines;
+      const xs = referenceLines.flatMap(line => [line.wavelength_nm, line.wavelength_nm, null]);
       result.push({
         uid: "reference",
-        x: lines.flatMap((l) => [l.wavelength_nm, l.wavelength_nm, null]),
-        y: lines.flatMap(() => [0, top, null]),
-        customdata: lines.flatMap((_, i) => [i, i, i]),
-        text: lines.flatMap((l) => [l.element, l.element, l.element]),
+        x: xs,
+        y: referenceLines.flatMap(() => [0, top, null]),
+        customdata: referenceLines.flatMap((_, index) => [index, index, index]),
+        text: referenceLines.flatMap(line => [line.element, line.element, line.element]),
         name: "Справочные линии",
         type: "scatter",
         mode: "lines",
-        line: { color: chartColors.reference, width: 1, dash: "dot" },
+        line: { color: chartColors.reference, width: focus ? 2 : 1, dash: "dot" },
         hovertemplate: "%{text} · %{x:.4f}<extra>Справочник</extra>",
       });
     }
+    const marked = focus ? [focus] : [...groups.values()].map(item => item.strongest).filter(
+      ({ line }) => !element || line.element === element,
+    );
+    if (marked.length) {
+      result.push({
+        uid: "observed-examples",
+        x: marked.map(p => p.line.observed_peak_nm),
+        y: marked.map(p => p.intensity),
+        text: marked.map(p => p.line.element),
+        type: "scatter",
+        mode: "markers+text",
+        name: "Сопоставленный пик",
+        showlegend: false,
+        textposition: "top center",
+        cliponaxis: false,
+        textfont: { size: presentation ? 18 : 15, color: chartColors.ink },
+        marker: {
+          size: presentation ? 12 : 9,
+          color: marked.map(p => elementColor(p.line.element)),
+          line: { color: chartColors.surface, width: 2 },
+        },
+        hovertemplate: "%{text} · %{x:.4f} нм<extra>Наблюдаемый пик</extra>",
+      });
+    }
     return result;
-  }, [spectrum, clean, references, lines]);
+  }, [spectrum, clean, references, lines, groups, element, focus, zoom, presentation]);
   const layout = useMemo<Partial<Layout>>(
     () => ({
       dragmode,
+      separators: ", ",
+      ...(presentation && {
+        height: undefined,
+        font: { size: 15 },
+        legend: { font: { size: 15 } },
+        margin: { t: 55, l: 56, b: 52, r: 16 },
+      }),
       xaxis: {
         title: {
           text: `Длина волны, ${displayUnits}${displayMedium ? ` · ${displayMedium}` : ""}`,
+          font: { size: presentation ? 16 : 12 },
         },
         zeroline: false,
-        ...(range ? { range, autorange: false } : {}),
+        tickfont: { size: presentation ? 15 : 12 },
+        ...(zoom || range ? { range: zoom ?? range, autorange: false } : {}),
       },
       yaxis: {
-        title: { text: "Интенсивность, усл. ед." },
+        title: { text: "Интенсивность, усл. ед.", font: { size: presentation ? 16 : 12 } },
+        tickfont: { size: presentation ? 15 : 12 },
       },
       shapes:
-        references && active !== null && lines[active]
+        !focus && references && active !== null && lines[active]
           ? [
               {
                 type: "line",
@@ -211,12 +296,15 @@ export function SpectrumChart({
               },
             ]
           : [],
-      uirevision: `${spectrum.spectrum_id}-${reset}`,
+      uirevision: `${spectrum.spectrum_id}-${focus?.line.element ?? ""}-${focus?.line.wavelength_nm ?? ""}-${reset}`,
     }),
     [
       spectrum,
       displayUnits,
       displayMedium,
+      focus,
+      zoom,
+      presentation,
       range,
       active,
       lines,
@@ -226,74 +314,31 @@ export function SpectrumChart({
     ],
   );
   return (
-    <>
-      <div className="chart-toolbar">
-        <div className="chart-modes" role="group" aria-label="Режим графика">
-          <button
-            type="button"
-            className="chart-mode"
-            aria-pressed={dragmode === "zoom"}
-            onClick={() => setDragmode("zoom")}
-            title="Выделите область мышью или задайте диапазон ниже"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <circle cx="8.5" cy="8.5" r="5.5" />
-              <path d="m13 13 4 4M8.5 6v5M6 8.5h5" />
-            </svg>
-            Масштаб
-          </button>
-          <button
-            type="button"
-            className="chart-mode"
-            aria-pressed={dragmode === "pan"}
-            onClick={() => setDragmode("pan")}
-            title="Перемещайте видимый участок спектра"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3" />
-            </svg>
-            Перемещение
-          </button>
-        </div>
-        <div className="chart-layers" role="group" aria-label="Слои спектра">
-          {spectrum.clean_signal && (
-            <label className="chart-switch">
-              <input
-                type="checkbox"
-                checked={clean}
-                onChange={(e) => setClean(e.target.checked)}
-              />
-              Чистый сигнал
-            </label>
-          )}
-          {prediction && (
-            <label className="chart-switch">
-              <input
-                type="checkbox"
-                checked={references}
-                onChange={(e) => setReferences(e.target.checked)}
-              />
-              Справочные линии ({lines.length})
-            </label>
-          )}
-        </div>
-      </div>
+    <div className={presentation ? "peak-presentation" : undefined}>
+      {prediction && <section className="peak-outcome" aria-label="Краткий результат распознавания">
+        <h3 className="peak-title">{prediction.detected_elements.length ? "Обнаружены элементы" : "Обнаружений нет"}</h3>
+        {prediction.detected_elements.length > 0 && <div className="peak-choices" role="group" aria-label="Участок спектра">
+          <button type="button" aria-pressed={!focus} onClick={() => changeFocus(null)}>Весь спектр</button>
+          {prediction.detected_elements.map(symbol => {
+            const style = { "--peak-color": elementColor(symbol) } as CSSProperties;
+            const caption = <>
+              <strong>{symbol}</strong>
+              {presentation && elementNames[symbol] && <span className="peak-element-name">{elementNames[symbol]}</span>}
+            </>;
+            return groups.has(symbol) ? (
+              <button type="button" key={symbol} style={style} aria-label={`Показать пик ${symbol}`}
+                aria-pressed={focus?.line.element === symbol} onClick={() => { setReferences(true); changeFocus({ symbol }); }}>
+                {caption}
+              </button>
+            ) : (
+              <span className="peak-unmatched" key={symbol} style={style} title="Сопоставленный пик недоступен">
+                {caption}<span className="muted">Нет пика</span>
+              </span>
+            );
+          })}
+        </div>}
+        {!presentation && <a href="#recognition-results">Оценки и пороги</a>}
+      </section>}
       <Chart
         data={data}
         layout={layout}
@@ -306,69 +351,181 @@ export function SpectrumChart({
           const point = event.points?.find(
             (p) => typeof p.customdata === "number",
           );
-          if (point && typeof point.customdata === "number") {
+          if (!focus && point && typeof point.customdata === "number") {
             setActive(point.customdata);
             setPage(Math.floor(point.customdata / 50));
           }
         }}
       />
-      <form
-        className="range-controls"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (validRange) setRange([Number(from), Number(to)]);
-        }}
-      >
-        <div className="range-fields" role="group" aria-label="Диапазон спектра">
-          <label>
-            От, {displayUnits}
-            <input
-              aria-label="Начало диапазона"
-              type="number"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              step="any"
-              required
-            />
-          </label>
-          <label>
-            До, {displayUnits}
-            <input
-              aria-label="Конец диапазона"
-              type="number"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              min={Number(from)}
-              step="any"
-              required
-            />
-          </label>
-        </div>
-        <div className="range-actions">
-          <button type="submit" disabled={!validRange}>
-            Показать диапазон
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setRange(undefined);
-              setFrom(String(spectrum.wavelength_nm[0]));
-              setTo(String(spectrum.wavelength_nm.at(-1)));
-              setReset((v) => v + 1);
-            }}
-          >
-            Сбросить масштаб
-          </button>
-        </div>
-      </form>
-      {spectrum.wavelength_nm.length > 4000 && (
-        <p className="muted chart-note">
-          График показывает огибающую максимумов и минимумов (до 4 000 точек).
-          Распознавание и экспорт используют все{" "}
-          {spectrum.wavelength_nm.length.toLocaleString("ru")} точек.
-        </p>
+      {groups.size > 0 && !focus && (
+        <section className="line-atlas" aria-label="Карта сопоставленных линий">
+          <div className="line-atlas-heading">
+            <h3>Карта сопоставленных линий</h3>
+            <span>{spectrum.wavelength_nm[0]}–{spectrum.wavelength_nm.at(-1)} {displayUnits}</span>
+          </div>
+          <div className="line-atlas-grid">
+            {prediction?.detected_elements.map(symbol => {
+              const matches = groups.get(symbol);
+              if (!matches) return null;
+              const start = spectrum.wavelength_nm[0];
+              const span = spectrum.wavelength_nm[spectrum.wavelength_nm.length - 1] - start;
+              return <button type="button" className="line-atlas-card" key={symbol}
+                aria-label={`Изучить линии ${symbol}`}
+                style={{ "--peak-color": elementColor(symbol) } as CSSProperties}
+                onClick={() => { setReferences(true); changeFocus({ symbol }); }}>
+                <span><b>{symbol}</b><span>Линий · {matches.lines.length}</span></span>
+                <span className="line-ruler" aria-hidden="true">
+                  {matches.lines.map(({ line }, index) =>
+                    <i key={index} style={{ left: `${span > 0 ? 100 * (line.wavelength_nm - start) / span : 0}%` }} />)}
+                </span>
+              </button>;
+            })}
+          </div>
+        </section>
       )}
-      {prediction && (
+      {focus && <dl className="peak-values" aria-label={`Пик ${focus.line.element}`} aria-live="polite">
+        <div><dt>Справочная линия</dt><dd>{wavelengthFormat.format(focus.line.wavelength_nm)} нм</dd></div>
+        <div><dt>Наблюдаемый пик</dt><dd>{wavelengthFormat.format(focus.line.observed_peak_nm)} нм</dd></div>
+        <div><dt>Расхождение |Δλ|</dt><dd>{wavelengthFormat.format(focus.line.delta_nm)} нм</dd></div>
+      </dl>}
+      {focus && group && group.lines.length > 1 && (
+        <label className="atlas-line-picker">
+          Справочная линия {focus.line.element}
+          <select aria-label={`Выбрать линию ${focus.line.element}`} value={group.lines.indexOf(focus)}
+            onChange={event => {
+              setReferences(true);
+              changeFocus({ symbol: focus.line.element, lineIndex: Number(event.target.value) });
+            }}>
+            {group.lines.map(({ line }, index) =>
+              <option key={index} value={index}>{wavelengthFormat.format(line.wavelength_nm)} нм</option>)}
+          </select>
+        </label>
+      )}
+      {!presentation && <details className="chart-settings">
+        <summary>Настройки графика</summary>
+        <div className="chart-toolbar">
+          <div className="chart-modes" role="group" aria-label="Режим графика">
+            <button
+              type="button"
+              className="chart-mode"
+              aria-pressed={dragmode === "zoom"}
+              onClick={() => setDragmode("zoom")}
+              title="Выделите область мышью или задайте диапазон ниже"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <circle cx="8.5" cy="8.5" r="5.5" />
+                <path d="m13 13 4 4M8.5 6v5M6 8.5h5" />
+              </svg>
+              Масштаб
+            </button>
+            <button
+              type="button"
+              className="chart-mode"
+              aria-pressed={dragmode === "pan"}
+              onClick={() => setDragmode("pan")}
+              title="Перемещайте видимый участок спектра"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3" />
+              </svg>
+              Перемещение
+            </button>
+          </div>
+          <div className="chart-layers" role="group" aria-label="Слои спектра">
+            {spectrum.clean_signal && (
+              <label className="chart-switch">
+                <input
+                  type="checkbox"
+                  checked={clean}
+                  onChange={(e) => setClean(e.target.checked)}
+                />
+                Чистый сигнал
+              </label>
+            )}
+            {prediction && (
+              <label className="chart-switch">
+                <input
+                  type="checkbox"
+                  checked={references}
+                  onChange={(e) => setReferences(e.target.checked)}
+                />
+                Справочные линии ({focus ? 1 : lines.length})
+              </label>
+            )}
+          </div>
+        </div>
+        <form
+          className="range-controls"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (validRange) {
+              changeFocus(null);
+              setRange([Number(from), Number(to)]);
+            }
+          }}
+        >
+          <div className="range-fields" role="group" aria-label="Диапазон спектра">
+            <label>
+              От, {displayUnits}
+              <input
+                aria-label="Начало диапазона"
+                type="number"
+                value={from}
+                onChange={(e) => setDraft({ symbol: focus?.line.element, from: e.target.value, to })}
+                step="any"
+                required
+              />
+            </label>
+            <label>
+              До, {displayUnits}
+              <input
+                aria-label="Конец диапазона"
+                type="number"
+                value={to}
+                onChange={(e) => setDraft({ symbol: focus?.line.element, from, to: e.target.value })}
+                min={Number(from)}
+                step="any"
+                required
+              />
+            </label>
+          </div>
+          <div className="range-actions">
+            <button type="submit" disabled={!validRange}>
+              Показать диапазон
+            </button>
+            <button
+              type="button"
+              onClick={() => changeFocus(null)}
+            >
+              Сбросить масштаб
+            </button>
+          </div>
+        </form>
+        {spectrum.wavelength_nm.length > 4000 && (
+          <p className="muted chart-note">
+            График показывает огибающую максимумов и минимумов (до 4 000 точек).
+            Распознавание и экспорт используют все{" "}
+            {spectrum.wavelength_nm.length.toLocaleString("ru")} точек.
+          </p>
+        )}
+      </details>}
+      {!presentation && prediction && (
         <details className="reference-lines">
           <summary>Таблица справочных линий ({lines.length})</summary>
           <label className="reference-filter">
@@ -377,6 +534,7 @@ export function SpectrumChart({
               aria-label="Фильтр справочных линий"
               value={element}
               onChange={(e) => {
+                if (focus) changeFocus(null);
                 setElement(e.target.value);
                 setPage(0);
                 setActive(null);
@@ -421,8 +579,8 @@ export function SpectrumChart({
                     <th>
                       <button
                         type="button"
-                        onFocus={() => setActive(page * 50 + index)}
-                        onClick={() => setActive(page * 50 + index)}
+                        onFocus={() => highlightLine(page * 50 + index)}
+                        onClick={() => highlightLine(page * 50 + index)}
                         aria-pressed={active === page * 50 + index}
                         aria-label={`Выделить ${line.element} ${line.wavelength_nm}`}
                       >
@@ -454,6 +612,6 @@ export function SpectrumChart({
           </div>
         </details>
       )}
-    </>
+    </div>
   );
 }

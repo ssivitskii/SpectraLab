@@ -293,8 +293,29 @@ details[open] > summary { color: var(--ink); padding-bottom: 15px; }
 .result-interpretation li + li { margin-top: 7px; }
 .draft-notice { margin: 0 0 16px; color: var(--muted); font-size: 12px; }
 .draft-notice strong { color: var(--ink); font-weight: 500; }
-.spectrum-outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; padding: 10px 0; margin-bottom: 12px; border-block: 1px solid var(--border); font-size: 12px; color: var(--muted); }
-.spectrum-outcome strong { color: var(--success); font-weight: 500; }
+.spectrum-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 12px; background: var(--success-soft); border-radius: var(--radius-control); font-size: 13px; }
+.spectrum-outcome .outcome-element { padding: 2px 8px; color: var(--success); border: 1px solid var(--border-strong); border-radius: 4px; font-size: 15px; }
+.spectrum-outcome a { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.diagnostics-header, .diagnostics-header h2, .diagnostics-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.diagnostics-header { justify-content: space-between; gap: 12px; }
+.diagnostics-header h2 .icon { color: var(--accent); }
+.diagnostics-options { margin-top: 16px; }
+.diagnostics-options button { flex: 1 1 auto; justify-content: space-between; }
+.diagnostics-options button[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.diagnostics-options button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.diagnostics-panel { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); min-width: 0; }
+.doublet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin: 14px 0; }
+.doublet { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--input); }
+.doublet h4, .cf-results h4 { margin: 0 0 8px; }
+.doublet-values { margin: 10px 0 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.doublet-values > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; border-top: 1px solid var(--border); padding-block: 4px; }
+.doublet-values dt { color: var(--muted); }
+.doublet-values dd { margin: 0; }
+.cf-results { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.chart-settings, .spectrum-files { border-top: 1px solid var(--border); padding-block: 8px; }
+.chart-settings summary, .spectrum-files summary { min-height: 36px; align-content: center; }
+.chart-settings[open] .chart-toolbar { margin-top: 12px; }
+.spectrum-empty > button { margin-top: 16px; }
 .run-choice { display: block; width: 100%; margin-top: 10px; padding: 14px; text-align: left; white-space: normal; overflow-wrap: anywhere; background: var(--input); border-color: var(--border); font-size: 12px; }
 .run-choice strong { font-weight: 500; }
 .run-choice small { font-size: 11px; color: var(--muted); margin-top: 5px; }
@@ -467,6 +488,22 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 6px
   .app-footer { padding: 18px; font-size: 10px; }
   .app-footer > span:last-child { display: none; }
 }
+@media (max-width: 960px) {
+  .analysis-workspace.select-spectrum > .main-column { grid-row: 1; }
+  .analysis-workspace.has-spectrum > .controls {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    padding: 12px 16px;
+  }
+  .analysis-workspace.has-spectrum > .controls > .control-section,
+  .analysis-workspace.has-spectrum > .controls > .control-section + .control-section {
+    margin: 0; padding: 0; border: 0; min-width: 0;
+  }
+  .analysis-workspace.has-spectrum .controls .section-heading { display: none; }
+  .analysis-workspace.has-spectrum .controls .primary,
+  .analysis-workspace.has-spectrum .controls .control-details { margin: 0; }
+  .analysis-workspace.has-spectrum .controls .control-details { padding-top: 0; }
+  .analysis-workspace.has-spectrum .controls .control-section > .control-details:first-of-type { border: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .loading-spinner { animation: none; border-color: var(--border-strong); border-top-color: var(--accent); }
@@ -616,4 +653,25 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 6px
   .measured-results { min-height: 0; }
   .measured-empty { padding: 26px 0; min-height: 420px; }
   .measured-profile .badge { flex-shrink: 0; }
+}
+
+.analysis-workspace .instrument-heading {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 10px 18px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+}
+.instrument-heading h2 { margin-top: 3px; font-size: clamp(22px, 2.1vw, 33px); line-height: 1.15; letter-spacing: -.04em; }
+button.open-presentation { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent); }
+button.open-presentation:hover { border-color: var(--accent); background: var(--surface-hover); }
+.analysis-workspace .result-method { font-family: var(--font-data); }
+@media (min-width: 961px) {
+  .analysis-workspace > .controls { border-top: 2px solid var(--border-strong); }
+}
+
+.library-jump { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; margin-top: 3px; font-size: 13px; }
+.sample-compare p { color: var(--muted); font-size: 13px; }
+.sample-compare .button { margin-top: 14px; }
+@media (max-width: 960px) {
+  .analysis-workspace.has-spectrum .sample-compare { grid-column: 1 / -1; }
+  .analysis-workspace.has-spectrum .sample-compare h2, .analysis-workspace.has-spectrum .sample-compare p { display: none; }
+  .analysis-workspace.has-spectrum .sample-compare .button { margin: 0; }
 }
