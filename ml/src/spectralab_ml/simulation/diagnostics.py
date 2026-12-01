@@ -108,9 +108,16 @@ class BoltzmannPoint:
 
 
 @dataclass(frozen=True)
+class BoltzmannLineCheck:
+    wavelength_nm: float
+    status: str
+    snr: float | None = None
+
+
+@dataclass(frozen=True)
 class BoltzmannFitResult:
-    temperature_k: float
-    temperature_uncertainty_k: float
+    temperature_k: float | None
+    temperature_uncertainty_k: float | None
     r_squared: float
     slope: float
     intercept: float
@@ -121,6 +128,8 @@ class BoltzmannFitResult:
     confidence_score: float
     status: str
     status_message: str
+    line_checks: tuple[BoltzmannLineCheck, ...]
+    reasons: tuple[str, ...]
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -133,9 +142,12 @@ class StarkDensityResult:
     electron_density_cm3: float | None
     line_name: str
     center_wavelength_nm: float
-    observed_fwhm_nm: float
+    observed_fwhm_nm: float | None
     instrumental_fwhm_nm: float
-    stark_fwhm_nm: float
+    stark_fwhm_nm: float | None
+    left_half_max_nm: float | None
+    right_half_max_nm: float | None
+    snr: float | None
     status: str
     status_message: str
 
@@ -158,8 +170,8 @@ class McWhirterResult:
 
 @dataclass(frozen=True)
 class PlasmaDiagnosticsResult:
-    boltzmann: BoltzmannFitResult | None
-    stark: StarkDensityResult | None
+    boltzmann: BoltzmannFitResult
+    stark: StarkDensityResult
     mcwhirter: McWhirterResult | None
     summary: dict[str, Any]
 
@@ -172,33 +184,32 @@ class PlasmaDiagnosticsResult:
         }
 
 
-def _measure_line_intensity(
+def measure_line_intensity(
     grid_nm: np.ndarray,
     intensity: np.ndarray,
     target_wl_nm: float,
     *,
     half_width_nm: float = 0.06,
+    min_snr: float,
     side_inner_nm: float = 0.10,
     side_outer_nm: float = 0.22,
-) -> tuple[float, float, float]:
-    """Measure net integrated intensity, peak height, and local SNR of an emission line.
-
-    Returns (net_integrated_area, net_peak_height, snr).
-    """
-    delta = np.abs(grid_nm - target_wl_nm)
+) -> tuple[BoltzmannLineCheck, float]:
+    """Measure a line only when the peak and both background wings are sampled."""
+    offset = grid_nm - target_wl_nm
+    delta = np.abs(offset)
     peak_mask = delta <= half_width_nm
-    if not np.any(peak_mask) or np.sum(peak_mask) < 2:
-        return 0.0, 0.0, 0.0
-
+    if not np.any(peak_mask):
+        return BoltzmannLineCheck(target_wl_nm, "no_peak_coverage"), 0.0
+    peak_offsets = offset[peak_mask]
+    if len(peak_offsets) < 2 or peak_offsets[0] > 0 or peak_offsets[-1] < 0:
+        return BoltzmannLineCheck(target_wl_nm, "unresolved_peak"), 0.0
     side_mask = (delta >= side_inner_nm) & (delta <= side_outer_nm)
-    if not np.any(side_mask):
-        baseline = float(np.min(intensity[peak_mask]))
-        noise = 1.0
-    else:
-        side_vals = intensity[side_mask]
-        baseline = float(np.median(side_vals))
-        mad = float(np.median(np.abs(side_vals - baseline)))
-        noise = max(mad * 1.4826, 1e-12)
+    if not (np.any(side_mask & (offset < 0)) and np.any(side_mask & (offset > 0))):
+        return BoltzmannLineCheck(target_wl_nm, "missing_background"), 0.0
+    side_vals = intensity[side_mask]
+    baseline = float(np.median(side_vals))
+    mad = float(np.median(np.abs(side_vals - baseline)))
+    noise = max(mad * 1.4826, 1e-12)
 
     peak_intensity = float(np.max(intensity[peak_mask]))
     net_peak = max(peak_intensity - baseline, 0.0)
@@ -206,7 +217,13 @@ def _measure_line_intensity(
 
     net_curve = np.maximum(intensity[peak_mask] - baseline, 0.0)
     net_area = float(np.trapezoid(net_curve, grid_nm[peak_mask]))
-    return net_area, net_peak, snr
+    if net_area <= 0:
+        status = "no_signal"
+    elif snr < min_snr:
+        status = "low_snr"
+    else:
+        status = "accepted"
+    return BoltzmannLineCheck(target_wl_nm, status, snr), net_area
 
 
 def compute_boltzmann_fit(
@@ -234,29 +251,14 @@ def compute_boltzmann_fit(
         wave = air_to_vacuum(wave)
 
     lines = reference_lines or CURATED_BOLTZMANN_LINES.get(element)
-    if not lines:
-        return BoltzmannFitResult(
-            temperature_k=0.0,
-            temperature_uncertainty_k=0.0,
-            r_squared=0.0,
-            slope=0.0,
-            intercept=0.0,
-            slope_stderr=0.0,
-            element=element,
-            ion_stage=ion_stage,
-            points=(),
-            confidence_score=0.0,
-            status="insufficient_lines",
-            status_message=f"No curated reference lines for {element} {ion_stage}",
-        )
-
-    w_min, w_max = float(wave[0]), float(wave[-1])
-    candidates = [line for line in lines if w_min + 0.3 <= line[0] <= w_max - 0.3]
-
+    checks: list[BoltzmannLineCheck] = []
     raw_points: list[dict[str, Any]] = []
-    for wl, aki, ek, ei, gk in candidates:
-        net_area, _, snr = _measure_line_intensity(wave, flux, wl, half_width_nm=half_width_nm)
-        if snr >= min_snr and net_area > 0:
+    for wl, aki, ek, ei, gk in lines or ():
+        check, net_area = measure_line_intensity(
+            wave, flux, wl, half_width_nm=half_width_nm, min_snr=min_snr
+        )
+        checks.append(check)
+        if check.status == "accepted":
             y = float(math.log((net_area * wl) / (gk * aki)))
             raw_points.append(
                 {
@@ -272,8 +274,8 @@ def compute_boltzmann_fit(
 
     if len(raw_points) < min_points:
         return BoltzmannFitResult(
-            temperature_k=0.0,
-            temperature_uncertainty_k=0.0,
+            temperature_k=None,
+            temperature_uncertainty_k=None,
             r_squared=0.0,
             slope=0.0,
             intercept=0.0,
@@ -284,9 +286,11 @@ def compute_boltzmann_fit(
             confidence_score=0.0,
             status="insufficient_lines",
             status_message=(
-                f"Found {len(raw_points)} valid lines for {element} {ion_stage}; "
-                f"minimum required: {min_points}"
+                f"Пригодных линий {element}: {len(raw_points)} из {len(checks)}. "
+                f"Для оценки требуется {min_points}."
             ),
+            line_checks=tuple(checks),
+            reasons=("insufficient_lines",),
         )
 
     x_arr = np.array([p["ek"] for p in raw_points])
@@ -295,8 +299,8 @@ def compute_boltzmann_fit(
     ek_spread = float(np.max(x_arr) - np.min(x_arr))
     if ek_spread < 0.6:
         return BoltzmannFitResult(
-            temperature_k=0.0,
-            temperature_uncertainty_k=0.0,
+            temperature_k=None,
+            temperature_uncertainty_k=None,
             r_squared=0.0,
             slope=0.0,
             intercept=0.0,
@@ -306,7 +310,11 @@ def compute_boltzmann_fit(
             points=(),
             confidence_score=0.0,
             status="weak_fit",
-            status_message=f"Upper level energy spread ({ek_spread:.2f} eV) is too narrow",
+            status_message=(
+                f"Разброс энергий верхних уровней {ek_spread:.2f} эВ меньше требуемых 0,60 эВ."
+            ),
+            line_checks=tuple(checks),
+            reasons=("narrow_energy_span",),
         )
 
     # Linear regression: y = m * x + c
@@ -338,8 +346,8 @@ def compute_boltzmann_fit(
 
     if m >= 0:
         return BoltzmannFitResult(
-            temperature_k=0.0,
-            temperature_uncertainty_k=0.0,
+            temperature_k=None,
+            temperature_uncertainty_k=None,
             r_squared=max(r_squared, 0.0),
             slope=m,
             intercept=c,
@@ -349,10 +357,9 @@ def compute_boltzmann_fit(
             points=points,
             confidence_score=0.0,
             status="unphysical_slope",
-            status_message=(
-                f"Fitted slope m={m:.4f} is nonnegative, indicating self-absorption, "
-                "strong blending, or non-LTE condition"
-            ),
+            status_message=f"Наклон прямой {m:.4f} не позволяет оценить положительную температуру.",
+            line_checks=tuple(checks),
+            reasons=("nonnegative_slope",),
         )
 
     t_est = float(-1.0 / (BOLTZMANN_EV_PER_K * m))
@@ -366,16 +373,22 @@ def compute_boltzmann_fit(
     score_raw = r2_clamped * 0.5 + n_factor * 0.2 + spread_factor * 0.3
     confidence = float(np.clip(score_raw, 0.0, 1.0) * t_factor)
 
-    status = "valid" if (r_squared >= 0.70 and 3000 <= t_est <= 40000) else "weak_fit"
+    reasons = []
+    messages = []
+    if r_squared < 0.70:
+        reasons.append("low_r_squared")
+        messages.append(f"R² = {r_squared:.3f} ниже порога 0,70")
+    if not 3000 <= t_est <= 40000:
+        reasons.append("temperature_out_of_range")
+        messages.append("результат регрессии вне диапазона 3000–40000 K")
+    status = "weak_fit" if reasons else "valid"
     msg = (
-        f"Recovered Te = {t_est:.0f} ± {t_unc:.0f} K (N={len(points)}, R²={r_squared:.3f})"
-        if status == "valid"
-        else f"Borderline fit: Te = {t_est:.0f} K (R²={r_squared:.3f}, spread={ek_spread:.2f} eV)"
+        ". ".join(messages) if reasons else f"Пригодных линий {len(points)}, R² = {r_squared:.3f}."
     )
 
     return BoltzmannFitResult(
-        temperature_k=t_est,
-        temperature_uncertainty_k=t_unc,
+        temperature_k=None if reasons else t_est,
+        temperature_uncertainty_k=None if reasons else t_unc,
         r_squared=max(r_squared, 0.0),
         slope=m,
         intercept=c,
@@ -386,6 +399,8 @@ def compute_boltzmann_fit(
         confidence_score=confidence,
         status=status,
         status_message=msg,
+        line_checks=tuple(checks),
+        reasons=tuple(reasons),
     )
 
 
@@ -408,121 +423,101 @@ def compute_stark_density(
     wave = np.asarray(wavelength_nm, dtype=float)
     flux = np.asarray(intensity, dtype=float)
 
+    if (
+        wave.ndim != 1
+        or wave.shape != flux.shape
+        or wave.size < 2
+        or not np.isfinite(wave).all()
+        or not np.isfinite(flux).all()
+        or not np.all(np.diff(wave) > 0)
+    ):
+        raise ValueError("Expected finite intensities and an increasing wavelength axis")
+    if medium.lower() not in {"air", "vacuum"} or not (
+        math.isfinite(instrumental_fwhm_nm) and instrumental_fwhm_nm > 0
+    ):
+        raise ValueError("Invalid wavelength medium or instrumental FWHM")
     if medium.lower() == "air":
         wave = air_to_vacuum(wave)
 
-    # Vacuum center of H-alpha: 656.46 nm
-    h_alpha_vac = 656.46
-    if not (wave[0] + 3.0 <= h_alpha_vac <= wave[-1] - 3.0):
+    center = 656.46
+    peak_wl = center
+    snr = observed = left_wl = right_wl = None
+
+    def result(status: str, message: str, stark_width: float | None = None) -> StarkDensityResult:
         return StarkDensityResult(
-            electron_density_cm3=None,
+            electron_density_cm3=1e17 * stark_width**1.5 if stark_width is not None else None,
             line_name="H-alpha",
-            center_wavelength_nm=h_alpha_vac,
-            observed_fwhm_nm=0.0,
+            center_wavelength_nm=peak_wl,
+            observed_fwhm_nm=observed,
             instrumental_fwhm_nm=instrumental_fwhm_nm,
-            stark_fwhm_nm=0.0,
-            status="not_in_range",
-            status_message="H-alpha (656.46 nm vac) is outside the spectral coverage",
+            stark_fwhm_nm=stark_width,
+            left_half_max_nm=left_wl,
+            right_half_max_nm=right_wl,
+            snr=snr,
+            status=status,
+            status_message=message,
         )
 
-    # Core window within +/- 0.45 nm of H-alpha to avoid nearby lines of other elements
-    core_mask = np.abs(wave - h_alpha_vac) <= 0.45
-    if not np.any(core_mask):
-        return StarkDensityResult(
-            electron_density_cm3=None,
-            line_name="H-alpha",
-            center_wavelength_nm=h_alpha_vac,
-            observed_fwhm_nm=0.0,
-            instrumental_fwhm_nm=instrumental_fwhm_nm,
-            stark_fwhm_nm=0.0,
-            status="below_detection_limit",
-            status_message="No data points in H-alpha line core",
-        )
-
-    # Baseline from outer wings [h - 4.0, h - 2.0] and [h + 2.0, h + 4.0]
-    side_mask = ((wave >= h_alpha_vac - 4.0) & (wave <= h_alpha_vac - 2.0)) | (
-        (wave >= h_alpha_vac + 2.0) & (wave <= h_alpha_vac + 4.0)
-    )
-    if not np.any(side_mask):
-        side_mask = np.abs(wave - h_alpha_vac) >= 1.5
-
-    if np.any(side_mask):
-        base = float(np.median(flux[side_mask]))
-        mad = float(np.median(np.abs(flux[side_mask] - base)))
+    # Use only the contiguous detector segment containing the nominal line center.
+    local = np.abs(wave - center) <= 4.0
+    wave, flux = wave[local], flux[local]
+    if len(wave) < 2 or not wave[0] < center < wave[-1]:
+        return result("not_in_range", "Нет покрытия линии Hα с обеих сторон.")
+    steps = np.diff(wave)
+    cuts = np.flatnonzero(steps > 3.0 * np.median(steps)) + 1
+    for segment in np.split(np.arange(len(wave)), cuts):
+        if wave[segment[0]] <= center <= wave[segment[-1]]:
+            wave, flux = wave[segment], flux[segment]
+            break
     else:
-        base = float(np.min(flux[core_mask]))
-        mad = 1e-12
-    noise = max(mad * 1.4826, 1e-12)
+        return result("gap_in_profile", "Центр линии Hα попал в разрыв шкалы.")
 
-    core_indices = np.where(core_mask)[0]
-    core_peak_local = int(np.argmax(flux[core_mask]))
-    peak_idx = int(core_indices[core_peak_local])
-    peak_wl = float(wave[peak_idx])
-    net_peak = float(flux[peak_idx] - base)
+    left_bg, right_bg = wave <= center - 2.0, wave >= center + 2.0
+    if min(np.sum(left_bg), np.sum(right_bg)) < 2:
+        return result("missing_background", "Недостаточно отсчётов фона с обеих сторон Hα.")
+    bg_wave = [np.median(wave[left_bg]), np.median(wave[right_bg])]
+    bg_flux = [np.median(flux[left_bg]), np.median(flux[right_bg])]
+    slope = (bg_flux[1] - bg_flux[0]) / (bg_wave[1] - bg_wave[0])
+    profile = flux - (bg_flux[0] + slope * (wave - bg_wave[0]))
+    background = profile[left_bg | right_bg]
+    noise = max(float(np.median(np.abs(background - np.median(background)))) * 1.4826, 1e-12)
 
-    if net_peak <= 0 or (net_peak / noise) < 2.5:
-        return StarkDensityResult(
-            electron_density_cm3=None,
-            line_name="H-alpha",
-            center_wavelength_nm=peak_wl,
-            observed_fwhm_nm=0.0,
-            instrumental_fwhm_nm=instrumental_fwhm_nm,
-            stark_fwhm_nm=0.0,
-            status="below_detection_limit",
-            status_message="No significant H-alpha emission peak above background",
-        )
+    core = np.flatnonzero(np.abs(wave - center) <= 0.45)
+    if len(core) < 2 or wave[core[0]] > center or wave[core[-1]] < center:
+        return result("undersampled", "Ядро Hα недостаточно покрыто отсчётами.")
+    peak = int(core[np.argmax(profile[core])])
+    peak_wl = float(wave[peak])
+    height = float(profile[peak])
+    snr = max(height, 0.0) / noise
+    if snr < 2.5:
+        return result("below_detection_limit", "Сигнал Hα ниже порога SNR 2,5.")
+    if max(profile[peak - 1], profile[peak + 1]) > height:
+        return result("peak_not_isolated", "Сигнал продолжает расти за краем окна Hα.")
 
-    half_max = float(base + net_peak / 2.0)
+    half = height / 2
+    left = np.flatnonzero((wave < peak_wl) & (profile <= half) & (wave >= center - 2))
+    right = np.flatnonzero((wave > peak_wl) & (profile <= half) & (wave <= center + 2))
+    if not len(left) or not len(right):
+        return result("no_half_maximum", "Полувысота не достигнута с обеих сторон до окон фона.")
+    lo, hi = int(left[-1]), int(right[0])
+    if np.max(profile[lo : hi + 1]) > height:
+        return result("peak_not_isolated", "Более высокий максимум перекрывает Hα на полувысоте.")
 
-    # Step left and right from peak_idx to locate half-maximum crossing
-    left_side = np.where((wave < peak_wl) & (flux <= half_max))[0]
-    right_side = np.where((wave > peak_wl) & (flux <= half_max))[0]
+    def crossing(outside: int, inside: int) -> float:
+        fraction = (half - profile[outside]) / (profile[inside] - profile[outside])
+        return float(wave[outside] + fraction * (wave[inside] - wave[outside]))
 
-    if len(left_side) == 0 or len(right_side) == 0:
-        return StarkDensityResult(
-            electron_density_cm3=None,
-            line_name="H-alpha",
-            center_wavelength_nm=peak_wl,
-            observed_fwhm_nm=0.0,
-            instrumental_fwhm_nm=instrumental_fwhm_nm,
-            stark_fwhm_nm=0.0,
-            status="below_detection_limit",
-            status_message="Cannot isolate half-maximum wings of H-alpha",
-        )
+    left_cross, right_cross = crossing(lo, lo + 1), crossing(hi, hi - 1)
+    width = right_cross - left_cross
+    rounding_nm = 4 * np.spacing(center)
+    if width + rounding_nm < 2 * np.max(np.diff(wave[lo : hi + 1])):
+        return result("undersampled", "На ширину Hα приходится меньше двух шагов измерения.")
+    observed, left_wl, right_wl = width, left_cross, right_cross
+    if observed <= instrumental_fwhm_nm + rounding_nm:
+        return result("unresolved_instrument", "Ширина Hα не превосходит аппаратную ширину.")
 
-    left_wl = float(wave[left_side[-1]])
-    right_wl = float(wave[right_side[0]])
-    obs_fwhm = float(max(right_wl - left_wl, 0.001))
-
-    if obs_fwhm <= instrumental_fwhm_nm:
-        return StarkDensityResult(
-            electron_density_cm3=None,
-            line_name="H-alpha",
-            center_wavelength_nm=peak_wl,
-            observed_fwhm_nm=obs_fwhm,
-            instrumental_fwhm_nm=instrumental_fwhm_nm,
-            stark_fwhm_nm=0.0,
-            status="below_detection_limit",
-            status_message=(
-                f"Observed FWHM ({obs_fwhm:.3f} nm) is within instrumental width "
-                f"({instrumental_fwhm_nm:.3f} nm); Stark broadening is unresolved"
-            ),
-        )
-
-    # Voigt deconvolution: Olivero-Longbothum approximation
-    stark_fwhm = float(max((obs_fwhm**2 - instrumental_fwhm_nm**2) / obs_fwhm, 0.001))
-    ne_est = float(1e17 * (stark_fwhm / 1.0) ** 1.5)
-
-    return StarkDensityResult(
-        electron_density_cm3=ne_est,
-        line_name="H-alpha",
-        center_wavelength_nm=peak_wl,
-        observed_fwhm_nm=obs_fwhm,
-        instrumental_fwhm_nm=instrumental_fwhm_nm,
-        stark_fwhm_nm=stark_fwhm,
-        status="detected",
-        status_message=(f"Stark FWHM = {stark_fwhm:.3f} nm -> ne = {ne_est:.2e} cm^-3"),
-    )
+    stark_width = (observed**2 - instrumental_fwhm_nm**2) / observed
+    return result("detected", "Обе границы Hα на полувысоте измерены.", stark_width)
 
 
 def check_mcwhirter_criterion(
@@ -564,7 +559,7 @@ def check_mcwhirter_criterion(
     satisfied = bool(electron_density_cm3 >= min_ne)
     status = "satisfied" if satisfied else "not_satisfied"
     notes = (
-        f"LTE verified: measured n_e ({electron_density_cm3:.2e} cm^-3) >= "
+        f"McWhirter criterion satisfied: measured n_e ({electron_density_cm3:.2e} cm^-3) >= "
         f"threshold ({min_ne:.2e} cm^-3)"
         if satisfied
         else f"LTE borderline or violated: measured n_e ({electron_density_cm3:.2e} cm^-3) < "
@@ -597,40 +592,41 @@ def analyze_plasma_diagnostics(
     if medium.lower() == "air":
         wave = air_to_vacuum(wave)
 
-    boltzmann: BoltzmannFitResult | None = None
     if element == "auto":
-        candidates = ("Fe", "Ti", "Mg", "Ca")
-        best_fit: BoltzmannFitResult | None = None
-        for el in candidates:
-            fit = compute_boltzmann_fit(wave, flux, element=el, medium="vacuum")
-            if fit.status == "valid" and (
-                best_fit is None or fit.confidence_score > best_fit.confidence_score
-            ):
-                best_fit = fit
-        boltzmann = best_fit or compute_boltzmann_fit(wave, flux, element="Fe", medium="vacuum")
+        fits = [compute_boltzmann_fit(wave, flux, element=el) for el in ("Fe", "Ti", "Mg", "Ca")]
+        boltzmann = max(
+            (fit for fit in fits if fit.status == "valid"),
+            key=lambda fit: fit.confidence_score,
+            default=fits[0],
+        )
     else:
-        boltzmann = compute_boltzmann_fit(wave, flux, element=element, medium="vacuum")
+        boltzmann = compute_boltzmann_fit(wave, flux, element=element)
 
     stark = compute_stark_density(
         wave, flux, instrumental_fwhm_nm=instrumental_fwhm_nm, medium="vacuum"
     )
 
-    t_val = boltzmann.temperature_k if (boltzmann and boltzmann.status == "valid") else 0.0
+    t_val = boltzmann.temperature_k
     ne_val = stark.electron_density_cm3 if (stark and stark.status == "detected") else None
 
     mcwhirter = (
-        check_mcwhirter_criterion(t_val, ne_val, energy_gap_ev=energy_gap_ev) if t_val > 0 else None
+        check_mcwhirter_criterion(t_val, ne_val, energy_gap_ev=energy_gap_ev)
+        if t_val is not None
+        else None
     )
 
     summary = {
         "temperature_k": t_val,
-        "temperature_uncertainty_k": boltzmann.temperature_uncertainty_k if boltzmann else 0.0,
+        "temperature_uncertainty_k": boltzmann.temperature_uncertainty_k,
         "electron_density_cm3": ne_val,
-        "element": boltzmann.element if boltzmann else element,
-        "boltzmann_r_squared": boltzmann.r_squared if boltzmann else 0.0,
-        "boltzmann_points_count": len(boltzmann.points) if boltzmann else 0,
+        "element": boltzmann.element,
+        "boltzmann_r_squared": boltzmann.r_squared if boltzmann.points else None,
+        "boltzmann_points_count": sum(x.status == "accepted" for x in boltzmann.line_checks),
         "lte_valid": mcwhirter.criterion_satisfied if mcwhirter else None,
-        "diagnostics_ready": bool(t_val > 0),
+        "diagnostics_ready": t_val is not None,
+        "temperature_message": boltzmann.status_message,
+        "temperature_reasons": boltzmann.reasons,
+        "line_checks": [asdict(check) for check in boltzmann.line_checks],
     }
 
     return PlasmaDiagnosticsResult(

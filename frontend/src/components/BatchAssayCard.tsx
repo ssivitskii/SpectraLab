@@ -49,7 +49,7 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
               Количественный анализ оксидов и матричный аудит применимости (Assay Matrix)
             </h2>
             <p className="muted" style={{ margin: 0, fontSize: "12px" }}>
-              Конформная Ridge-оценка оксидного состава с хемометрическим контролем leverage h(x)
+              Исследовательская калибровка ChemCam LANL. Средние рассчитаны по доступным оценкам.
             </p>
           </div>
         </div>
@@ -135,6 +135,8 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
                 <strong style={{ color: "var(--success)" }}>
                   {matrix.summary.in_domain_count}
                 </strong>
+                {matrix.summary.partial_count > 0 && <span> · Частичное покрытие: {matrix.summary.partial_count}</span>}
+                {matrix.summary.unavailable_count > 0 && <span> · Оценка недоступна: {matrix.summary.unavailable_count}</span>}
                 {matrix.summary.out_of_domain_count > 0 && (
                   <>
                     {" "}
@@ -157,7 +159,7 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
             >
               <div style={{ fontSize: "12px", color: "var(--muted)" }}>Средняя сумма оксидов</div>
               <div style={{ fontSize: "20px", fontWeight: 700, marginTop: "4px" }}>
-                {matrix.summary.mean_total_mass_wt_percent.toFixed(2)} wt%
+                {(matrix.summary.mean_total_mass_wt_percent?.toFixed(2) ?? "—")} wt%
               </div>
               <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "2px" }}>
                 Доверие: {(matrix.summary.confidence_level * 100).toFixed(0)}%
@@ -231,7 +233,7 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
 
                   const getOx = (ox: string) => {
                     const p = s.predictions[ox];
-                    return p ? `${p.value_wt_percent.toFixed(2)}` : "—";
+                    return p ? `${(p.value_wt_percent?.toFixed(2) ?? "—")}` : "—";
                   };
 
                   return (
@@ -262,7 +264,7 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
                         </span>
                       </td>
                       <td style={{ padding: "8px 12px", textAlign: "right" }}>
-                        {s.max_leverage.toFixed(2)}
+                        {(s.max_leverage?.toFixed(2) ?? "—")}
                       </td>
                       <td style={{ padding: "8px 12px", textAlign: "right" }}>{getOx("FeOT")}</td>
                       <td style={{ padding: "8px 12px", textAlign: "right" }}>{getOx("MgO")}</td>
@@ -271,7 +273,7 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
                       <td style={{ padding: "8px 12px", textAlign: "right" }}>{getOx("SiO2")}</td>
                       <td style={{ padding: "8px 12px", textAlign: "right" }}>{getOx("Al2O3")}</td>
                       <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 600 }}>
-                        {s.total_mass_wt_percent.toFixed(2)}
+                        {(s.total_mass_wt_percent?.toFixed(2) ?? "—")}
                       </td>
                     </tr>
                   );

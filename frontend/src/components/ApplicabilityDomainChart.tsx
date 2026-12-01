@@ -42,7 +42,8 @@ export function ApplicabilityDomainChart({
       "applicabilitySpace",
       spectrumId,
       medium,
-      wavelengthNm?.length,
+      spectrumId ? null : wavelengthNm,
+      spectrumId ? null : intensity,
     ],
     queryFn: ({ signal }) =>
       api.quantitativeApplicabilitySpace(
@@ -262,7 +263,7 @@ export function ApplicabilityDomainChart({
             fontSize: "0.85rem",
           }}
         >
-          Не удалось построить пространство применимости.
+          <span>Не удалось построить пространство применимости.</span> {query.error instanceof Error && query.error.message}
         </div>
       )}
 

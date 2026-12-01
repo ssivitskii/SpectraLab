@@ -514,7 +514,9 @@ class BatchStorage:
         samples: list[dict[str, Any]] = []
         oxide_totals: dict[str, float] = {}
         oxide_counts: dict[str, int] = {}
-        total_mass_sum = 0.0
+        masses = []
+        unavailable_count = 0
+        partial_count = 0
         in_domain_cnt = 0
         near_boundary_cnt = 0
         out_of_domain_cnt = 0
@@ -528,24 +530,37 @@ class BatchStorage:
                 np.asarray(wavelengths),
                 np.asarray(intensities),
                 confidence_level=confidence_level,
-                medium="vacuum",
+                medium=(file.get("measurement_metadata") or {})
+                .get("axis", {})
+                .get("medium", "vacuum"),
             )
             preds_dict = {}
             worst_status = "in_domain"
-            max_lev = 0.0
+            max_lev = None
 
             for p in quant_report.predictions:
                 preds_dict[p.species] = p.to_dict()
-                oxide_totals[p.species] = oxide_totals.get(p.species, 0.0) + p.value_wt_percent
-                oxide_counts[p.species] = oxide_counts.get(p.species, 0) + 1
-                if p.leverage > max_lev:
+                if p.value_wt_percent is not None:
+                    oxide_totals[p.species] = oxide_totals.get(p.species, 0.0) + p.value_wt_percent
+                    oxide_counts[p.species] = oxide_counts.get(p.species, 0) + 1
+                if p.leverage is not None and (max_lev is None or p.leverage > max_lev):
                     max_lev = p.leverage
                 if p.status == "out_of_domain":
                     worst_status = "out_of_domain"
                 elif p.status == "near_boundary" and worst_status != "out_of_domain":
                     worst_status = "near_boundary"
 
-            if worst_status == "in_domain":
+            if worst_status != "out_of_domain" and all(
+                p.value_wt_percent is None for p in quant_report.predictions
+            ):
+                worst_status = quant_report.predictions[0].status
+                unavailable_count += 1
+            elif worst_status != "out_of_domain" and any(
+                p.value_wt_percent is None for p in quant_report.predictions
+            ):
+                worst_status = "partial"
+                partial_count += 1
+            elif worst_status == "in_domain":
                 in_domain_cnt += 1
             elif worst_status == "near_boundary":
                 near_boundary_cnt += 1
@@ -553,7 +568,8 @@ class BatchStorage:
                 out_of_domain_cnt += 1
 
             sample_mass = quant_report.total_detected_mass_wt_percent
-            total_mass_sum += sample_mass
+            if sample_mass is not None:
+                masses.append(sample_mass)
 
             sample_id = None
             if file.get("measurement_metadata"):
@@ -580,11 +596,13 @@ class BatchStorage:
             for ox in oxide_totals
             if oxide_counts.get(ox, 0) > 0
         }
-        mean_mass = float(total_mass_sum / n_samples) if n_samples > 0 else 0.0
+        mean_mass = float(np.mean(masses)) if masses else None
 
         summary = {
             "total_samples": n_samples,
             "in_domain_count": in_domain_cnt,
+            "unavailable_count": unavailable_count,
+            "partial_count": partial_count,
             "near_boundary_count": near_boundary_cnt,
             "out_of_domain_count": out_of_domain_cnt,
             "mean_concentrations": mean_concs,
@@ -624,16 +642,24 @@ class BatchStorage:
                 "relative_path": s["relative_path"],
                 "sample_id": s["sample_id"] or "",
                 "applicability_status": s["applicability_status"],
-                "max_leverage": f"{s['max_leverage']:.2f}",
-                "total_mass_wt": f"{s['total_mass_wt_percent']:.3f}",
+                "max_leverage": f"{s['max_leverage']:.2f}" if s["max_leverage"] is not None else "",
+                "total_mass_wt": f"{s['total_mass_wt_percent']:.3f}"
+                if s["total_mass_wt_percent"] is not None
+                else "",
             }
             preds = s["predictions"]
             for sp in species_list:
                 if sp in preds:
                     p = preds[sp]
-                    row[f"{sp}_wt"] = f"{p['value_wt_percent']:.3f}"
-                    row[f"{sp}_low"] = f"{p['lower_wt_percent']:.3f}"
-                    row[f"{sp}_high"] = f"{p['upper_wt_percent']:.3f}"
+                    row[f"{sp}_wt"] = (
+                        f"{p['value_wt_percent']:.3f}" if p["value_wt_percent"] is not None else ""
+                    )
+                    row[f"{sp}_low"] = (
+                        f"{p['lower_wt_percent']:.3f}" if p["lower_wt_percent"] is not None else ""
+                    )
+                    row[f"{sp}_high"] = (
+                        f"{p['upper_wt_percent']:.3f}" if p["upper_wt_percent"] is not None else ""
+                    )
                     row[f"{sp}_status"] = p["status"]
                 else:
                     row[f"{sp}_wt"] = ""

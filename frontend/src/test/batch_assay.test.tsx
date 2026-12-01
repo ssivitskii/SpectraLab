@@ -12,6 +12,8 @@ const mockAssayMatrix: BatchAssayResponse = {
     in_domain_count: 2,
     near_boundary_count: 1,
     out_of_domain_count: 0,
+    unavailable_count: 0,
+    partial_count: 0,
     mean_concentrations: { FeOT: 14.5, MgO: 6.2, CaO: 5.1 },
     mean_total_mass_wt_percent: 25.8,
     confidence_level: 0.95,

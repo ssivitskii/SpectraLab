@@ -123,11 +123,16 @@ def fit_wavelength_shift_polynomial(
     if len(matched_pairs) == 0:
         return (0.0,), center_wavelength_nm, []
 
+    # A measured peak supports only one reference line.
+    unique_peaks = {}
+    for pair in sorted(matched_pairs, key=lambda item: abs(item["shift_nm"])):
+        unique_peaks.setdefault(pair["measured_nm"], pair)
+    matched_pairs = list(unique_peaks.values())
     shifts = np.array([p["shift_nm"] for p in matched_pairs])
     measured_pts = np.array([p["measured_nm"] for p in matched_pairs])
 
     # Fit polynomial
-    deg = min(polynomial_degree, max(1, len(matched_pairs) - 1))
+    deg = min(polynomial_degree, len(matched_pairs) - 1)
     x_centered = measured_pts - center_wavelength_nm
     coeffs = np.polyfit(x_centered, shifts, deg=deg)
     # np.polyfit returns highest degree first [c_d, ..., c_1, c_0]
@@ -321,6 +326,15 @@ class CalibrationTransferModel:
         wave = np.asarray(wavelength_nm, dtype=float)
         flux = np.asarray(intensity, dtype=float)
 
+        if (
+            wave.ndim != 1
+            or wave.shape != flux.shape
+            or len(wave) < 2
+            or not np.isfinite(wave).all()
+            or not np.isfinite(flux).all()
+            or not np.all(np.diff(wave) > 0)
+        ):
+            raise ValueError("Invalid transfer wavelength axis or intensity")
         if medium == "air":
             wave = air_to_vacuum(wave)
 
@@ -342,25 +356,35 @@ class CalibrationTransferModel:
                 is_identity=True,
             )
 
-        # 1. Wavelength alignment step
+        source_wave = wave.copy()
+        coeffs = self.wavelength_coeffs
+        center = self.center_wavelength_nm
+        if self.metadata.get("fit_sample_anchors"):
+            coeffs, center, pairs = fit_wavelength_shift_polynomial(wave, flux)
+            if len(pairs) < 2:
+                raise ValueError("Для выравнивания требуются две различные реперные линии.")
         shift_nm = 0.0
-        if (
-            self.method in ("wavelength_alignment", "combined")
-            and self.wavelength_coeffs is not None
-        ):
-            target_grid = self.grid_nm if self.grid_nm is not None else wave
-            wave, flux, shift_nm = apply_wavelength_correction(
-                wave,
-                flux,
-                self.wavelength_coeffs,
-                self.center_wavelength_nm,
-                target_grid_nm=target_grid,
-            )
-        elif self.grid_nm is not None and (
-            len(self.grid_nm) != len(wave) or not np.allclose(self.grid_nm, wave)
-        ):
-            flux = np.interp(self.grid_nm, wave, flux, left=0.0, right=0.0)
-            wave = self.grid_nm.copy()
+        if coeffs is not None and self.method in ("combined", "wavelength_alignment"):
+            shift = np.polyval(coeffs, wave - center)
+            wave = wave - shift
+            if not np.all(np.diff(wave) > 0):
+                raise ValueError("Wavelength correction reverses the spectral axis")
+            shift_nm = float(np.mean(shift))
+        supported = None
+        if self.grid_nm is not None:
+            # Filter target channels whose complete PDS window falls within a measured band.
+            target = self.grid_nm
+            supported = np.zeros(len(target), dtype=bool)
+            steps = np.diff(wave)
+            for band in np.split(wave, np.flatnonzero(steps > 5 * np.median(steps)) + 1):
+                supported |= (target >= band[0]) & (target <= band[-1])
+            if self.banded_weights is not None:
+                width = 2 * self.window_half_width + 1
+                supported = np.convolve(supported.astype(int), np.ones(width), "same") == width
+            if supported.sum() < 2:
+                raise ValueError("Недостаточное перекрытие шкалы измерения и профиля переноса.")
+            flux = np.interp(target, wave, flux, left=0, right=0)
+            wave = target
 
         # 2. PDS intensity transfer step
         mean_factor = 1.0
@@ -378,12 +402,10 @@ class CalibrationTransferModel:
                 ratio = flux[non_zero] / orig_flux[non_zero]
                 mean_factor = float(np.median(ratio))
 
-        # Measure RMSD change between input and corrected output
-        orig_flux_same_len = np.asarray(intensity, dtype=float)
-        if len(orig_flux_same_len) == len(flux):
-            rmsd = float(np.sqrt(np.mean((flux - orig_flux_same_len) ** 2)))
-        else:
-            rmsd = float(np.std(flux))
+        if supported is not None:
+            wave, flux = wave[supported], flux[supported]
+        original = np.interp(wave, source_wave, np.asarray(intensity))
+        rmsd = float(np.sqrt(np.mean((flux - original) ** 2)))
 
         diag = TransferDiagnostics(
             shift_detected_nm=shift_nm,
@@ -505,7 +527,7 @@ def get_default_transfer_profiles() -> dict[str, CalibrationTransferModel]:
 
     chemcam_pds = CalibrationTransferModel(
         transfer_id="chemcam_pds_v1",
-        name="ChemCam PDS Transfer (2015 Lab → Flight)",
+        name="ChemCam PDS · демонстрационный профиль",
         method="pds",
         source_instrument="chemcam-lanl-testbed",
         target_instrument="msl-chemcam-mars",
@@ -516,7 +538,7 @@ def get_default_transfer_profiles() -> dict[str, CalibrationTransferModel]:
         alpha=1e-3,
         metadata={
             "description": "Piecewise Direct Standardization матрица для ChemCam",
-            "qualification": "development_replay",
+            "qualification": "synthetic_demo",
         },
     )
 
@@ -533,13 +555,14 @@ def get_default_transfer_profiles() -> dict[str, CalibrationTransferModel]:
         metadata={
             "description": "Полиномиальное совмещение реперных линий эмиссии NIST",
             "max_shift_nm": 1.5,
+            "fit_sample_anchors": True,
         },
     )
 
     # 4. Combined robust transfer profile
     combined_profile = CalibrationTransferModel(
         transfer_id="combined_pds_alignment_v1",
-        name="Комбинированный перенос (PDS + Wavelength Alignment)",
+        name="Демонстрационный PDS с выравниванием по линиям",
         method="combined",
         source_instrument="chemcam-lanl-testbed",
         target_instrument="field-spectrometer",
@@ -551,6 +574,8 @@ def get_default_transfer_profiles() -> dict[str, CalibrationTransferModel]:
         wavelength_coeffs=(0.0, 0.0),
         center_wavelength_nm=450.0,
         metadata={
+            "qualification": "synthetic_demo",
+            "fit_sample_anchors": True,
             "description": "Одновременная коррекция дрейфа шкалы длин волн и спектрального отклика",
         },
     )

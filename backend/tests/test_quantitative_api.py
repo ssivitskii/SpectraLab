@@ -55,19 +55,24 @@ def test_quantitative_predict_arrays_success(client, plasma_ref: PlasmaReference
 
     assert "predictions" in data
     assert len(data["predictions"]) == 6
-    assert data["model_id"] == "ridge-conformal-v1"
+    assert data["model_id"] == "chemcam-assay-development"
     assert data["confidence_level"] == 0.95
-    assert data["total_detected_mass_wt_percent"] > 0.0
+    values = [
+        p["value_wt_percent"] for p in data["predictions"] if p["value_wt_percent"] is not None
+    ]
+    assert data["total_detected_mass_wt_percent"] == (sum(values) if values else None)
     assert "applicability_domain_summary" in data
 
     pred_map = {p["species"]: p for p in data["predictions"]}
     assert "FeOT" in pred_map
     fe = pred_map["FeOT"]
     assert fe["element"] == "Fe"
-    assert fe["value_wt_percent"] > 0.0
-    assert fe["lower_wt_percent"] <= fe["value_wt_percent"] <= fe["upper_wt_percent"]
+    if fe["status"] == "out_of_domain":
+        assert fe["value_wt_percent"] is None
+    else:
+        assert fe["lower_wt_percent"] <= fe["value_wt_percent"] <= fe["upper_wt_percent"]
     assert fe["status"] in ("in_domain", "near_boundary", "out_of_domain", "below_lod")
-    assert fe["lod_wt_percent"] > 0.0
+    assert fe["lod_wt_percent"] is None
 
 
 def test_quantitative_predict_stored_spectrum(client):

@@ -35,7 +35,7 @@ def test_applicability_space_model_initialization():
 
 
 def test_applicability_space_in_domain_sample():
-    model = get_default_applicability_model()
+    model = ApplicabilitySpaceModel()
     # Typical basalt composition
     wave, flux = _generate_synthetic_spectrum(
         {"FeOT": 12.0, "MgO": 7.0, "CaO": 10.0, "TiO2": 1.5, "SiO2": 50.0, "Al2O3": 15.0}

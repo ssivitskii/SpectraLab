@@ -10,20 +10,24 @@ export function DossierModal({
   isOpen,
   onClose,
   spectrumId,
+  seriesId,
   wavelengthNm,
   intensity,
   transferProfileId = "identity",
   plasmaElement = "auto",
+  plasmaFwhmNm = 0.10,
   confidenceLevel = 0.95,
   medium = "vacuum",
 }: {
   isOpen: boolean;
   onClose: () => void;
   spectrumId?: string;
+  seriesId?: string;
   wavelengthNm?: number[];
   intensity?: number[];
   transferProfileId?: string;
   plasmaElement?: string;
+  plasmaFwhmNm?: number;
   confidenceLevel?: number;
   medium?: "air" | "vacuum";
 }) {
@@ -37,17 +41,19 @@ export function DossierModal({
     if (!isOpen) return;
 
     let active = true;
+    setDossier(null);
     setLoading(true);
     setError(null);
 
     api
       .dossierGenerate({
         spectrum_id: spectrumId,
-        wavelength_nm: spectrumId ? undefined : wavelengthNm,
-        intensity: spectrumId ? undefined : intensity,
+        series_id: seriesId,
+        wavelength_nm: spectrumId || seriesId ? undefined : wavelengthNm,
+        intensity: spectrumId || seriesId ? undefined : intensity,
         transfer_profile_id: transferProfileId,
         plasma_element: plasmaElement,
-        plasma_fwhm_nm: 0.10,
+        plasma_fwhm_nm: plasmaFwhmNm,
         confidence_level: confidenceLevel,
         medium,
       })
@@ -70,10 +76,12 @@ export function DossierModal({
   }, [
     isOpen,
     spectrumId,
+    seriesId,
     wavelengthNm,
     intensity,
     transferProfileId,
     plasmaElement,
+    plasmaFwhmNm,
     confidenceLevel,
     medium,
   ]);
@@ -239,9 +247,18 @@ export function DossierModal({
                   >
                     <span style={{ color: "var(--muted)" }}>Температура плазмы: </span>
                     <strong style={{ color: "var(--ink)" }}>
-                      {dossier.plasma?.temperature_k ? `${dossier.plasma.temperature_k.toFixed(0)} K` : "N/A"}
+                      {dossier.plasma?.temperature_k ? `${dossier.plasma.temperature_k.toFixed(0)} K` : dossier.plasma?.temperature_message || "Нет оценки"}
                     </strong>
                   </div>
+
+                  {dossier.plasma?.stark && (
+                    <div style={{ padding: "6px 12px", fontSize: "12px" }}>
+                      <span className="muted">Плотность электронов по Hα: </span>
+                      <strong>{dossier.plasma.stark.electron_density_cm3 == null
+                        ? dossier.plasma.stark.status_message
+                        : `${dossier.plasma.stark.electron_density_cm3.toExponential(2)} см⁻³`}</strong>
+                    </div>
+                  )}
 
                   <div
                     style={{
@@ -257,7 +274,7 @@ export function DossierModal({
                         color: dossier.plasma?.lte_valid ? "var(--success)" : "var(--warning)",
                       }}
                     >
-                      {dossier.plasma?.lte_valid ? "Соблюден" : "Не соблюден"}
+                      {dossier.plasma?.lte_valid == null ? "Недостаточно данных" : dossier.plasma.lte_valid ? "Соблюден" : "Не соблюден"}
                     </strong>
                   </div>
 
@@ -271,7 +288,7 @@ export function DossierModal({
                   >
                     <span style={{ color: "var(--muted)" }}>Масса оксидов: </span>
                     <strong style={{ color: "var(--ink)" }}>
-                      {dossier.quantitative?.total_detected_mass_wt_percent?.toFixed(2)} wt%
+                      {dossier.quantitative?.total_detected_mass_wt_percent?.toFixed(2) ?? "—"} wt%
                     </strong>
                   </div>
 
@@ -490,10 +507,10 @@ export function DossierModal({
                           <tr key={pred.species} style={{ borderTop: "1px solid var(--border)" }}>
                             <td style={{ padding: "8px 12px", fontWeight: 600 }}>{pred.species}</td>
                             <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 600 }}>
-                              {pred.value_wt_percent.toFixed(3)}
+                              {(pred.value_wt_percent?.toFixed(3) ?? "—")}
                             </td>
                             <td style={{ padding: "8px 12px", textAlign: "center", color: "var(--muted)" }}>
-                              [{pred.lower_wt_percent.toFixed(3)} – {pred.upper_wt_percent.toFixed(3)}]
+                              [{(pred.lower_wt_percent?.toFixed(3) ?? "—")} – {(pred.upper_wt_percent?.toFixed(3) ?? "—")}]
                             </td>
                             <td style={{ padding: "8px 12px", textAlign: "center" }}>
                               <span
@@ -519,7 +536,7 @@ export function DossierModal({
                               </span>
                             </td>
                             <td style={{ padding: "8px 12px", textAlign: "right" }}>
-                              {pred.leverage.toFixed(2)}
+                              {(pred.leverage?.toFixed(2) ?? "—")}
                             </td>
                           </tr>
                         ))}

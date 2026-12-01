@@ -71,8 +71,8 @@ def test_batch_assay_matrix_api(client):
     assert data["batch_id"] == batch_id
     summary = data["summary"]
     assert summary["total_samples"] == 1
-    assert "FeOT" in summary["mean_concentrations"]
-    assert "MgO" in summary["mean_concentrations"]
+    assert summary["mean_concentrations"] == {}
+    assert summary["mean_total_mass_wt_percent"] is None
     assert summary["confidence_level"] == 0.95
 
     assert len(data["samples"]) == 1
@@ -81,9 +81,9 @@ def test_batch_assay_matrix_api(client):
     assert sample["sample_id"] == "GEO-101"
     assert sample["applicability_status"] in ("in_domain", "near_boundary", "out_of_domain")
     assert "FeOT" in sample["predictions"]
-    assert sample["predictions"]["FeOT"]["value_wt_percent"] >= 0.0
+    assert sample["predictions"]["FeOT"]["status"] == "no_signal"
     assert "CaO" in sample["predictions"]
-    assert sample["predictions"]["CaO"]["value_wt_percent"] >= 0.0
+    assert sample["predictions"]["CaO"]["status"] == "out_of_domain"
 
     # 4. Download batch assay CSV
     dl_res = client.get(f"/api/v1/batches/{batch_id}/assay-matrix/download?confidence_level=0.95")

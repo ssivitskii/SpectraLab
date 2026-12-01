@@ -34,6 +34,10 @@ function getStatusBadge(status: QuantitativePredictionDto["status"]) {
       return <span className="badge badge-warning">Граница AD</span>;
     case "out_of_domain":
       return <span className="badge badge-danger">Экстраполяция (OOD)</span>;
+    case "no_signal":
+    case "not_covered":
+    case "insufficient_calibration":
+      return <span className="badge">Оценка недоступна</span>;
     case "below_lod":
       return <span className="badge">&lt; LOD</span>;
     default:
@@ -46,13 +50,19 @@ export function QuantitativeAssayCard({
   wavelengthNm,
   intensity,
   medium = "vacuum",
+  confidence,
+  onConfidenceChange,
 }: {
   spectrumId?: string;
   wavelengthNm?: number[];
   intensity?: number[];
   medium?: string;
+  confidence?: number;
+  onConfidenceChange?: (level: number) => void;
 }) {
-  const [confidenceLevel, setConfidenceLevel] = useState<number>(0.95);
+  const [localConfidence, setLocalConfidence] = useState(0.95);
+  const confidenceLevel = confidence ?? localConfidence;
+  const setConfidenceLevel = onConfidenceChange ?? setLocalConfidence;
   const [showTable, setShowTable] = useState<boolean>(false);
   const [showPCA, setShowPCA] = useState<boolean>(false);
 
@@ -66,7 +76,8 @@ export function QuantitativeAssayCard({
       spectrumId,
       confidenceLevel,
       medium,
-      wavelengthNm?.length,
+      spectrumId ? null : wavelengthNm,
+      spectrumId ? null : intensity,
     ],
     queryFn: ({ signal }) =>
       api.quantitativePredict(
@@ -108,7 +119,7 @@ export function QuantitativeAssayCard({
               Количественный анализ (Assay & Конформные интервалы)
             </h3>
             <span className="muted" style={{ fontSize: "0.82rem" }}>
-              Модель Ridge с гарантированным покрытием неопределенности и контролем применимости (AD)
+              Ridge-регрессия по измерениям ChemCam LANL с проверкой покрытия линий и области применимости.
             </span>
           </div>
         </div>
@@ -183,13 +194,13 @@ export function QuantitativeAssayCard({
               </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem" }}>
               <div style={{ textAlign: "right" }}>
                 <span className="muted" style={{ fontSize: "0.75rem", display: "block" }}>
                   Сумма определенных оксидов:
                 </span>
                 <span style={{ fontSize: "1rem", fontWeight: 700, color: "var(--foreground)" }}>
-                  {report.total_detected_mass_wt_percent.toFixed(2)} wt%
+                  {(report.total_detected_mass_wt_percent?.toFixed(2) ?? "—")} wt%
                 </span>
               </div>
               <button
@@ -232,6 +243,11 @@ export function QuantitativeAssayCard({
             }}
           >
             {report.predictions.map((p) => {
+              if (p.value_wt_percent == null || p.lower_wt_percent == null || p.upper_wt_percent == null) {
+                return <div key={p.species} data-testid={`oxide-card-${p.species}`}>
+                  <strong>{formatSpeciesDisplay(p.species)}</strong><p>{p.warning ?? "Оценка недоступна"}</p>
+                </div>;
+              }
               const ppmValue = Math.round(p.value_wt_percent * 10_000);
               const maxDisplay = Math.max(p.upper_wt_percent * 1.25, 20.0);
               const barLeftPercent = Math.min(100, Math.max(0, (p.lower_wt_percent / maxDisplay) * 100));
@@ -281,10 +297,10 @@ export function QuantitativeAssayCard({
                       <span className="metric-value" style={{ fontSize: "1.45rem", lineHeight: 1.1 }}>
                         {p.status === "below_lod" ? (
                           <span style={{ color: "var(--muted)", fontSize: "1.1rem" }}>
-                            &lt; {p.lod_wt_percent.toFixed(2)} wt%
+                            &lt; {(p.lod_wt_percent?.toFixed(2) ?? "—")} wt%
                           </span>
                         ) : (
-                          `${p.value_wt_percent.toFixed(2)} wt%`
+                          `${(p.value_wt_percent?.toFixed(2) ?? "—")} wt%`
                         )}
                       </span>
                       {p.status !== "below_lod" && (
@@ -297,7 +313,7 @@ export function QuantitativeAssayCard({
                     <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginTop: "0.2rem" }}>
                       Интервал ({Math.round(confidenceLevel * 100)}%):{" "}
                       <strong style={{ color: "var(--foreground)" }}>
-                        [{p.lower_wt_percent.toFixed(2)} — {p.upper_wt_percent.toFixed(2)}] wt%
+                        [{(p.lower_wt_percent?.toFixed(2) ?? "—")} — {(p.upper_wt_percent?.toFixed(2) ?? "—")}] wt%
                       </strong>
                     </div>
                   </div>
@@ -363,8 +379,8 @@ export function QuantitativeAssayCard({
                       marginTop: "0.2rem",
                     }}
                   >
-                    <span>LOD: {p.lod_wt_percent.toFixed(2)} wt%</span>
-                    <span>h(x): {p.leverage.toFixed(2)}</span>
+                    <span>LOD: {(p.lod_wt_percent?.toFixed(2) ?? "—")} wt%</span>
+                    <span>h(x): {(p.leverage?.toFixed(2) ?? "—")}</span>
                   </div>
 
                   {p.warning && (
@@ -417,14 +433,14 @@ export function QuantitativeAssayCard({
                       <td>{p.element}</td>
                       <td>
                         {p.status === "below_lod"
-                          ? `< ${p.lod_wt_percent.toFixed(2)}`
-                          : p.value_wt_percent.toFixed(2)}
+                          ? `< ${(p.lod_wt_percent?.toFixed(2) ?? "—")}`
+                          : (p.value_wt_percent?.toFixed(2) ?? "—")}
                       </td>
                       <td>
-                        [{p.lower_wt_percent.toFixed(2)} — {p.upper_wt_percent.toFixed(2)}]
+                        [{(p.lower_wt_percent?.toFixed(2) ?? "—")} — {(p.upper_wt_percent?.toFixed(2) ?? "—")}]
                       </td>
-                      <td>{p.lod_wt_percent.toFixed(2)}</td>
-                      <td>{p.leverage.toFixed(2)}</td>
+                      <td>{(p.lod_wt_percent?.toFixed(2) ?? "—")}</td>
+                      <td>{(p.leverage?.toFixed(2) ?? "—")}</td>
                       <td>{getStatusBadge(p.status)}</td>
                     </tr>
                   ))}

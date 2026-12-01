@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from spectralab_ml.simulation.diagnostics import analyze_plasma_diagnostics
 from spectralab_ml.simulation.self_absorption import (
     analyze_self_absorption,
+    cf_libs_from_fit,
     compute_cf_libs_inversion,
 )
 
@@ -36,7 +37,7 @@ def _extract_wave_flux_medium(
             raise HTTPException(404, detail="Spectrum not found")
         wave = np.asarray(stored["wavelength_nm"], dtype=float)
         flux = np.asarray(stored["intensity"], dtype=float)
-        medium = stored.get("wavelength_medium", request.medium)
+        medium = stored["parameters"].get("wavelength_medium", "vacuum")
     elif request.wavelength_nm is not None and request.intensity is not None:
         if len(request.wavelength_nm) != len(request.intensity):
             raise HTTPException(
@@ -86,17 +87,15 @@ def _execute_cf_libs_sync(
     flux: np.ndarray,
     medium: str,
     temperature_k: float | None,
+    element: str,
+    instrumental_fwhm_nm: float,
 ) -> dict:
     if temperature_k is not None:
-        temp = float(temperature_k)
-    else:
-        diag = analyze_plasma_diagnostics(
-            wave, flux, element="auto", instrumental_fwhm_nm=0.10, medium=medium
-        )
-        temp = float(diag.summary.get("temperature_k", 8000.0)) if diag.summary else 8000.0
-
-    result = compute_cf_libs_inversion(wave, flux, temperature_k=temp, medium=medium)
-    return result.to_dict()
+        return compute_cf_libs_inversion(wave, flux, temperature_k, medium=medium).to_dict()
+    diag = analyze_plasma_diagnostics(
+        wave, flux, element=element, instrumental_fwhm_nm=instrumental_fwhm_nm, medium=medium
+    )
+    return cf_libs_from_fit(wave, flux, diag.boltzmann, medium=medium).to_dict()
 
 
 @router.post("/plasma/diagnostics", response_model=PlasmaDiagnosticsResponse)
@@ -146,5 +145,7 @@ async def get_cf_libs(
         flux=flux,
         medium=medium,
         temperature_k=request.temperature_k,
+        element=request.element,
+        instrumental_fwhm_nm=request.instrumental_fwhm_nm,
     )
     return await anyio.to_thread.run_sync(fn)

@@ -493,7 +493,11 @@ def verify_pinned_inputs(project_root: Path, inventory: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-root", type=Path, default=ROOT)
-    parser.add_argument("--metadata-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--metadata-only", action="store_true")
+    mode.add_argument(
+        "--development-only", action="store_true", help="Restore pinned development inputs only"
+    )
     args = parser.parse_args()
     project_root = args.project_root.resolve()
     output = project_root / INVENTORY
@@ -507,6 +511,23 @@ def main() -> None:
         atomic_json(output, inventory)
     if args.metadata_only:
         print(json.dumps(inventory["selection_support"], indent=2), flush=True)
+        return
+    if args.development_only:
+        # Restore the admitted subset of the already frozen inventory. The archived
+        # exclusion is not a new admission decision based on a live directory page.
+        amendment = json.loads((project_root / AMENDMENTS).read_bytes())
+        if (
+            amendment["intake_sha256"] != sha256(output)
+            or amendment["locked_before_predictions"] is not True
+        ):
+            raise ValueError("Frozen development selection changed")
+        excluded = {item["measurement_id"] for item in amendment["exclusions"]}
+        development = [r for r in inventory["records"] if r["role"] == "development"]
+        if not development or not verify_completed_inventory(
+            project_root, {"records": development}, excluded
+        ):
+            raise ValueError("A frozen completed development inventory is required")
+        print("Development measurements and labels verified.")
         return
     excluded = source_amendments(project_root, inventory, output)
     if verify_completed_inventory(project_root, inventory, excluded):

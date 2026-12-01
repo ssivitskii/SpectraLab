@@ -1,0 +1,327 @@
+{
+  "scope": "measured_development",
+  "instrument": "chemcam-lanl-testbed",
+  "model_sha256": "de45d94ced0d83bde87777ca5281f00eafac1c843a921889ea5cd9ac81c4791d",
+  "seed": 20261129,
+  "split_counts": {
+    "fit": 65,
+    "calibration": 39,
+    "evaluation": 23
+  },
+  "evaluated": 23,
+  "source_excluded": [
+    "development:jsc1413:2013_09_12_190104_ccs"
+  ],
+  "transfer_profile": "identity",
+  "discard_first_shots": 5,
+  "qc_policy": {
+    "min_snr": 3.0,
+    "min_accepted_shots": 2,
+    "saturation_ceiling": null,
+    "outlier_mad_z": 6.0
+  },
+  "single_shot_number": 6,
+  "oxide_metrics": {
+    "FeOT": {
+      "eligible": 22,
+      "reported": 18,
+      "mae": 4.06379900777118,
+      "rmse": 4.8324426098213005,
+      "bias": -0.8599542471793017,
+      "coverage_95": 1.0,
+      "mean_width": 21.415049849972316,
+      "paired_single": {
+        "eligible": 18,
+        "reported": 18,
+        "mae": 4.672942964463372,
+        "rmse": 5.728997579776919,
+        "bias": -0.8722860733594847
+      },
+      "paired_qc": {
+        "eligible": 18,
+        "reported": 18,
+        "mae": 4.06379900777118,
+        "rmse": 4.8324426098213005,
+        "bias": -0.8599542471793017
+      }
+    },
+    "MgO": {
+      "eligible": 22,
+      "reported": 17,
+      "mae": 1.4158303994789367,
+      "rmse": 2.4031884557925007,
+      "bias": -0.3400125796454406,
+      "coverage_95": 1.0,
+      "mean_width": 21.484051224575083,
+      "paired_single": {
+        "eligible": 16,
+        "reported": 16,
+        "mae": 1.5938678926145862,
+        "rmse": 2.5965851862318132,
+        "bias": -0.367363724256743
+      },
+      "paired_qc": {
+        "eligible": 16,
+        "reported": 16,
+        "mae": 1.3918032010353323,
+        "rmse": 2.435921215371074,
+        "bias": -0.4737799642843187
+      }
+    },
+    "CaO": {
+      "eligible": 22,
+      "reported": 21,
+      "mae": 2.526280156355079,
+      "rmse": 3.8381864908632655,
+      "bias": 0.34413962030051676,
+      "coverage_95": 0.9523809523809523,
+      "mean_width": 16.285038519040878,
+      "paired_single": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 3.294917442337187,
+        "rmse": 5.022270272123478,
+        "bias": -0.06838426296826006
+      },
+      "paired_qc": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 2.5228767798941143,
+        "rmse": 3.88995209737797,
+        "bias": 0.2316292170368243
+      }
+    },
+    "TiO2": {
+      "eligible": 14,
+      "reported": 11,
+      "mae": 0.48041620623791803,
+      "rmse": 0.6885129488727768,
+      "bias": -0.012764888921624962,
+      "coverage_95": 1.0,
+      "mean_width": 3.496405209631304,
+      "paired_single": {
+        "eligible": 9,
+        "reported": 9,
+        "mae": 0.5426359629828386,
+        "rmse": 0.7990021502694489,
+        "bias": -0.07096532271380362
+      },
+      "paired_qc": {
+        "eligible": 9,
+        "reported": 9,
+        "mae": 0.4819065772009745,
+        "rmse": 0.718741143471832,
+        "bias": -0.1208703168829114
+      }
+    },
+    "SiO2": {
+      "eligible": 23,
+      "reported": 21,
+      "mae": 23.747220986635696,
+      "rmse": 27.496617507838106,
+      "bias": 8.563398191211714,
+      "coverage_95": 0.8571428571428571,
+      "mean_width": 86.56021703111537,
+      "paired_single": {
+        "eligible": 21,
+        "reported": 21,
+        "mae": 23.83130590362336,
+        "rmse": 27.57242385666207,
+        "bias": 7.979437363583107
+      },
+      "paired_qc": {
+        "eligible": 21,
+        "reported": 21,
+        "mae": 23.747220986635696,
+        "rmse": 27.496617507838106,
+        "bias": 8.563398191211714
+      }
+    },
+    "Al2O3": {
+      "eligible": 22,
+      "reported": 21,
+      "mae": 5.149430247279674,
+      "rmse": 5.603927726933135,
+      "bias": 0.9215756055451576,
+      "coverage_95": 1.0,
+      "mean_width": 19.71862056669874,
+      "paired_single": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 5.4463293114881015,
+        "rmse": 6.140529012362617,
+        "bias": 1.0067042189893955
+      },
+      "paired_qc": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 5.087199977966266,
+        "rmse": 5.561476573983792,
+        "bias": 0.6479526041450239
+      }
+    }
+  },
+  "physical_diagnostics": [
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.45160644234383973,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.4833244969111179,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.18352316645744776,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.3505919771614655,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.3534218603236056,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.6502300326672241,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.29501381319855124,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.31889771209098966,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.32298412315561603,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.46299871543686666,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.4355361486999878,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:igs29:2013_08_15_195541_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 1.0,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.2754673591883601,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.3801538980062431,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.28280637985773716,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.3453541422750679,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.37785119357459307,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.2619408857329612,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.4565637162354649,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.4215346834853114,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 1.0,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.7737442099323171,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "temperature_k": null,
+      "cf_libs": null,
+      "self_absorption_factor": 0.6213265708794093,
+      "line_blends": 0
+    }
+  ]
+}

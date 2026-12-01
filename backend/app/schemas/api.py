@@ -793,8 +793,8 @@ class BoltzmannPointDto(BaseModel):
 
 
 class BoltzmannFitDto(BaseModel):
-    temperature_k: float
-    temperature_uncertainty_k: float
+    temperature_k: float | None
+    temperature_uncertainty_k: float | None
     r_squared: float
     slope: float
     intercept: float
@@ -811,9 +811,12 @@ class StarkDensityDto(BaseModel):
     electron_density_cm3: float | None = None
     line_name: str
     center_wavelength_nm: float
-    observed_fwhm_nm: float
+    observed_fwhm_nm: float | None
     instrumental_fwhm_nm: float
-    stark_fwhm_nm: float
+    stark_fwhm_nm: float | None
+    left_half_max_nm: float | None = None
+    right_half_max_nm: float | None = None
+    snr: float | None = None
     status: str
     status_message: str
 
@@ -827,15 +830,31 @@ class McWhirterDto(BaseModel):
     notes: str
 
 
+class BoltzmannLineCheckDto(BaseModel):
+    wavelength_nm: float
+    status: Literal[
+        "accepted",
+        "no_peak_coverage",
+        "unresolved_peak",
+        "missing_background",
+        "no_signal",
+        "low_snr",
+    ]
+    snr: float | None
+
+
 class PlasmaDiagnosticsSummaryDto(BaseModel):
-    temperature_k: float
-    temperature_uncertainty_k: float
+    temperature_k: float | None
+    temperature_uncertainty_k: float | None
     electron_density_cm3: float | None = None
     element: str
-    boltzmann_r_squared: float
+    boltzmann_r_squared: float | None
     boltzmann_points_count: int
     lte_valid: bool | None = None
     diagnostics_ready: bool
+    temperature_message: str | None = None
+    temperature_reasons: list[str] = Field(default_factory=list)
+    line_checks: list[BoltzmannLineCheckDto] = Field(default_factory=list)
 
 
 class PlasmaDiagnosticsResponse(BaseModel):
@@ -857,14 +876,22 @@ class PlasmaDiagnosticsRequest(StrictModel):
 class QuantitativePredictionDto(BaseModel):
     species: str
     element: str
-    value_wt_percent: float
-    lower_wt_percent: float
-    upper_wt_percent: float
+    value_wt_percent: float | None
+    lower_wt_percent: float | None
+    upper_wt_percent: float | None
     confidence_level: float
     unit: str
-    status: Literal["in_domain", "near_boundary", "out_of_domain", "below_lod"]
-    lod_wt_percent: float
-    leverage: float
+    status: Literal[
+        "in_domain",
+        "near_boundary",
+        "out_of_domain",
+        "below_lod",
+        "not_covered",
+        "no_signal",
+        "insufficient_calibration",
+    ]
+    lod_wt_percent: float | None
+    leverage: float | None
     warning: str | None = None
 
 
@@ -873,7 +900,7 @@ class QuantitativeReportResponse(BaseModel):
     model_id: str
     model_version: str
     confidence_level: float
-    total_detected_mass_wt_percent: float
+    total_detected_mass_wt_percent: float | None
     applicability_domain_summary: str
 
 
@@ -951,6 +978,7 @@ class TransferApplyRequest(StrictModel):
 
 
 class TransferApplyResponse(BaseModel):
+    original_on_corrected_grid: list[float] | None = None
     wavelength_nm: list[float]
     intensity: list[float]
     profile_id: str
@@ -1008,7 +1036,35 @@ class ExplainabilityReportDto(BaseModel):
     summary: str
 
 
+class CFLibsElementDto(BaseModel):
+    element: str
+    atomic_fraction: float
+    weight_fraction_wt: float
+    intercept_q: float
+    lines_used_count: int
+    uncertainty_wt: float | None
+    wavelengths_used_nm: list[float]
+    line_log_scatter: float | None
+
+
+class CFLibsResponse(BaseModel):
+    status: Literal["estimated", "temperature_unavailable", "insufficient_elements"]
+    reference_sha256: str | None = None
+    temperature_source: Literal["boltzmann", "provided"]
+    temperature_element: str | None = None
+    temperature_reasons: list[str] = Field(default_factory=list)
+    temperature_k: float | None
+    elements: list[CFLibsElementDto]
+    normalization_factor_f: float | None
+    summary: str
+
+
+class DossierPlasmaDto(PlasmaDiagnosticsSummaryDto):
+    stark: StarkDensityDto | None = None
+
+
 class MeasurementDossierResponse(BaseModel):
+    provenance: dict[str, Any] | None = None
     dossier_id: str
     spectrum_id: str | None = None
     created_at_utc: str
@@ -1016,7 +1072,8 @@ class MeasurementDossierResponse(BaseModel):
     point_count: int
     wavelength_range_nm: list[float]
     transfer: TransferDiagnosticsDto | None = None
-    plasma: PlasmaDiagnosticsSummaryDto | None = None
+    plasma: DossierPlasmaDto | None = None
+    cf_libs: CFLibsResponse | None = None
     quantitative: QuantitativeReportResponse | None = None
     explainability: ExplainabilityReportDto
     executive_summary: str
@@ -1024,6 +1081,7 @@ class MeasurementDossierResponse(BaseModel):
 
 
 class DossierGenerateRequest(StrictModel):
+    series_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     spectrum_id: str | None = None
     wavelength_nm: list[float] | None = None
     intensity: list[float] | None = None
@@ -1040,9 +1098,18 @@ class BatchSampleAssayDto(BaseModel):
     relative_path: str
     sample_id: str | None = None
     status: str
-    total_mass_wt_percent: float
-    applicability_status: Literal["in_domain", "near_boundary", "out_of_domain", "below_lod"]
-    max_leverage: float
+    total_mass_wt_percent: float | None
+    applicability_status: Literal[
+        "partial",
+        "in_domain",
+        "near_boundary",
+        "out_of_domain",
+        "below_lod",
+        "not_covered",
+        "no_signal",
+        "insufficient_calibration",
+    ]
+    max_leverage: float | None
     predictions: dict[str, QuantitativePredictionDto]
 
 
@@ -1051,8 +1118,10 @@ class BatchAssaySummaryDto(BaseModel):
     in_domain_count: int
     near_boundary_count: int
     out_of_domain_count: int
+    unavailable_count: int = 0
+    partial_count: int = 0
     mean_concentrations: dict[str, float]
-    mean_total_mass_wt_percent: float
+    mean_total_mass_wt_percent: float | None
     confidence_level: float
 
 
@@ -1087,22 +1156,6 @@ class SelfAbsorptionResponse(BaseModel):
     summary: str
 
 
-class CFLibsElementDto(BaseModel):
-    element: str
-    atomic_fraction: float
-    weight_fraction_wt: float
-    intercept_q: float
-    lines_used_count: int
-    uncertainty_wt: float
-
-
-class CFLibsResponse(BaseModel):
-    temperature_k: float
-    elements: list[CFLibsElementDto]
-    normalization_factor_f: float
-    summary: str
-
-
 class SelfAbsorptionRequest(StrictModel):
     spectrum_id: str | None = None
     wavelength_nm: list[float] | None = None
@@ -1111,6 +1164,8 @@ class SelfAbsorptionRequest(StrictModel):
 
 
 class CFLibsRequest(StrictModel):
+    element: Literal["auto", "Fe", "Ti", "Mg", "Ca"] = "auto"
+    instrumental_fwhm_nm: float = Field(default=0.10, ge=0.001, le=5.0)
     spectrum_id: str | None = None
     wavelength_nm: list[float] | None = None
     intensity: list[float] | None = None

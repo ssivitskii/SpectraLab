@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import uuid
+from html import escape
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,19 @@ from spectralab_ml.models.explainability import (
 )
 from spectralab_ml.models.quantitative import get_default_quantitative_regressor
 from spectralab_ml.simulation.diagnostics import analyze_plasma_diagnostics
+from spectralab_ml.simulation.self_absorption import cf_libs_from_fit
+
+
+def mcwhirter_label(value: bool | None) -> str:
+    return {
+        True: "Критерий МакВиртера выполнен",
+        False: "Критерий МакВиртера не выполнен",
+        None: "Недостаточно данных для проверки критерия МакВиртера",
+    }[value]
+
+
+def display_number(value: float | None, digits: int = 3) -> str:
+    return "—" if value is None else f"{value:.{digits}f}"
 
 
 class DossierStorage:
@@ -37,6 +51,7 @@ class DossierStorage:
         quantitative_targets: list[str] | None = None,
         confidence_level: float = 0.95,
         medium: str = "vacuum",
+        provenance: dict | None = None,
         transfer_result: CalibrationTransferResult | None = None,
     ) -> dict[str, Any]:
         """Generate comprehensive measurement dossier covering provenance, assay, and lines."""
@@ -77,18 +92,9 @@ class DossierStorage:
             instrumental_fwhm_nm=plasma_fwhm_nm,
             medium=medium,
         )
-        plasma_summary = plasma_diag.summary
-        plasma_summary_dto = {
-            "temperature_k": plasma_summary["temperature_k"],
-            "temperature_uncertainty_k": plasma_summary["temperature_uncertainty_k"],
-            "electron_density_cm3": plasma_summary["electron_density_cm3"],
-            "element": plasma_summary["element"],
-            "boltzmann_r_squared": plasma_summary["boltzmann_r_squared"],
-            "boltzmann_points_count": plasma_summary["boltzmann_points_count"],
-            "lte_valid": plasma_summary["lte_valid"],
-            "diagnostics_ready": plasma_summary["diagnostics_ready"],
-        }
-
+        plasma_summary = {**plasma_diag.summary, "stark": plasma_diag.stark.to_dict()}
+        cf_report = cf_libs_from_fit(wave, flux, plasma_diag.boltzmann, medium=medium)
+        density_message = plasma_diag.stark.status_message
         # 4. Quantitative Composition Assay (Ridge Conformal)
         regressor = get_default_quantitative_regressor()
         quant_report = regressor.predict(
@@ -99,6 +105,8 @@ class DossierStorage:
             medium=medium,
         )
         quant_dto = quant_report.to_dict()
+        provenance = dict(provenance or {})
+        provenance["assay_sha256"] = regressor.calibration_sha256
 
         # 5. Executive summary synthesis
         elem_count = len(explain_report.detected_elements)
@@ -109,26 +117,25 @@ class DossierStorage:
             if plasma_summary["diagnostics_ready"]
             else "Te не определена"
         )
-        ne_str = (
-            f", ne = {plasma_summary['electron_density_cm3']:.2e} см⁻³"
-            if plasma_summary["electron_density_cm3"] is not None
-            else ""
-        )
-        lte_str = "LTE подтверждено" if plasma_summary["lte_valid"] else "LTE не подтверждено"
-        quant_mass = quant_report.total_detected_mass_wt_percent
+        density = plasma_summary["electron_density_cm3"]
+        density_text = "нет оценки" if density is None else f"{density:.2e} см⁻³"
+        ne_str = f", ne = {density_text}" if density is not None else ""
+        lte_str = mcwhirter_label(plasma_summary["lte_valid"])
+        quant_mass = display_number(quant_report.total_detected_mass_wt_percent, 2)
 
         exec_summary = (
             f"Комплексное досье спектрального измерения: обнаружено {elem_count} элементов "
             f"({explain_report.summary}). "
             f"Параметры плазмы: {te_str}{ne_str} ({lte_str}). "
-            f"Суммарная масса оксидов: {quant_mass:.2f} wt% (доверие {confidence_level:.0%})."
+            "Исследовательская калибровка ChemCam LANL. "
+            f"Сумма оценённых оксидов: {quant_mass} wt%. Уровень {confidence_level:.0%}."
         )
 
         # 6. Markdown Report Generation
         quant_header = (
             f"**Модель:** `{quant_report.model_id}` | "
             f"**Доверие:** {confidence_level:.0%} | "
-            f"**Сумма оксидов:** {quant_mass:.2f} wt%"
+            f"**Сумма оксидов:** {quant_mass} wt%"
         )
         elements_str = (
             ", ".join(explain_report.detected_elements)
@@ -143,6 +150,7 @@ class DossierStorage:
             f"**Идентификатор спектра:** `{spectrum_id or 'Прямой массив'}`  ",
             f"**Криптографический хэш (SHA-256):** `{spectrum_sha256}`  ",
             f"**Спектральный диапазон:** {wave[0]:.2f} – {wave[-1]:.2f} нм ({len(wave)} точек)  ",
+            f"**Происхождение:** {json.dumps(provenance, ensure_ascii=False)}",
             f"**Профиль переноса калибровки:** `{transfer_profile_id}`  ",
             "",
             "## 1. Резюме измерения",
@@ -150,11 +158,15 @@ class DossierStorage:
             "",
             "## 2. Физическое состояние плазмы (LTE)",
             f"- **Электронная температура $T_e$:** {te_str}",
-            f"- **Электронная плотность $n_e$:** {ne_str if ne_str else 'N/A'}",
-            f"- **Критерий МакВиртера (LTE):** "
-            f"{'Выполнен' if plasma_summary['lte_valid'] else 'Не выполнен'}",
+            f"- **Электронная плотность $n_e$:** {density_text}",
+            f"- Hα: {density_message}",
+            f"- **Критерий МакВиртера (LTE):** {lte_str}",
             f"- **Коэффициент детерминации $R^2$ графика Больцмана:** "
-            f"{plasma_summary['boltzmann_r_squared']:.4f}",
+            f"{display_number(plasma_summary['boltzmann_r_squared'], 4)}",
+            f"- {plasma_summary['temperature_message']}",
+            "",
+            f"### CF-LIBS · температура по {cf_report.temperature_element}",
+            cf_report.summary,
             "",
             "## 3. Количественный состав (Assay)",
             quant_header,
@@ -165,9 +177,10 @@ class DossierStorage:
         ]
         for pred in quant_report.predictions:
             md_lines.append(
-                f"| **{pred.species}** | {pred.value_wt_percent:.3f} | "
-                f"[{pred.lower_wt_percent:.3f} – {pred.upper_wt_percent:.3f}] | "
-                f"`{pred.status}` | {pred.leverage:.2f} |"
+                f"| **{pred.species}** | {display_number(pred.value_wt_percent)} | "
+                f"[{display_number(pred.lower_wt_percent)} – "
+                f"{display_number(pred.upper_wt_percent)}] | "
+                f"`{pred.status}` | {display_number(pred.leverage, 2)} |"
             )
 
         md_lines.extend(
@@ -199,13 +212,15 @@ class DossierStorage:
 
         dossier_data: dict[str, Any] = {
             "dossier_id": dossier_id,
+            "provenance": provenance,
             "spectrum_id": spectrum_id,
             "created_at_utc": now_utc,
             "sha256": spectrum_sha256,
             "point_count": len(wave),
             "wavelength_range_nm": [float(wave[0]), float(wave[-1])],
             "transfer": transfer_dto,
-            "plasma": plasma_summary_dto,
+            "plasma": plasma_summary,
+            "cf_libs": cf_report.to_dict(),
             "quantitative": quant_dto,
             "explainability": explain_dto,
             "executive_summary": exec_summary,
@@ -265,10 +280,10 @@ class DossierStorage:
             quant_rows.append(
                 f"<tr>"
                 f"<td style='font-weight:600;'>{p['species']}</td>"
-                f"<td>{val:.3f}</td>"
-                f"<td>[{low:.3f} – {high:.3f}]</td>"
+                f"<td>{display_number(val)}</td>"
+                f"<td>[{display_number(low)} – {display_number(high)}]</td>"
                 f"<td><span style='{badge_style}'>{st}</span></td>"
-                f"<td>{lev:.2f}</td>"
+                f"<td>{display_number(lev, 2)}</td>"
                 f"</tr>"
             )
         quant_table = "\n".join(quant_rows)
@@ -300,9 +315,18 @@ class DossierStorage:
 
         t_k = plasma.get("temperature_k", 0)
         t_u = plasma.get("temperature_uncertainty_k", 0)
-        ne_val = plasma.get("electron_density_cm3", "N/A")
-        lte_txt = "Соблюден" if plasma.get("lte_valid") else "Не соблюден"
-        r2_val = plasma.get("boltzmann_r_squared", 0)
+        density = plasma.get("electron_density_cm3")
+        ne_val = "нет оценки" if density is None else f"{density:.2e} см⁻³"
+        stark_message = escape((plasma.get("stark") or {}).get("status_message") or "")
+        lte_txt = mcwhirter_label(plasma.get("lte_valid"))
+        r2_text = display_number(plasma.get("boltzmann_r_squared"), 4)
+        message = escape(plasma.get("temperature_message") or "")
+        cf_section = ""
+        if cf := dossier.get("cf_libs"):
+            cf_section = (
+                f"<h3>CF-LIBS · температура по {escape(cf['temperature_element'] or '')}</h3>"
+                f"<p>{escape(cf['summary'])}</p>"
+            )
         purity_val = explain.get("spectral_purity_score", 1.0)
         blend_num = explain.get("blend_count", 0)
 
@@ -321,6 +345,10 @@ class DossierStorage:
             "tr:nth-child(even) { background: #fcfcfd; }\n"
         )
         sample_str = dossier.get("spectrum_id") or "Прямой спектральный массив"
+        provenance_text = escape(json.dumps(dossier.get("provenance") or {}, ensure_ascii=False))
+        temperature = (
+            f"{t_k:.0f} ± {t_u:.0f} K" if plasma.get("diagnostics_ready") else "нет оценки"
+        )
         n_pts = dossier["point_count"]
         wl_str = f"{wl_range[0]:.2f} – {wl_range[1]:.2f} нм ({n_pts} точек)"
         purity_str = (
@@ -340,7 +368,8 @@ class DossierStorage:
     <div><strong>Дата генерации (UTC):</strong> {now}</div>
     <div><strong>Хэш спектра (SHA-256):</strong> <code>{sha}</code></div>
     <div><strong>Диапазон длин волн:</strong> {wl_str}</div>
-    <div><strong>Идентификатор образца:</strong> {sample_str}</div>
+    <div><strong>Идентификатор образца:</strong> {escape(sample_str)}</div>
+    <div><strong>Происхождение:</strong> {provenance_text}</div>
   </div>
 
   <h2>1. Резюме измерения</h2>
@@ -348,11 +377,14 @@ class DossierStorage:
 
   <h2>2. Физическое состояние плазмы (LTE)</h2>
   <ul>
-    <li><strong>Электронная температура $T_e$:</strong> {t_k:.0f} ± {t_u:.0f} K</li>
-    <li><strong>Плотность электронов $n_e$:</strong> {ne_val}</li>
+    <li><strong>Электронная температура $T_e$:</strong> {temperature}</li>
+    <li>{message}</li>
+    <li><strong>Плотность электронов $n_e$:</strong> {ne_val} {stark_message}</li>
     <li><strong>Критерий МакВиртера:</strong> {lte_txt}</li>
-    <li><strong>Коэффициент Больцмана $R^2$:</strong> {r2_val:.4f}</li>
+    <li><strong>Коэффициент Больцмана $R^2$:</strong> {r2_text}</li>
   </ul>
+
+  {cf_section}
 
   <h2>3. Количественный анализ состава (Assay)</h2>
   <table>
@@ -412,13 +444,35 @@ class DossierStorage:
             "is_blend",
             "interfering_elements",
             "relative_contribution_score",
+            "series_id",
+            "input_sha256",
+            "transfer_profile_id",
+            "accepted_shot_numbers",
+            "assay_status",
+            "assay_wt_percent",
+            "assay_warning",
         ]
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
 
         lines = (dossier.get("explainability") or {}).get("lines", [])
+        provenance = dossier.get("provenance") or {}
+        predictions = {
+            p["species"]: p for p in (dossier.get("quantitative") or {}).get("predictions", [])
+        }
         for line in lines:
             row = dict(line)
+            for key in ("series_id", "input_sha256", "transfer_profile_id"):
+                row[key] = provenance.get(key)
+            row["accepted_shot_numbers"] = ",".join(
+                map(str, provenance.get("accepted_shot_numbers", []))
+            )
+            pred = predictions.get(row["target_oxide"], {})
+            row.update(
+                assay_status=pred.get("status"),
+                assay_wt_percent=pred.get("value_wt_percent"),
+                assay_warning=pred.get("warning"),
+            )
             row["interfering_elements"] = ";".join(row.get("interfering_elements", []))
             writer.writerow(row)
 

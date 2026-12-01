@@ -1,13 +1,13 @@
 """Physical self-absorption correction (Cowan-Dieke model) and Calibration-Free LIBS.
 
 Quantifies optical thickness tau_0 from doublets, restores unabsorbed line intensities,
-and computes calibration-free elemental concentrations from plasma Saha-Boltzmann LTE invariants.
+and estimates relative populations of detected neutral species under the optically thin LTE model.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -20,7 +20,11 @@ from spectralab_ml.data.plasma_reference import (
     PlasmaReference,
 )
 from spectralab_ml.data.wavelengths import air_to_vacuum
-from spectralab_ml.simulation.diagnostics import get_default_plasma_reference
+from spectralab_ml.simulation.diagnostics import (
+    BoltzmannFitResult,
+    get_default_plasma_reference,
+    measure_line_intensity,
+)
 
 
 @dataclass(frozen=True)
@@ -300,7 +304,9 @@ class CFLibsElementResult:
     weight_fraction_wt: float
     intercept_q: float
     lines_used_count: int
-    uncertainty_wt: float
+    wavelengths_used_nm: tuple[float, ...]
+    line_log_scatter: float | None
+    uncertainty_wt: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -308,55 +314,69 @@ class CFLibsElementResult:
 
 @dataclass(frozen=True)
 class CFLibsReport:
-    temperature_k: float
+    temperature_k: float | None
     elements: tuple[CFLibsElementResult, ...]
-    normalization_factor_f: float
+    normalization_factor_f: float | None
     summary: str
+    status: str
+    reference_sha256: str | None = None
+    temperature_source: str = "provided"
+    temperature_element: str | None = None
+    temperature_reasons: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "temperature_k": self.temperature_k,
-            "elements": [e.to_dict() for e in self.elements],
-            "normalization_factor_f": self.normalization_factor_f,
-            "summary": self.summary,
-        }
+        return {**asdict(self), "elements": [e.to_dict() for e in self.elements]}
 
 
-# Analytical lines for multi-element CF-LIBS inversion (NIST vac nm, Aki, Ek, gk)
+def cf_libs_from_fit(
+    wavelength_nm: np.ndarray, intensity: np.ndarray, fit: BoltzmannFitResult, *, medium: str
+) -> CFLibsReport:
+    if fit.temperature_k is None:
+        return CFLibsReport(
+            temperature_k=None,
+            elements=(),
+            normalization_factor_f=None,
+            status="temperature_unavailable",
+            temperature_source="boltzmann",
+            temperature_element=fit.element,
+            temperature_reasons=fit.reasons,
+            summary=f"Для CF-LIBS нет оценки температуры по {fit.element}. {fit.status_message}",
+        )
+    report = compute_cf_libs_inversion(wavelength_nm, intensity, fit.temperature_k, medium=medium)
+    return replace(report, temperature_source="boltzmann", temperature_element=fit.element)
+
+
+# Selected neutral transitions from the pinned NIST plasma v3 reference.
+# Each tuple is (vacuum nm, A_ki in s^-1, upper energy in eV, upper degeneracy).
 CF_LIBS_LINES: dict[str, tuple[tuple[float, float, float, float], ...]] = {
     "Fe": (
-        (373.593, 9.01e7, 4.18, 11.0),
-        (374.693, 9.15e6, 3.42, 9.0),
-        (382.151, 6.68e7, 4.14, 9.0),
-        (404.696, 8.62e7, 4.55, 9.0),
+        (373.59256, 90100000.0, 4.17769679, 11.0),
+        (374.69641, 7320000.0, 3.43018998, 3.0),
+        (382.15091, 66700000.0, 4.10337372, 9.0),
+        (404.69551, 86200000.0, 4.54850612, 9.0),
     ),
     "Mg": (
-        (285.296, 4.91e8, 4.35, 3.0),
-        (383.339, 1.62e8, 5.95, 7.0),
-        (517.413, 3.37e7, 5.11, 3.0),
-        (518.505, 5.61e7, 5.11, 5.0),
+        (285.2965, 491000000.0, 4.3458029, 3.0),
+        (517.4125, 33700000.0, 5.107827, 3.0),
+        (518.50478, 56100000.0, 5.107827, 3.0),
     ),
     "Ca": (
-        (422.792, 2.18e8, 2.93, 3.0),
-        (443.621, 1.50e7, 4.68, 3.0),
-        (445.603, 4.00e7, 4.68, 5.0),
+        (422.792, 218000000.0, 2.932512, 3.0),
+        (443.621, 67000000.0, 4.680635, 5.0),
+        (445.603, 87000000.0, 4.681327, 7.0),
     ),
-    "Ti": (
-        (334.941, 5.40e7, 3.75, 7.0),
-        (375.286, 4.80e7, 3.32, 5.0),
-        (429.696, 3.50e7, 3.73, 5.0),
-    ),
+    "Ti": ((429.6957, 130000000.0, 3.6983385, 1.0),),
     "Si": (
-        (288.238, 2.17e8, 5.08, 3.0),
-        (390.663, 1.33e7, 5.08, 3.0),
+        (288.2424, 217000000.0, 5.0823459, 3.0),
+        (390.6629, 13300000.0, 5.0823459, 3.0),
     ),
     "Al": (
-        (394.512, 4.93e7, 3.14, 2.0),
-        (396.264, 9.80e7, 3.14, 2.0),
+        (394.51222, 49900000.0, 3.1427212, 2.0),
+        (396.26409, 98500000.0, 3.1427212, 2.0),
     ),
     "Na": (
-        (589.158, 6.16e7, 2.10, 4.0),
-        (589.756, 6.14e7, 2.10, 2.0),
+        (589.1583264, 61600000.0, 2.104429202, 4.0),
+        (589.7558147, 61400000.0, 2.102297177, 2.0),
     ),
 }
 
@@ -373,56 +393,76 @@ def compute_cf_libs_inversion(
     wave = np.asarray(wavelength_nm, dtype=float)
     flux = np.asarray(intensity, dtype=float)
 
+    if (
+        wave.ndim != 1
+        or wave.shape != flux.shape
+        or wave.size < 2
+        or not np.isfinite(wave).all()
+        or not np.isfinite(flux).all()
+        or not np.all(np.diff(wave) > 0)
+        or medium.lower() not in {"vacuum", "air"}
+    ):
+        raise ValueError("Expected finite intensities and an increasing air or vacuum axis")
     if medium.lower() == "air":
         wave = air_to_vacuum(wave)
 
     if plasma_ref is None:
         plasma_ref = get_default_plasma_reference(repository_root())
 
-    temp = max(temperature_k, 3000.0)
+    if not np.isfinite(temperature_k) or temperature_k <= 0:
+        raise ValueError("Positive plasma temperature required")
+    temp = temperature_k
     kb_t = BOLTZMANN_EV_PER_K * temp
 
     elem_estimates: dict[str, list[float]] = {}
+    wavelengths_used: dict[str, list[float]] = {}
 
     for elem, lines in CF_LIBS_LINES.items():
-        try:
-            u_t = plasma_ref.partition_function(elem, 1, temp)
-        except (KeyError, ValueError):
-            u_t = 1.0
-        u_t = max(u_t, 1e-4)
-
         estimates = []
         for wl_vac, aki, ek, gk in lines:
-            if wl_vac < wave[0] + 0.3 or wl_vac > wave[-1] - 0.3:
+            check, area = measure_line_intensity(
+                wave,
+                flux,
+                wl_vac,
+                half_width_nm=0.08,
+                side_inner_nm=0.16,
+                side_outer_nm=0.30,
+                min_snr=3.0,
+            )
+            if check.status != "accepted":
                 continue
-            net, _peak, detected = _extract_net_peak(wave, flux, wl_vac)
-            if not detected or net <= 0:
-                continue
-
-            # y = ln( (I * U(T)) / (A * g) ) + Ek / (k_B * T) = ln(F * C)
-            val = (net * u_t) / (aki * gk)
-            if val <= 0:
-                continue
-            y_i = math.log(val) + (ek / kb_t)
+            # Integrated energy radiance times wavelength is proportional to photon count.
+            y_i = math.log(area) + math.log(wl_vac / (aki * gk)) + ek / kb_t
             estimates.append(y_i)
+            wavelengths_used.setdefault(elem, []).append(wl_vac)
 
         if estimates:
-            elem_estimates[elem] = estimates
+            try:
+                partition = plasma_ref.partition_function(elem, 1, temp)
+            except KeyError as exc:
+                raise ValueError(f"Missing neutral partition function for {elem}") from exc
+            log_partition = math.log(partition)
+            elem_estimates[elem] = [y + log_partition for y in estimates]
 
-    if not elem_estimates:
+    if len(elem_estimates) < 2:
         return CFLibsReport(
             temperature_k=temp,
             elements=(),
-            normalization_factor_f=0.0,
-            summary="Не удалось выделить аналитические линии для CF-LIBS инверсии.",
+            normalization_factor_f=None,
+            status="insufficient_elements",
+            reference_sha256=plasma_ref.metadata.get("content_sha256"),
+            summary=(
+                "Для сравнения нужны линии хотя бы двух элементов. "
+                f"Обнаружены: {', '.join(elem_estimates) or 'нет'}."
+            ),
         )
 
     # Median intercept q_alpha for each element
     q_vals: dict[str, float] = {}
-    q_stds: dict[str, float] = {}
+    q_stds: dict[str, float | None] = {}
     for elem, est_list in elem_estimates.items():
         q_vals[elem] = float(np.median(est_list))
-        q_stds[elem] = float(np.std(est_list)) if len(est_list) > 1 else 0.15
+        q_stds[elem] = float(np.std(est_list, ddof=1)) if len(est_list) > 1 else None
 
     # Max shift normalization for numeric stability
     max_q = max(q_vals.values())
@@ -433,9 +473,7 @@ def compute_cf_libs_inversion(
     atomic_fractions = {elem: exp_q[elem] / sum_exp for elem in exp_q}
 
     # Convert to weight percent wt% using atomic mass
-    mass_factors = {
-        elem: atomic_fractions[elem] * ATOMIC_MASS_U.get(elem, 30.0) for elem in atomic_fractions
-    }
+    mass_factors = {elem: atomic_fractions[elem] * ATOMIC_MASS_U[elem] for elem in atomic_fractions}
     total_mass_factor = sum(mass_factors.values())
     weight_fractions = {
         elem: float((mass_factors[elem] / total_mass_factor) * 100.0) for elem in mass_factors
@@ -443,9 +481,6 @@ def compute_cf_libs_inversion(
 
     elem_results: list[CFLibsElementResult] = []
     for elem in sorted(q_vals.keys()):
-        # Uncertainty approximation from line scatter
-        std_q = q_stds[elem]
-        unc_wt = weight_fractions[elem] * math.tanh(std_q)
         elem_results.append(
             CFLibsElementResult(
                 element=elem,
@@ -453,23 +488,27 @@ def compute_cf_libs_inversion(
                 weight_fraction_wt=float(weight_fractions[elem]),
                 intercept_q=float(q_vals[elem]),
                 lines_used_count=len(elem_estimates[elem]),
-                uncertainty_wt=float(unc_wt),
+                wavelengths_used_nm=tuple(wavelengths_used[elem]),
+                line_log_scatter=q_stds[elem],
             )
         )
 
     # Sort by weight percent descending
     elem_results.sort(key=lambda x: x.weight_fraction_wt, reverse=True)
 
-    summary_parts = [f"{e.element}: {e.weight_fraction_wt:.1f} wt%" for e in elem_results[:4]]
+    summary_parts = [f"{e.element}: {e.weight_fraction_wt:.1f} wt%" for e in elem_results]
     summary = (
-        f"CF-LIBS инверсия при T={temp:.0f} K: "
+        f"Относительные массовые доли среди обнаруженных нейтральных атомов при {temp:.0f} K: "
         + ", ".join(summary_parts)
         + f" (всего элементов: {len(elem_results)})."
     )
 
+    log_f = max_q + math.log(sum_exp)
     return CFLibsReport(
+        status="estimated",
+        reference_sha256=plasma_ref.metadata.get("content_sha256"),
         temperature_k=temp,
         elements=tuple(elem_results),
-        normalization_factor_f=float(sum_exp * math.exp(max_q)),
+        normalization_factor_f=math.exp(log_f) if log_f < math.log(np.finfo(float).max) else None,
         summary=summary,
     )

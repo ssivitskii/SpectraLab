@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 from typing import Annotated, Literal
 
@@ -26,15 +27,20 @@ def _execute_dossier_sync(
     quantitative_targets: list[str] | None,
     confidence_level: float,
     medium: str,
+    provenance: dict,
 ) -> dict:
     transfer_res = None
+    profile = services.transfer.get_profile(transfer_profile_id)
+    if profile is None:
+        raise HTTPException(404, detail="Transfer profile not found")
+    payload = json.dumps(profile.to_dict(), indent=2, ensure_ascii=False).encode()
+    provenance["transfer_sha256"] = hashlib.sha256(payload).hexdigest()
+    provenance["transfer_qualification"] = profile.metadata.get("qualification", profile.method)
     if transfer_profile_id != "identity":
-        transfer_model = services.transfer.get(transfer_profile_id)
-        if not transfer_model:
-            raise HTTPException(404, detail=f"Transfer profile '{transfer_profile_id}' not found")
-        transfer_res = transfer_model.apply(wave, flux)
-        wave = transfer_res.corrected_wavelength_nm
-        flux = transfer_res.corrected_intensity
+        transfer_res = profile.apply(wave, flux, medium=medium)
+        wave, flux = transfer_res.wavelength_nm, transfer_res.intensity
+        medium = "vacuum"
+    provenance["processed_medium"] = medium
 
     return services.dossier.generate_dossier(
         wave,
@@ -47,6 +53,7 @@ def _execute_dossier_sync(
         confidence_level=confidence_level,
         medium=medium,
         transfer_result=transfer_res,
+        provenance=provenance,
     )
 
 
@@ -55,14 +62,50 @@ async def generate_dossier(
     request: DossierGenerateRequest,
     services: Annotated[Services, Depends(get_services)],
 ) -> dict:
-    if request.spectrum_id:
+    provenance = {"transfer_profile_id": request.transfer_profile_id}
+    spectrum_id = None
+    if request.series_id:
+        if (
+            request.spectrum_id
+            or request.wavelength_nm is not None
+            or request.intensity is not None
+        ):
+            raise HTTPException(422, detail="Select a single dossier input")
+        receipt = services.series.get(request.series_id)
+        aggregate = services.series.aggregate(receipt)
+        if aggregate is None:
+            raise HTTPException(422, detail="Series has no accepted aggregate")
+        wave, flux = aggregate.T
+        measurement = receipt["measurement"]
+        medium = measurement["axis"]["medium"]
+        provenance.update(
+            series_id=request.series_id,
+            input_sha256=measurement["input_sha256"],
+            aggregate_sha256=receipt["outputs"]["aggregate.csv"]["sha256"],
+            measurement_id=measurement["measurement_id"],
+            physical_sample_id=measurement["physical_sample_id"],
+            family_id=measurement["family_id"],
+            session_id=measurement["session_id"],
+            instrument_id=measurement["instrument_id"],
+            metadata_sha256=receipt["metadata_sha256"],
+            discarded_shot_numbers=receipt["discarded_shot_numbers"],
+            rejected_shots=[
+                {"shot_number": shot["shot_number"], "reasons": shot["reasons"]}
+                for shot in receipt["shots"]
+                if shot["status"] != "accepted"
+            ],
+            accepted_shot_numbers=receipt["accepted_shot_numbers"],
+        )
+    elif request.spectrum_id:
         stored = services.spectra.get(request.spectrum_id)
         if not stored:
             raise HTTPException(404, detail="Spectrum not found")
         wave = np.asarray(stored["wavelength_nm"], dtype=float)
         flux = np.asarray(stored["intensity"], dtype=float)
-        medium = stored.get("wavelength_medium", request.medium)
+        medium = stored["parameters"].get("wavelength_medium", "vacuum")
         spectrum_id = request.spectrum_id
+        if original_hash := stored["parameters"].get("original_sha256"):
+            provenance["input_sha256"] = original_hash
     elif request.wavelength_nm is not None and request.intensity is not None:
         if len(request.wavelength_nm) != len(request.intensity):
             raise HTTPException(
@@ -80,9 +123,17 @@ async def generate_dossier(
             detail="Either 'spectrum_id' or both 'wavelength_nm' and 'intensity' must be provided",
         )
 
+    provenance["input_medium"] = medium
+    provenance.setdefault(
+        "input_sha256",
+        hashlib.sha256(
+            np.asarray(wave, dtype="<f8").tobytes() + np.asarray(flux, dtype="<f8").tobytes()
+        ).hexdigest(),
+    )
     fn = functools.partial(
         _execute_dossier_sync,
         services=services,
+        provenance=provenance,
         wave=wave,
         flux=flux,
         spectrum_id=spectrum_id,

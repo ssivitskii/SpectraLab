@@ -1,3 +1,4 @@
+import { SpectrumDiagnostics } from "../components/SpectrumDiagnostics";
 import { useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -11,10 +12,6 @@ import {
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { SeriesChart } from "../components/SeriesChart";
-import { CalibrationTransferCard } from "../components/CalibrationTransferCard";
-import { DossierModal } from "../components/DossierModal";
-import { PlasmaDiagnosticsCard } from "../components/PlasmaDiagnosticsCard";
-import { QuantitativeAssayCard } from "../components/QuantitativeAssayCard";
 
 const REASON_LABELS: Record<string, string> = {
   saturated: "Насыщение детектора",
@@ -60,6 +57,7 @@ export function ShotSeries() {
   const [saturationCeiling, setSaturationCeiling] = useState<string>("");
   const [outlierMadZ, setOutlierMadZ] = useState<number>(6.0);
 
+  const [axisMedium, setAxisMedium] = useState("vacuum");
   const [measurementId, setMeasurementId] = useState<string>("");
   const [physicalSampleId, setPhysicalSampleId] = useState<string>("");
   const [familyId, setFamilyId] = useState<string>("");
@@ -68,7 +66,6 @@ export function ShotSeries() {
 
   const [activeShotNumber, setActiveShotNumber] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [dossierOpen, setDossierOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const discardInputId = useId();
@@ -97,7 +94,7 @@ export function ShotSeries() {
       setErrorMessage(null);
       let body: FormData | SeriesAnalysisRequestJson;
 
-      const meta: Record<string, unknown> = {};
+      const meta: Record<string, unknown> = { axis: { medium: axisMedium } };
       if (measurementId.trim()) meta.measurement_id = measurementId.trim();
       if (physicalSampleId.trim()) meta.physical_sample_id = physicalSampleId.trim();
       if (familyId.trim()) meta.family_id = familyId.trim();
@@ -156,6 +153,7 @@ export function ShotSeries() {
     setMinAcceptedShots(2);
     setSaturationCeiling("");
     setOutlierMadZ(6.0);
+    setAxisMedium("vacuum");
     setMeasurementId(DEMO_METADATA.measurement_id);
     setPhysicalSampleId(DEMO_METADATA.physical_sample_id);
     setFamilyId(DEMO_METADATA.family_id);
@@ -214,7 +212,7 @@ export function ShotSeries() {
   };
 
   const activeSeries: SeriesAnalysisResponse | undefined =
-    seriesQuery.data ?? analyzeMutation.data;
+    seriesQuery.data ?? (analyzeMutation.data?.series_id === urlSeriesId ? analyzeMutation.data : undefined);
 
   const rejectedCount = useMemo(() => {
     if (!activeSeries) return 0;
@@ -363,7 +361,13 @@ export function ShotSeries() {
               </section>
 
               <section className="measured-form-section">
-                <h3>Метаданные серии (опционально)</h3>
+                <h3>Метаданные серии</h3>
+                <label className="field-group">Шкала длин волн
+                  <select value={axisMedium} onChange={e => setAxisMedium(e.target.value)}>
+                    <option value="vacuum">Вакуум (нм)</option>
+                    <option value="air">Воздух (нм)</option>
+                  </select>
+                </label>
                 <div className="field-group">
                   <label htmlFor="series-meas-id">ID измерения</label>
                   <input
@@ -504,41 +508,10 @@ export function ShotSeries() {
 
               {/* Физическая диагностика плазмы по агрегированному спектру */}
               {activeSeries.aggregate && activeSeries.aggregate.length >= 10 && (
-                <>
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "12px", marginBottom: "8px" }}>
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => setDossierOpen(true)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
-                    >
-                      <Icon name="file" size={16} />
-                      Сформировать измерительное досье серии
-                    </button>
-                  </div>
-                  <DossierModal
-                    isOpen={dossierOpen}
-                    onClose={() => setDossierOpen(false)}
-                    wavelengthNm={activeSeries.aggregate.map((p) => p.wavelength_nm)}
-                    intensity={activeSeries.aggregate.map((p) => p.intensity)}
-                    medium="vacuum"
-                  />
-                  <CalibrationTransferCard
-                    wavelengthNm={activeSeries.aggregate.map((p) => p.wavelength_nm)}
-                    intensity={activeSeries.aggregate.map((p) => p.intensity)}
-                    medium="vacuum"
-                  />
-                  <PlasmaDiagnosticsCard
-                    wavelengthNm={activeSeries.aggregate.map((p) => p.wavelength_nm)}
-                    intensity={activeSeries.aggregate.map((p) => p.intensity)}
-                    medium="vacuum"
-                  />
-                  <QuantitativeAssayCard
-                    wavelengthNm={activeSeries.aggregate.map((p) => p.wavelength_nm)}
-                    intensity={activeSeries.aggregate.map((p) => p.intensity)}
-                    medium="vacuum"
-                  />
-                </>
+                <SpectrumDiagnostics key={activeSeries.series_id} seriesId={activeSeries.series_id}
+                  wavelengthNm={activeSeries.aggregate.map(p => p.wavelength_nm)}
+                  intensity={activeSeries.aggregate.map(p => p.intensity)}
+                  medium={(activeSeries.measurement?.axis as { medium?: string } | undefined)?.medium === "air" ? "air" : "vacuum"} />
               )}
 
               {/* Таблица контроля качества по каждому выстрелу */}

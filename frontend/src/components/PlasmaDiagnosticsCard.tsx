@@ -1,25 +1,43 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Data, Layout } from "plotly.js";
-import { api, type PlasmaDiagnosticsResponse } from "../api/client";
+import { api, type PlasmaElement, type PlasmaDiagnosticsResponse } from "../api/client";
 import { Chart } from "./Chart";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import { Icon } from "./Icon";
 import { Loading } from "./Feedback";
+
+const lineStatusLabels = {
+  accepted: "Пригодна",
+  no_peak_coverage: "Нет отсчётов в окне линии",
+  unresolved_peak: "Недостаточно отсчётов вокруг центра",
+  missing_background: "Фон измерен не с обеих сторон",
+  no_signal: "Нет сигнала над фоном",
+  low_snr: "Сигнал ниже порога SNR",
+};
 
 export function PlasmaDiagnosticsCard({
   spectrumId,
   wavelengthNm,
   intensity,
   medium = "vacuum",
+  element, onElementChange, fwhm, onFwhmChange,
 }: {
   spectrumId?: string;
   wavelengthNm?: number[];
   intensity?: number[];
   medium?: string;
+  element?: PlasmaElement;
+  onElementChange?: (element: PlasmaElement) => void;
+  fwhm?: number;
+  onFwhmChange?: (width: number) => void;
 }) {
-  const [selectedElement, setSelectedElement] = useState<string>("auto");
-  const [fwhmNm, setFwhmNm] = useState<number>(0.1);
+  const [localElement, setLocalElement] = useState<PlasmaElement>("auto");
+  const [localFwhm, setLocalFwhm] = useState(0.1);
+  const selectedElement = element ?? localElement;
+  const setSelectedElement = onElementChange ?? setLocalElement;
+  const fwhmNm = fwhm ?? localFwhm;
+  const setFwhmNm = onFwhmChange ?? setLocalFwhm;
   const [showTable, setShowTable] = useState<boolean>(false);
 
   const isEnabled = Boolean(
@@ -33,7 +51,8 @@ export function PlasmaDiagnosticsCard({
       selectedElement,
       fwhmNm,
       medium,
-      wavelengthNm?.length,
+      spectrumId ? null : wavelengthNm,
+      spectrumId ? null : intensity,
     ],
     queryFn: ({ signal }) =>
       api.plasmaDiagnostics(
@@ -100,7 +119,9 @@ export function PlasmaDiagnosticsCard({
       y: lineY,
       mode: "lines",
       type: "scatter",
-      name: `Регрессия (T = ${Math.round(boltzmann.temperature_k)} K, R² = ${boltzmann.r_squared.toFixed(3)})`,
+      name: boltzmann.temperature_k == null
+        ? `Отклонённая регрессия (R² = ${boltzmann.r_squared.toFixed(3)})`
+        : `Регрессия (T = ${Math.round(boltzmann.temperature_k)} K, R² = ${boltzmann.r_squared.toFixed(3)})`,
       line: {
         color: chartColors.reference,
         width: 2.2,
@@ -170,7 +191,7 @@ export function PlasmaDiagnosticsCard({
           <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
             <label style={{ fontSize: "0.82rem", color: "var(--muted)" }}>Элемент:</label>
             <div className="segmented-control" role="group" aria-label="Выбор элемента">
-              {["auto", "Fe", "Ti", "Mg", "Ca"].map((el) => (
+              {(["auto", "Fe", "Ti", "Mg", "Ca"] as const).map((el) => (
                 <button
                   key={el}
                   type="button"
@@ -210,7 +231,7 @@ export function PlasmaDiagnosticsCard({
             {/* Te Card */}
             <div className="metric-box">
               <span className="metric-label">Температура T<sub>e</sub> (Больцман)</span>
-              {summary.diagnostics_ready && boltzmann && boltzmann.temperature_k > 0 ? (
+              {summary.diagnostics_ready && boltzmann && boltzmann.temperature_k != null && boltzmann.temperature_uncertainty_k != null ? (
                 <>
                   <div className="metric-value">
                     {Math.round(boltzmann.temperature_k).toLocaleString("ru-RU")}{" "}
@@ -239,7 +260,7 @@ export function PlasmaDiagnosticsCard({
             {/* ne Card */}
             <div className="metric-box">
               <span className="metric-label">Плотность электронов n<sub>e</sub></span>
-              {stark && stark.status === "detected" && stark.electron_density_cm3 ? (
+              {stark && stark.status === "detected" && stark.electron_density_cm3 != null && stark.stark_fwhm_nm != null ? (
                 <>
                   <div className="metric-value">
                     {stark.electron_density_cm3.toExponential(2)}{" "}
@@ -247,7 +268,7 @@ export function PlasmaDiagnosticsCard({
                   </div>
                   <div style={{ display: "flex", gap: "0.35rem", marginTop: "0.35rem" }}>
                     <span className="badge badge-success">Штарк H<sub>α</sub></span>
-                    <span className="badge badge-neutral">w = {stark.stark_fwhm_nm.toFixed(2)} нм</span>
+                    <span className="badge badge-neutral">Штарковская ширина {stark.stark_fwhm_nm.toFixed(2)} нм</span>
                   </div>
                 </>
               ) : (
@@ -286,6 +307,28 @@ export function PlasmaDiagnosticsCard({
               )}
             </div>
           </div>
+
+          {stark?.observed_fwhm_nm != null && stark.left_half_max_nm != null && stark.right_half_max_nm != null && (
+            <p className="muted">
+              Hα на полувысоте: {stark.left_half_max_nm.toFixed(3)}–{stark.right_half_max_nm.toFixed(3)} нм.
+              Измеренная ширина {stark.observed_fwhm_nm.toFixed(3)} нм, аппаратная {stark.instrumental_fwhm_nm.toFixed(2)} нм.
+            </p>
+          )}
+          {Boolean(summary.line_checks?.length) && (
+            <details>
+              <summary>Отбор линий {summary.element} · {summary.boltzmann_points_count} из {summary.line_checks?.length}</summary>
+              <table className="table">
+                <thead><tr><th>λ, нм</th><th>Результат</th><th>SNR</th></tr></thead>
+                <tbody>{summary.line_checks?.map(line => (
+                  <tr key={line.wavelength_nm}>
+                    <td>{line.wavelength_nm.toFixed(3)}</td>
+                    <td>{lineStatusLabels[line.status]}</td>
+                    <td>{line.snr?.toFixed(1) ?? "—"}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </details>
+          )}
 
           {/* Boltzmann Chart */}
           {boltzmann && boltzmann.points && boltzmann.points.length > 0 && (

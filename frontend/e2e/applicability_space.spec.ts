@@ -36,13 +36,24 @@ test("Applicability domain space toggle displays PCA projection, Hotelling T2 el
     }),
   ).toBeVisible();
 
-  // Verify metrics are loaded
-  await expect(adCard.getByText("Hotelling T² (порог 95%)")).toBeVisible();
-  await expect(adCard.getByText("Q-residual (порог 95%)")).toBeVisible();
-
-  // Verify influence decomposition section
-  await expect(
-    adCard.getByText("Вклад спектральных линий в невязку (Influence decomposition)"),
-  ).toBeVisible();
+  await expect(adCard.getByText(/недостаточно покрытия/)).toBeVisible();
 });
 
+test("a series covering the analytical lines displays the measured calibration PCA", async ({page, request}) => {
+  const rows = ["# NSHOTS=2", "# wave,shot1,shot2,median,mean"];
+  for (let i = 0; i <= 6500; i++) {
+    const value = 2 + Math.sin(i / 15);
+    rows.push([(240 + i / 10).toFixed(1), value, value, value, value].join(","));
+  }
+  const response = await request.post("/api/v1/series/analyze", {data: {
+    csv_content: rows.join("\n"), discard_first_shots: 0, min_snr: 0,
+  }});
+  expect(response.ok()).toBe(true);
+  const series = await response.json();
+  await page.goto(`/series?series=${series.series_id}`);
+  await page.getByTestId("toggle-pca-btn").click();
+  const chart = page.getByTestId("applicability-domain-card");
+  await expect(chart.getByText("Hotelling T² (порог 95%)")).toBeVisible();
+  await expect(chart.getByText("Q-residual (порог 95%)")).toBeVisible();
+  await expect(chart.getByText("Вклад спектральных линий в невязку (Influence decomposition)")).toBeVisible();
+});

@@ -5,6 +5,7 @@ Provides chemometric diagnostics for model extrapolation and multivariate domain
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -14,6 +15,7 @@ from scipy import stats
 
 from spectralab_ml.data.wavelengths import air_to_vacuum
 from spectralab_ml.models.quantitative import (
+    CALIBRATION_FILE,
     OXIDE_FACTORS,
     SPECIES_LINES,
     extract_species_line_features,
@@ -70,13 +72,15 @@ class ApplicabilitySpaceReport:
 def extract_multivariate_features(
     grid_nm: np.ndarray,
     radiance: np.ndarray,
+    *,
+    unavailable: float = 0.0,
 ) -> tuple[np.ndarray, list[tuple[str, float]]]:
     """Extract all 24 quantitative analytical line features across all standard oxides."""
     features = []
     metadata = []
     for sp in OXIDE_FACTORS:
         lines = SPECIES_LINES.get(sp, ())
-        feats = extract_species_line_features(grid_nm, radiance, sp)
+        feats = extract_species_line_features(grid_nm, radiance, sp, unavailable=unavailable)
         for i, wl in enumerate(lines):
             val = float(feats[i]) if i < len(feats) else 0.0
             features.append(val)
@@ -88,10 +92,17 @@ def extract_multivariate_features(
 class ApplicabilitySpaceModel:
     """Chemometric PCA, Hotelling T^2 and Q-residuals Applicability Domain model."""
 
-    def __init__(self, seed: int = 2026, n_cal_samples: int = 80) -> None:
+    def __init__(
+        self, seed: int = 2026, n_cal_samples: int = 80, *, measured: bool = False
+    ) -> None:
         self.n_cal = n_cal_samples
         self.seed = seed
-        self._build_model()
+        self.feature_indices = None
+        if measured:
+            self._load_measured_calibration()
+        else:
+            self._build_model()
+        self._fit_projection()
 
     def _build_model(self) -> None:
         rng = np.random.default_rng(self.seed)
@@ -134,6 +145,20 @@ class ApplicabilitySpaceModel:
 
         self.X_cal = np.asarray(X_list, dtype=float)
 
+    def _load_measured_calibration(self) -> None:
+        artifact = json.loads(CALIBRATION_FILE.read_bytes())
+        meta = [(sp, wl) for sp, lines in SPECIES_LINES.items() for wl in lines]
+        self.feature_meta = [
+            (sp, lines[i])
+            for sp, lines in SPECIES_LINES.items()
+            for i in artifact["pca_indices"][sp]
+        ]
+        self.feature_indices = [meta.index(item) for item in self.feature_meta]
+        self.X_cal = np.asarray(artifact["pca_fit"])
+        self.n_cal = len(self.X_cal)
+        self.cal_labels = ["ChemCam LANL · обучение"] * self.n_cal
+
+    def _fit_projection(self):
         # Standardize
         self.mean = np.mean(self.X_cal, axis=0)
         self.std = np.std(self.X_cal, axis=0)
@@ -200,7 +225,11 @@ class ApplicabilitySpaceModel:
         if medium.lower() == "air":
             wave = air_to_vacuum(wave)
 
-        feats, _ = extract_multivariate_features(wave, flux)
+        feats, _ = extract_multivariate_features(wave, flux, unavailable=np.nan)
+        if self.feature_indices is not None:
+            feats = feats[self.feature_indices]
+        if not np.isfinite(feats).all():
+            raise ValueError("Для проекции PCA недостаточно покрытия аналитических линий ChemCam.")
         x_scaled = (feats - self.mean) / self.std
 
         # Scores
@@ -286,5 +315,5 @@ _DEFAULT_APPLICABILITY_MODEL: ApplicabilitySpaceModel | None = None
 def get_default_applicability_model() -> ApplicabilitySpaceModel:
     global _DEFAULT_APPLICABILITY_MODEL
     if _DEFAULT_APPLICABILITY_MODEL is None:
-        _DEFAULT_APPLICABILITY_MODEL = ApplicabilitySpaceModel()
+        _DEFAULT_APPLICABILITY_MODEL = ApplicabilitySpaceModel(measured=True)
     return _DEFAULT_APPLICABILITY_MODEL

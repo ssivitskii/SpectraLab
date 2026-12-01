@@ -78,6 +78,8 @@ const mockPlasmaResponse: PlasmaDiagnosticsResponse = {
     line_name: "H-alpha",
     center_wavelength_nm: 656.46,
     observed_fwhm_nm: 0.92,
+    left_half_max_nm: 656.0,
+    right_half_max_nm: 656.92,
     instrumental_fwhm_nm: 0.10,
     stark_fwhm_nm: 0.90,
     status: "detected",
@@ -147,6 +149,7 @@ describe("PlasmaDiagnosticsCard component", () => {
     // Electron density
     expect(screen.getByText(/8.20e\+16/)).toBeInTheDocument();
     expect(screen.getByText(/Штарк H/)).toBeInTheDocument();
+    expect(screen.getByText(/656.000–656.920 нм/)).toBeInTheDocument();
 
     // McWhirter LTE criterion
     expect(screen.getByText("Выполнен")).toBeInTheDocument();

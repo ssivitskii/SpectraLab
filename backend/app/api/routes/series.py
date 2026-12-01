@@ -165,7 +165,7 @@ async def get_series(
     series_id: str,
     services: Annotated[Services, Depends(get_services)],
 ) -> dict[str, Any]:
-    return services.series.get(series_id)
+    return await anyio.to_thread.run_sync(services.series.analysis, series_id)
 
 
 @router.get("/{series_id}/files/{filename}")

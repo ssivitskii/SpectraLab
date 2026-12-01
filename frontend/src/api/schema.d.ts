@@ -994,12 +994,22 @@ export interface components {
             near_boundary_count: number;
             /** Out Of Domain Count */
             out_of_domain_count: number;
+            /**
+             * Unavailable Count
+             * @default 0
+             */
+            unavailable_count: number;
+            /**
+             * Partial Count
+             * @default 0
+             */
+            partial_count: number;
             /** Mean Concentrations */
             mean_concentrations: {
                 [key: string]: number;
             };
             /** Mean Total Mass Wt Percent */
-            mean_total_mass_wt_percent: number;
+            mean_total_mass_wt_percent: number | null;
             /** Confidence Level */
             confidence_level: number;
         };
@@ -1232,14 +1242,14 @@ export interface components {
             /** Status */
             status: string;
             /** Total Mass Wt Percent */
-            total_mass_wt_percent: number;
+            total_mass_wt_percent: number | null;
             /**
              * Applicability Status
              * @enum {string}
              */
-            applicability_status: "in_domain" | "near_boundary" | "out_of_domain" | "below_lod";
+            applicability_status: "partial" | "in_domain" | "near_boundary" | "out_of_domain" | "below_lod" | "not_covered" | "no_signal" | "insufficient_calibration";
             /** Max Leverage */
-            max_leverage: number;
+            max_leverage: number | null;
             /** Predictions */
             predictions: {
                 [key: string]: components["schemas"]["QuantitativePredictionDto"];
@@ -1282,9 +1292,9 @@ export interface components {
         /** BoltzmannFitDto */
         BoltzmannFitDto: {
             /** Temperature K */
-            temperature_k: number;
+            temperature_k: number | null;
             /** Temperature Uncertainty K */
-            temperature_uncertainty_k: number;
+            temperature_uncertainty_k: number | null;
             /** R Squared */
             r_squared: number;
             /** Slope */
@@ -1305,6 +1315,18 @@ export interface components {
             status: string;
             /** Status Message */
             status_message: string;
+        };
+        /** BoltzmannLineCheckDto */
+        BoltzmannLineCheckDto: {
+            /** Wavelength Nm */
+            wavelength_nm: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "no_peak_coverage" | "unresolved_peak" | "missing_background" | "no_signal" | "low_snr";
+            /** Snr */
+            snr: number | null;
         };
         /** BoltzmannPointDto */
         BoltzmannPointDto: {
@@ -1342,10 +1364,25 @@ export interface components {
             /** Lines Used Count */
             lines_used_count: number;
             /** Uncertainty Wt */
-            uncertainty_wt: number;
+            uncertainty_wt: number | null;
+            /** Wavelengths Used Nm */
+            wavelengths_used_nm: number[];
+            /** Line Log Scatter */
+            line_log_scatter: number | null;
         };
         /** CFLibsRequest */
         CFLibsRequest: {
+            /**
+             * Element
+             * @default auto
+             * @enum {string}
+             */
+            element: "auto" | "Fe" | "Ti" | "Mg" | "Ca";
+            /**
+             * Instrumental Fwhm Nm
+             * @default 0.1
+             */
+            instrumental_fwhm_nm: number;
             /** Spectrum Id */
             spectrum_id?: string | null;
             /** Wavelength Nm */
@@ -1363,12 +1400,28 @@ export interface components {
         };
         /** CFLibsResponse */
         CFLibsResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "estimated" | "temperature_unavailable" | "insufficient_elements";
+            /** Reference Sha256 */
+            reference_sha256?: string | null;
+            /**
+             * Temperature Source
+             * @enum {string}
+             */
+            temperature_source: "boltzmann" | "provided";
+            /** Temperature Element */
+            temperature_element?: string | null;
+            /** Temperature Reasons */
+            temperature_reasons?: string[];
             /** Temperature K */
-            temperature_k: number;
+            temperature_k: number | null;
             /** Elements */
             elements: components["schemas"]["CFLibsElementDto"][];
             /** Normalization Factor F */
-            normalization_factor_f: number;
+            normalization_factor_f: number | null;
             /** Summary */
             summary: string;
         };
@@ -1394,6 +1447,8 @@ export interface components {
         };
         /** DossierGenerateRequest */
         DossierGenerateRequest: {
+            /** Series Id */
+            series_id?: string | null;
             /** Spectrum Id */
             spectrum_id?: string | null;
             /** Wavelength Nm */
@@ -1428,6 +1483,32 @@ export interface components {
              * @enum {string}
              */
             medium: "air" | "vacuum";
+        };
+        /** DossierPlasmaDto */
+        DossierPlasmaDto: {
+            /** Temperature K */
+            temperature_k: number | null;
+            /** Temperature Uncertainty K */
+            temperature_uncertainty_k: number | null;
+            /** Electron Density Cm3 */
+            electron_density_cm3?: number | null;
+            /** Element */
+            element: string;
+            /** Boltzmann R Squared */
+            boltzmann_r_squared: number | null;
+            /** Boltzmann Points Count */
+            boltzmann_points_count: number;
+            /** Lte Valid */
+            lte_valid?: boolean | null;
+            /** Diagnostics Ready */
+            diagnostics_ready: boolean;
+            /** Temperature Message */
+            temperature_message?: string | null;
+            /** Temperature Reasons */
+            temperature_reasons?: string[];
+            /** Line Checks */
+            line_checks?: components["schemas"]["BoltzmannLineCheckDto"][];
+            stark?: components["schemas"]["StarkDensityDto"] | null;
         };
         /** DoubletAbsorptionDto */
         DoubletAbsorptionDto: {
@@ -2103,6 +2184,10 @@ export interface components {
         };
         /** MeasurementDossierResponse */
         MeasurementDossierResponse: {
+            /** Provenance */
+            provenance?: {
+                [key: string]: unknown;
+            } | null;
             /** Dossier Id */
             dossier_id: string;
             /** Spectrum Id */
@@ -2116,7 +2201,8 @@ export interface components {
             /** Wavelength Range Nm */
             wavelength_range_nm: number[];
             transfer?: components["schemas"]["TransferDiagnosticsDto"] | null;
-            plasma?: components["schemas"]["PlasmaDiagnosticsSummaryDto"] | null;
+            plasma?: components["schemas"]["DossierPlasmaDto"] | null;
+            cf_libs?: components["schemas"]["CFLibsResponse"] | null;
             quantitative?: components["schemas"]["QuantitativeReportResponse"] | null;
             explainability: components["schemas"]["ExplainabilityReportDto"];
             /** Executive Summary */
@@ -2216,21 +2302,27 @@ export interface components {
         /** PlasmaDiagnosticsSummaryDto */
         PlasmaDiagnosticsSummaryDto: {
             /** Temperature K */
-            temperature_k: number;
+            temperature_k: number | null;
             /** Temperature Uncertainty K */
-            temperature_uncertainty_k: number;
+            temperature_uncertainty_k: number | null;
             /** Electron Density Cm3 */
             electron_density_cm3?: number | null;
             /** Element */
             element: string;
             /** Boltzmann R Squared */
-            boltzmann_r_squared: number;
+            boltzmann_r_squared: number | null;
             /** Boltzmann Points Count */
             boltzmann_points_count: number;
             /** Lte Valid */
             lte_valid?: boolean | null;
             /** Diagnostics Ready */
             diagnostics_ready: boolean;
+            /** Temperature Message */
+            temperature_message?: string | null;
+            /** Temperature Reasons */
+            temperature_reasons?: string[];
+            /** Line Checks */
+            line_checks?: components["schemas"]["BoltzmannLineCheckDto"][];
         };
         /** PredictArraysRequest */
         PredictArraysRequest: {
@@ -2343,11 +2435,11 @@ export interface components {
             /** Element */
             element: string;
             /** Value Wt Percent */
-            value_wt_percent: number;
+            value_wt_percent: number | null;
             /** Lower Wt Percent */
-            lower_wt_percent: number;
+            lower_wt_percent: number | null;
             /** Upper Wt Percent */
-            upper_wt_percent: number;
+            upper_wt_percent: number | null;
             /** Confidence Level */
             confidence_level: number;
             /** Unit */
@@ -2356,11 +2448,11 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "in_domain" | "near_boundary" | "out_of_domain" | "below_lod";
+            status: "in_domain" | "near_boundary" | "out_of_domain" | "below_lod" | "not_covered" | "no_signal" | "insufficient_calibration";
             /** Lod Wt Percent */
-            lod_wt_percent: number;
+            lod_wt_percent: number | null;
             /** Leverage */
-            leverage: number;
+            leverage: number | null;
             /** Warning */
             warning?: string | null;
         };
@@ -2375,7 +2467,7 @@ export interface components {
             /** Confidence Level */
             confidence_level: number;
             /** Total Detected Mass Wt Percent */
-            total_detected_mass_wt_percent: number;
+            total_detected_mass_wt_percent: number | null;
             /** Applicability Domain Summary */
             applicability_domain_summary: string;
         };
@@ -2835,11 +2927,17 @@ export interface components {
             /** Center Wavelength Nm */
             center_wavelength_nm: number;
             /** Observed Fwhm Nm */
-            observed_fwhm_nm: number;
+            observed_fwhm_nm: number | null;
             /** Instrumental Fwhm Nm */
             instrumental_fwhm_nm: number;
             /** Stark Fwhm Nm */
-            stark_fwhm_nm: number;
+            stark_fwhm_nm: number | null;
+            /** Left Half Max Nm */
+            left_half_max_nm?: number | null;
+            /** Right Half Max Nm */
+            right_half_max_nm?: number | null;
+            /** Snr */
+            snr?: number | null;
             /** Status */
             status: string;
             /** Status Message */
@@ -2913,6 +3011,8 @@ export interface components {
         };
         /** TransferApplyResponse */
         TransferApplyResponse: {
+            /** Original On Corrected Grid */
+            original_on_corrected_grid?: number[] | null;
             /** Wavelength Nm */
             wavelength_nm: number[];
             /** Intensity */

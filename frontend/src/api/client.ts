@@ -71,6 +71,7 @@ export type SelfAbsorptionRequest = components["schemas"]["SelfAbsorptionRequest
 export type CFLibsElementDto = components["schemas"]["CFLibsElementDto"];
 export type CFLibsResponse = components["schemas"]["CFLibsResponse"];
 export type CFLibsRequest = components["schemas"]["CFLibsRequest"];
+export type PlasmaElement = NonNullable<CFLibsRequest["element"]>;
 export type FeatureContributionDto = components["schemas"]["FeatureContributionDto"];
 export type ApplicabilitySpaceResponse = components["schemas"]["ApplicabilitySpaceResponse"];
 export type ApplicabilitySpaceRequest = components["schemas"]["ApplicabilitySpaceRequest"];

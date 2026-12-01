@@ -5,6 +5,7 @@ import {
   type DoubletAbsorptionDto,
   type SelfAbsorptionResponse,
   type CFLibsResponse,
+  type PlasmaElement,
 } from "../api/client";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
@@ -29,14 +30,17 @@ export function SelfAbsorptionCard({
   wavelengthNm,
   intensity,
   medium = "vacuum",
+  element = "auto",
+  fwhm = 0.10,
 }: {
   spectrumId?: string;
   wavelengthNm?: number[];
   intensity?: number[];
   medium?: string;
+  element?: PlasmaElement;
+  fwhm?: number;
 }) {
   const [showDetails, setShowDetails] = useState<boolean>(false);
-  const manualTempK: number | undefined = undefined;
 
   const isEnabled = Boolean(
     spectrumId || (wavelengthNm && intensity && wavelengthNm.length >= 10),
@@ -47,7 +51,8 @@ export function SelfAbsorptionCard({
       "plasmaSelfAbsorption",
       spectrumId,
       medium,
-      wavelengthNm?.length,
+      spectrumId ? null : wavelengthNm,
+      spectrumId ? null : intensity,
     ],
     queryFn: ({ signal }) =>
       api.plasmaSelfAbsorption(
@@ -67,9 +72,11 @@ export function SelfAbsorptionCard({
     queryKey: [
       "plasmaCFLibs",
       spectrumId,
-      manualTempK,
+      element,
+      fwhm,
       medium,
-      wavelengthNm?.length,
+      spectrumId ? null : wavelengthNm,
+      spectrumId ? null : intensity,
     ],
     queryFn: ({ signal }) =>
       api.plasmaCFLibs(
@@ -77,7 +84,8 @@ export function SelfAbsorptionCard({
           spectrum_id: spectrumId ?? null,
           wavelength_nm: spectrumId ? null : (wavelengthNm ?? null),
           intensity: spectrumId ? null : (intensity ?? null),
-          temperature_k: manualTempK ?? null,
+          element,
+          instrumental_fwhm_nm: fwhm,
           medium: (medium === "air" ? "air" : "vacuum") as "air" | "vacuum",
         },
         { signal },
@@ -246,6 +254,11 @@ export function SelfAbsorptionCard({
             ))}
           </div>
 
+          {cfData && cfData.elements.length === 0 && <div>
+            <h4>Бескалибровочный элементный состав (CF-LIBS)</h4>
+            {cfData.temperature_k != null && <p>Температура по {cfData.temperature_element}: {cfData.temperature_k.toFixed(0)} K.</p>}
+            <p>{cfData.summary}</p>
+          </div>}
           {cfData && cfData.elements.length > 0 && (
             <div
               style={{
@@ -269,7 +282,7 @@ export function SelfAbsorptionCard({
                     Бескалибровочный элементный состав (CF-LIBS)
                   </h4>
                   <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
-                    Температура плазмы: {cfData.temperature_k.toFixed(0)} K • Условие нормировки: ∑Cᵢ = 100%
+                    Температура по {cfData.temperature_element}: {cfData.temperature_k?.toFixed(0)} K. Доли нормированы по обнаруженным нейтральным атомам.
                   </span>
                 </div>
                 <button
@@ -311,7 +324,7 @@ export function SelfAbsorptionCard({
                       {el.weight_fraction_wt.toFixed(1)}%
                     </div>
                     <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                      Атомная: {(el.atomic_fraction * 100).toFixed(1)}% (±{el.uncertainty_wt.toFixed(1)}%)
+                      Атомная: {(el.atomic_fraction * 100).toFixed(1)}%
                     </div>
                   </div>
                 ))}
@@ -330,9 +343,12 @@ export function SelfAbsorptionCard({
                     <strong>Резюме:</strong> {cfData.summary}
                   </p>
                   <p style={{ margin: 0, color: "var(--color-text-muted)" }}>
-                    Коэффициент нормировки плазмы F: {cfData.normalization_factor_f.toExponential(3)}.
-                    Расчёт выполнен по интегральным населённостям линий NIST и статистическим суммам U(T).
+                    Коэффициент нормировки плазмы F: {cfData.normalization_factor_f?.toExponential(3) ?? "—"}.
+                    Расчёт использует площади эмиссионных линий и статистические суммы U(T).
                   </p>
+                  <ul>{cfData.elements.map(el => <li key={el.element}>
+                    {el.element} I · {el.wavelengths_used_nm.map(w => w.toFixed(3)).join(", ")} нм
+                  </li>)}</ul>
                 </div>
               )}
             </div>

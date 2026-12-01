@@ -42,6 +42,10 @@ test("Plasma diagnostics card displays Boltzmann temperature and McWhirter statu
   const plasmaResponse = await plasmaRequestPromise;
   expect(plasmaResponse.status()).toBe(200);
   const data = await plasmaResponse.json();
-  expect(data.summary).toBeDefined();
+  expect(data.summary.line_checks).toHaveLength(15);
+  const selection = plasmaCard.locator("details").filter({ hasText: "Отбор линий Fe" });
+  await selection.locator("summary").click();
+  await expect(selection.getByRole("row")).toHaveCount(16);
+  await expect(selection.getByRole("cell", { name: "386.101" })).toBeVisible();
 });
 

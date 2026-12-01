@@ -47,7 +47,62 @@ test("shot series: load demo, submit analysis, render QC diagnostics, export rec
 
   // 6. Mobile layout responsiveness check
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await expect(page.getByRole("button", { name: /Скачать receipt.json/ })).toBeVisible();
 });
 
+
+test("two air series retain their own signal and selected transfer in exported dossiers", async ({ page, request }) => {
+  const series = [];
+  for (const scale of [1, 3]) {
+    const rows = ["# NSHOTS = 2", "# wave,shot1,shot2,median,mean"];
+    for (let i = 0; i <= 100; i++) {
+      const value = scale * (i + 1);
+      rows.push([(700 + i / 10).toFixed(1), value, value, value, value].join(","));
+    }
+    const response = await request.post("/api/v1/series/analyze", {data: {
+      csv_content: rows.join("\n"), metadata: {axis: {medium: "air"}},
+      discard_first_shots: 0, min_snr: 0,
+    }});
+    expect(response.ok()).toBe(true);
+    series.push(await response.json());
+  }
+  const hashes = new Set();
+  for (const [i, record] of series.entries()) {
+    const prediction = page.waitForResponse(res => res.url().endsWith("/quantitative/predict") &&
+      res.request().postDataJSON().medium === "air" &&
+      res.request().postDataJSON().intensity?.[0] === record.aggregate[0].intensity);
+    if (i === 0) await page.goto(`/series?series=${record.series_id}`);
+    else await page.locator(`a[href="/series?series=${record.series_id}"]`).filter({hasText:"Открыть"}).click();
+    expect((await prediction).ok()).toBe(true);
+    const correction = page.waitForResponse(res => res.url().endsWith("/transfer/apply") &&
+      res.request().postDataJSON().profile_id === "chemcam_pds_v1");
+    const correctedPrediction = page.waitForResponse(res => res.url().endsWith("/quantitative/predict") &&
+      res.request().postDataJSON().medium === "vacuum");
+    await page.getByTestId("transfer-profile-select").selectOption("chemcam_pds_v1");
+    const corrected = await (await correction).json();
+    const correctedReply = await correctedPrediction;
+    expect(correctedReply.request().postDataJSON().wavelength_nm).toEqual(corrected.wavelength_nm);
+    expect(correctedReply.request().postDataJSON().intensity).toEqual(corrected.intensity);
+    const intervalChange = page.waitForResponse(res => res.url().endsWith("/quantitative/predict") &&
+      res.request().postDataJSON().confidence_level === 0.9);
+    await page.getByTestId("confidence-select").selectOption("0.9");
+    const selectedAssay = await (await intervalChange).json();
+    await page.getByTestId("generate-dossier-btn").click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", {name:"JSON",exact:true}).click();
+    const report = JSON.parse(await readFile((await (await download).path())!, "utf8"));
+    expect(report.provenance).toMatchObject({
+      series_id:record.series_id, input_sha256:record.measurement.input_sha256,
+      input_medium:"air", processed_medium:"vacuum", transfer_profile_id:"chemcam_pds_v1",
+      accepted_shot_numbers:[1,2],
+    });
+    expect(report.quantitative).toEqual(selectedAssay);
+    expect(report.quantitative.confidence_level).toBe(0.9);
+    expect(report.quantitative.total_detected_mass_wt_percent).toBeNull();
+    for (const p of report.quantitative.predictions) expect(p.status).toBe("not_covered");
+    hashes.add(report.sha256);
+    await page.getByRole("button", {name:"Закрыть",exact:true}).click();
+  }
+  expect(hashes.size).toBe(2);
+});

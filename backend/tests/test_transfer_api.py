@@ -67,10 +67,8 @@ def test_apply_transfer_with_arrays_and_identity(client):
             "profile_id": "wavelength_alignment_v1",
         },
     )
-    assert resp_pds.status_code == 200, resp_pds.text
-    data_pds = resp_pds.json()
-    assert "diagnostics" in data_pds
-    assert data_pds["profile_id"] == "wavelength_alignment_v1"
+    assert resp_pds.status_code == 422
+    assert "реперные линии" in resp_pds.text
 
 
 def test_apply_transfer_with_stored_spectrum(client):

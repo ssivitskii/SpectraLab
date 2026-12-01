@@ -61,10 +61,8 @@ def test_applicability_space_api_stored_spectrum(client):
         "/api/v1/quantitative/applicability-space",
         json={"spectrum_id": spectrum_id},
     )
-    assert resp.status_code == 200, resp.text
-    data = resp.json()
-    assert data["t_squared"] >= 0.0
-    assert len(data["variance_explained"]) == 2
+    assert resp.status_code == 422
+    assert "покрытия" in resp.text
 
 
 def test_applicability_space_api_validation_errors(client):

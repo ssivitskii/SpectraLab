@@ -45,6 +45,16 @@ def test_dossier_generate_and_downloads(client):
     assert "markdown_report" in data
     assert "# Измерительное досье" in data["markdown_report"]
 
+    plasma = data["plasma"]
+    assert plasma["temperature_k"] is plasma["temperature_uncertainty_k"] is None
+    assert plasma["boltzmann_r_squared"] is plasma["lte_valid"] is None
+    assert plasma["stark"]["status"] == "not_in_range"
+    assert plasma["stark"]["observed_fwhm_nm"] is None
+    assert plasma["stark"]["status_message"] in data["markdown_report"]
+    assert plasma["temperature_reasons"] == ["insufficient_lines"]
+    assert len(plasma["line_checks"]) == 15
+    assert plasma["temperature_message"] in data["markdown_report"]
+
     # 2. Get dossier by ID
     get_res = client.get(f"/api/v1/dossier/{dossier_id}")
     assert get_res.status_code == 200
@@ -67,6 +77,11 @@ def test_dossier_generate_and_downloads(client):
     assert "<!DOCTYPE html>" in html_text
     assert f"Измерительное досье — {dossier_id}" in html_text
     assert "Количественный анализ состава (Assay)" in html_text
+
+    assert plasma["stark"]["status_message"] in html_text
+    assert plasma["temperature_message"] in html_text
+    assert "Недостаточно данных для проверки критерия МакВиртера" in html_text
+    assert json_body["plasma"]["line_checks"] == plasma["line_checks"]
 
     # 5. Download as CSV
     csv_res = client.get(f"/api/v1/dossier/{dossier_id}/download?format=csv")

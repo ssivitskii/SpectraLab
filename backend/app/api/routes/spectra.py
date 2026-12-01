@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 from typing import Annotated, Literal
@@ -135,6 +136,7 @@ async def upload(
                 "snr_db": None,
                 "snr_kind": "unknown",
                 "original_filename": file.filename,
+                "original_sha256": hashlib.sha256(raw).hexdigest(),
             },
             "base_sample_id": None,
             "reference_source": "user_upload",

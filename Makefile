@@ -64,6 +64,11 @@ external-validation-download:
 	$(RUN) python scripts/validate_chemcam.py --download
 expanded-benchmark:
 	$(RUN) python scripts/expanded_benchmark.py
+.PHONY: chemcam-assay-benchmark
+chemcam-assay-benchmark:
+	$(RUN) python scripts/prepare_instrument_data.py --development-only
+	$(RUN) python -m spectralab_ml.evaluation.real_pipeline_benchmark
+
 .PHONY: instrument-data instrument-freeze instrument-adaptation
 instrument-data:
 	$(RUN) python scripts/prepare_instrument_data.py

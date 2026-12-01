@@ -58,7 +58,13 @@ def test_self_absorption_api_success(client):
 
 
 def test_cf_libs_api_success(client):
-    wave, flux = _generate_test_doublet_spectrum()
+    axis = np.arange(280, 400, 0.02)
+    flux = (
+        1
+        + 3 * np.exp(-(((axis - 285.296) / 0.02) ** 2))
+        + 4 * np.exp(-(((axis - 373.593) / 0.02) ** 2))
+    ).tolist()
+    wave = axis.tolist()
     resp = client.post(
         "/api/v1/plasma/cf-libs",
         json={
@@ -70,8 +76,10 @@ def test_cf_libs_api_success(client):
     )
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert "elements" in data
-    assert len(data["elements"]) > 0
+    assert data["temperature_source"] == "provided"
+    assert data["temperature_element"] is None
+    assert data["status"] == "estimated"
+    assert len(data["elements"]) == 2
     assert abs(sum(e["atomic_fraction"] for e in data["elements"]) - 1.0) < 1e-3
     assert abs(sum(e["weight_fraction_wt"] for e in data["elements"]) - 100.0) < 1e-2
 
@@ -122,3 +130,43 @@ def test_self_absorption_validation_errors(client):
         json={"spectrum_id": "00000000000000000000000000000000"},
     )
     assert resp.status_code == 404
+
+
+def test_cf_libs_uses_selected_temperature_in_analysis_and_dossier(client):
+    from spectralab_ml.data.plasma_reference import BOLTZMANN_EV_PER_K
+    from spectralab_ml.simulation.diagnostics import CURATED_BOLTZMANN_LINES
+
+    wave = np.arange(280, 450, 0.02)
+    flux = np.ones_like(wave)
+    for wl, aki, ek, _, g in CURATED_BOLTZMANN_LINES["Fe"]:
+        height = aki * g / wl * np.exp(-ek / (BOLTZMANN_EV_PER_K * 9000))
+        flux += height * np.exp(-(((wave - wl) / 0.025) ** 2))
+    flux += 10 * np.exp(-(((wave - 285.296) / 0.025) ** 2))
+    signal = {"wavelength_nm": wave.tolist(), "intensity": flux.tolist()}
+    for element in ("auto", "Ti"):
+        settings = {"element": element, "instrumental_fwhm_nm": 0.2}
+        plasma = client.post("/api/v1/plasma/diagnostics", json={**signal, **settings}).json()[
+            "summary"
+        ]
+        cf = client.post("/api/v1/plasma/cf-libs", json={**signal, **settings}).json()
+        dossier = client.post(
+            "/api/v1/dossier/generate",
+            json={
+                **signal,
+                "plasma_element": element,
+                "plasma_fwhm_nm": 0.2,
+            },
+        ).json()
+        assert cf["temperature_source"] == "boltzmann"
+        assert cf["temperature_element"] == plasma["element"]
+        assert cf["temperature_k"] == plasma["temperature_k"]
+        assert dossier["cf_libs"] == cf
+        assert cf["summary"] in dossier["markdown_report"]
+        html = client.get(f"/api/v1/dossier/{dossier['dossier_id']}/download?format=html")
+        assert cf["summary"] in html.text
+        if element == "auto":
+            assert cf["temperature_element"] == "Fe" and cf["status"] == "estimated"
+        else:
+            assert cf["status"] == "temperature_unavailable"
+            assert not cf["elements"] and cf["normalization_factor_f"] is None
+            assert cf["temperature_reasons"] == plasma["temperature_reasons"]

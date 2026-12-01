@@ -1,0 +1,2870 @@
+{
+  "silica_cross_validation": {
+    "fit_count": 65,
+    "group_count": 18,
+    "folds": [
+      {
+        "validation_ids": [
+          "development:jsc1393:2013_09_11_135342_ccs",
+          "development:jsc1400:2013_09_11_153158_ccs",
+          "development:jsc1404:2013_09_11_181752_ccs",
+          "development:jsc1406:2013_09_11_183649_ccs",
+          "development:jsc1407:2013_09_12_141722_ccs",
+          "development:jsc1414:2013_09_12_191538_ccs",
+          "development:jsc1418:2013_09_12_200947_ccs",
+          "development:jsc1455:2013_09_18_155147_ccs",
+          "development:jsc1456:2013_09_18_160112_ccs",
+          "development:jsc1459:2013_09_18_180349_ccs",
+          "development:jsc1460:2013_09_18_181417_ccs",
+          "development:jsc1461:2013_09_18_182818_ccs",
+          "development:mc:2013_10_24_141815_ccs"
+        ],
+        "two_lines_mae": 9.933417392959951,
+        "matrix_mae": 7.459993575969603,
+        "median_mae": 11.095273824615386
+      },
+      {
+        "validation_ids": [
+          "development:mix2o:2013_09_26_135905_ccs",
+          "development:mix3o:2013_09_26_150701_ccs",
+          "development:mix4o:2013_09_26_162501_ccs",
+          "development:nau2los:2013_08_19_194437_ccs",
+          "development:pg4:2013_10_29_151657_ccs",
+          "development:pg5:2013_10_29_152510_ccs",
+          "development:pg6:2013_10_29_153619_ccs",
+          "development:pl3:2013_10_29_160210_ccs",
+          "development:trond:2013_09_03_153324_ccs",
+          "development:unsak:2013_09_03_161214_ccs",
+          "development:unszk:2013_09_03_170216_ccs",
+          "development:vzo106:2013_09_03_181628_ccs",
+          "development:vzo114:2013_09_03_182802_ccs"
+        ],
+        "two_lines_mae": 19.84291071553954,
+        "matrix_mae": 8.111893132404076,
+        "median_mae": 23.533846153846152
+      },
+      {
+        "validation_ids": [
+          "development:221123:2013_11_07_143449_ccs",
+          "development:46436m:2013_11_07_152255_ccs",
+          "development:8005:2013_11_07_153551_ccs",
+          "development:dkm3090:2013_10_08_155817_ccs",
+          "development:g13mt:2013_10_08_185920_ccs",
+          "development:mhc1356:2013_08_14_162132_ccs",
+          "development:mhc2319:2013_08_14_163349_ccs",
+          "development:pg7:2013_11_07_161422_ccs",
+          "development:r41:2013_11_04_185049_ccs",
+          "development:r42:2013_11_04_190017_ccs",
+          "development:r44:2013_11_04_192154_ccs",
+          "development:r45:2013_11_04_200218_ccs",
+          "development:r62:2013_11_04_201939_ccs"
+        ],
+        "two_lines_mae": 19.709173025511095,
+        "matrix_mae": 7.833103363046106,
+        "median_mae": 12.053076923076919
+      },
+      {
+        "validation_ids": [
+          "development:54949m:2013_10_02_142249_ccs",
+          "development:ao10:2013_10_02_150920_ccs",
+          "development:ao8:2013_10_02_154658_ccs",
+          "development:dkm1390:2013_10_02_182342_ccs",
+          "development:guwgna:2013_08_08_152732_ccs",
+          "development:gypa:2013_08_08_154541_ccs",
+          "development:gypb:2013_08_08_160842_ccs",
+          "development:gypc:2013_08_08_162033_ccs",
+          "development:gypd:2013_08_08_163025_ccs",
+          "development:jsc1366:2013_09_09_155032_ccs",
+          "development:jsc1376:2013_09_09_184439_ccs",
+          "development:mix6b:2013_09_30_145241_ccs",
+          "development:mix6o:2013_09_30_155009_ccs"
+        ],
+        "two_lines_mae": 26.58354776299825,
+        "matrix_mae": 19.108260046321035,
+        "median_mae": 29.331923076923072
+      },
+      {
+        "validation_ids": [
+          "development:152769:2013_11_06_152615_ccs",
+          "development:201424:2013_11_06_155107_ccs",
+          "development:jsc1378:2013_09_10_140818_ccs",
+          "development:jsc1383:2013_09_10_152800_ccs",
+          "development:jsc1387:2013_09_10_183653_ccs",
+          "development:jsc1388:2013_09_10_184559_ccs",
+          "development:jsc1389:2013_09_10_185510_ccs",
+          "development:jsc1422:2013_09_16_143112_ccs",
+          "development:jsc1428:2013_09_16_153432_ccs",
+          "development:jsc1432:2013_09_16_181217_ccs",
+          "development:srm88b:2013_08_20_190820_ccs",
+          "development:srm97a:2013_08_20_161900_ccs",
+          "development:srm98a:2013_08_20_183318_ccs"
+        ],
+        "two_lines_mae": 10.296557474283874,
+        "matrix_mae": 10.141308447210232,
+        "median_mae": 14.772692307692308
+      }
+    ],
+    "alpha": 10.0,
+    "context_species": [
+      "FeOT",
+      "MgO",
+      "CaO",
+      "TiO2",
+      "SiO2",
+      "Al2O3"
+    ]
+  },
+  "silica_development_comparison": {
+    "all": {
+      "v2": {
+        "eligible": 23,
+        "reported": 21,
+        "mae": 23.747220986635696,
+        "rmse": 27.496617507838106,
+        "bias": 8.563398191211714
+      },
+      "v3": {
+        "eligible": 23,
+        "reported": 18,
+        "mae": 11.152082534573472,
+        "rmse": 15.986897339010234,
+        "bias": 3.5068204709395863
+      }
+    },
+    "paired": {
+      "v2": {
+        "eligible": 18,
+        "reported": 18,
+        "mae": 25.02826474204807,
+        "rmse": 28.1716692011936,
+        "bias": 7.313804814053425
+      },
+      "v3": {
+        "eligible": 18,
+        "reported": 18,
+        "mae": 11.152082534573472,
+        "rmse": 15.986897339010234,
+        "bias": 3.5068204709395863
+      }
+    },
+    "predictions": [
+      {
+        "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+        "truth": 59.3,
+        "v2": 44.94659492538081,
+        "v3": 57.058135670330934,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+        "truth": 35.85,
+        "v2": 42.148258094335795,
+        "v3": null,
+        "v2_status": "in_domain",
+        "v3_status": "out_of_domain"
+      },
+      {
+        "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+        "truth": 41.6,
+        "v2": 44.17192752098663,
+        "v3": null,
+        "v2_status": "in_domain",
+        "v3_status": "out_of_domain"
+      },
+      {
+        "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+        "truth": 60.72,
+        "v2": 51.241181531725026,
+        "v3": 61.20475094444131,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+        "truth": 15.6,
+        "v2": 40.53219475051435,
+        "v3": 19.37821055835947,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+        "truth": 72.78,
+        "v2": 47.2607082310815,
+        "v3": 68.24667892759616,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+        "truth": 0.58,
+        "v2": 43.82209233484864,
+        "v3": 0.0,
+        "v2_status": "in_domain",
+        "v3_status": "near_boundary"
+      },
+      {
+        "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+        "truth": 0.05,
+        "v2": 44.14692754699197,
+        "v3": 10.218715918868973,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+        "truth": 0.02,
+        "v2": 44.10186885249285,
+        "v3": 1.165391303166409,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+        "truth": 61.24,
+        "v2": 45.30014804152451,
+        "v3": 57.1059378421593,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+        "truth": 64.89,
+        "v2": 45.185950805374404,
+        "v3": 53.87821180112784,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:igs29:2013_08_15_195541_ccs",
+        "truth": 2.21,
+        "v2": null,
+        "v3": null,
+        "v2_status": "no_signal",
+        "v3_status": "no_signal"
+      },
+      {
+        "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+        "truth": 44.11561553,
+        "v2": 45.118018927833155,
+        "v3": 52.754616003503614,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+        "truth": 65.86,
+        "v2": 48.28276512535139,
+        "v3": 59.9615379656232,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+        "truth": 0.08,
+        "v2": 44.06140982967165,
+        "v3": 14.010910936995394,
+        "v2_status": "in_domain",
+        "v3_status": "near_boundary"
+      },
+      {
+        "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+        "truth": 56.0,
+        "v2": 47.13971243059189,
+        "v3": 58.2004131638346,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+        "truth": 80.9,
+        "v2": 48.632695980093736,
+        "v3": 57.13868479227593,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+        "truth": 84.9,
+        "v2": 69.17010357692493,
+        "v3": 68.25345442818167,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+        "truth": 14.07,
+        "v2": 43.79775103003984,
+        "v3": 40.77067730999984,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+        "truth": 15.82,
+        "v2": 42.595936577782645,
+        "v3": 35.04820422967498,
+        "v2_status": "in_domain",
+        "v3_status": "in_domain"
+      },
+      {
+        "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+        "truth": 11.34,
+        "v2": 44.57804168473834,
+        "v3": 56.993852210772936,
+        "v2_status": "in_domain",
+        "v3_status": "near_boundary"
+      },
+      {
+        "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+        "truth": 5.04,
+        "v2": 44.35268974716195,
+        "v3": null,
+        "v2_status": "in_domain",
+        "v3_status": "out_of_domain"
+      },
+      {
+        "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+        "truth": 4.69,
+        "v2": null,
+        "v3": null,
+        "v2_status": "no_signal",
+        "v3_status": "no_signal"
+      }
+    ]
+  },
+  "scope": "measured_development",
+  "instrument": "chemcam-lanl-testbed",
+  "model_sha256": "2fae9979a5a31a2dcb40177ab25c0c661a18be23f4f06000fb921c04bee50b69",
+  "seed": 20261129,
+  "split_counts": {
+    "fit": 65,
+    "calibration": 39,
+    "evaluation": 23
+  },
+  "evaluated": 23,
+  "source_excluded": [
+    "development:jsc1413:2013_09_12_190104_ccs"
+  ],
+  "transfer_profile": "identity",
+  "discard_first_shots": 5,
+  "qc_policy": {
+    "min_snr": 3.0,
+    "min_accepted_shots": 2,
+    "saturation_ceiling": null,
+    "outlier_mad_z": 6.0
+  },
+  "single_shot_number": 6,
+  "oxide_metrics": {
+    "FeOT": {
+      "eligible": 22,
+      "reported": 18,
+      "mae": 4.06379900777118,
+      "rmse": 4.8324426098213005,
+      "bias": -0.8599542471793017,
+      "coverage_95": 1.0,
+      "mean_width": 21.415049849972316,
+      "paired_single": {
+        "eligible": 18,
+        "reported": 18,
+        "mae": 4.672942964463372,
+        "rmse": 5.728997579776919,
+        "bias": -0.8722860733594847
+      },
+      "paired_qc": {
+        "eligible": 18,
+        "reported": 18,
+        "mae": 4.06379900777118,
+        "rmse": 4.8324426098213005,
+        "bias": -0.8599542471793017
+      }
+    },
+    "MgO": {
+      "eligible": 22,
+      "reported": 17,
+      "mae": 1.4158303994789367,
+      "rmse": 2.4031884557925007,
+      "bias": -0.3400125796454406,
+      "coverage_95": 1.0,
+      "mean_width": 21.484051224575083,
+      "paired_single": {
+        "eligible": 16,
+        "reported": 16,
+        "mae": 1.5938678926145862,
+        "rmse": 2.5965851862318132,
+        "bias": -0.367363724256743
+      },
+      "paired_qc": {
+        "eligible": 16,
+        "reported": 16,
+        "mae": 1.3918032010353323,
+        "rmse": 2.435921215371074,
+        "bias": -0.4737799642843187
+      }
+    },
+    "CaO": {
+      "eligible": 22,
+      "reported": 21,
+      "mae": 2.526280156355079,
+      "rmse": 3.8381864908632655,
+      "bias": 0.34413962030051676,
+      "coverage_95": 0.9523809523809523,
+      "mean_width": 16.285038519040878,
+      "paired_single": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 3.294917442337187,
+        "rmse": 5.022270272123478,
+        "bias": -0.06838426296826006
+      },
+      "paired_qc": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 2.5228767798941143,
+        "rmse": 3.88995209737797,
+        "bias": 0.2316292170368243
+      }
+    },
+    "TiO2": {
+      "eligible": 14,
+      "reported": 11,
+      "mae": 0.48041620623791803,
+      "rmse": 0.6885129488727768,
+      "bias": -0.012764888921624962,
+      "coverage_95": 1.0,
+      "mean_width": 3.496405209631304,
+      "paired_single": {
+        "eligible": 9,
+        "reported": 9,
+        "mae": 0.5426359629828386,
+        "rmse": 0.7990021502694489,
+        "bias": -0.07096532271380362
+      },
+      "paired_qc": {
+        "eligible": 9,
+        "reported": 9,
+        "mae": 0.4819065772009745,
+        "rmse": 0.718741143471832,
+        "bias": -0.1208703168829114
+      }
+    },
+    "SiO2": {
+      "eligible": 23,
+      "reported": 18,
+      "mae": 11.152082534573472,
+      "rmse": 15.986897339010234,
+      "bias": 3.5068204709395863,
+      "coverage_95": 0.9444444444444444,
+      "mean_width": 73.60934607128615,
+      "paired_single": {
+        "eligible": 16,
+        "reported": 16,
+        "mae": 12.127632589063635,
+        "rmse": 17.442785830705148,
+        "bias": 3.6102692953095796
+      },
+      "paired_qc": {
+        "eligible": 16,
+        "reported": 16,
+        "mae": 12.438255894947256,
+        "rmse": 16.95362725987343,
+        "bias": 3.909836073359134
+      }
+    },
+    "Al2O3": {
+      "eligible": 22,
+      "reported": 21,
+      "mae": 5.149430247279674,
+      "rmse": 5.603927726933135,
+      "bias": 0.9215756055451576,
+      "coverage_95": 1.0,
+      "mean_width": 19.71862056669874,
+      "paired_single": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 5.4463293114881015,
+        "rmse": 6.140529012362617,
+        "bias": 1.0067042189893955
+      },
+      "paired_qc": {
+        "eligible": 20,
+        "reported": 20,
+        "mae": 5.087199977966266,
+        "rmse": 5.561476573983792,
+        "bias": 0.6479526041450239
+      }
+    }
+  },
+  "physical_diagnostics": [
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 11.80810371775751,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.1537770207635588
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.5726809106017134
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.241986808619313
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.45160644234383973,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 76.56464954237939,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.8548836035888528
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.43939030801016293
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.4992477309470633
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "low_snr",
+          "snr": 0.30509052350327615
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.4833244969111179,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.62878,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 41.771896600959636,
+        "status": "no_half_maximum",
+        "status_message": "Полувысота не достигнута с обеих сторон до окон фона."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.14825751999306902
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.14944557601544156
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.455791791639007
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "low_snr",
+          "snr": 0.05088775067229924
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.18352316645744776,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 39.972610490365426,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.2083010631658076
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.612942757621268
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.8604275721181297
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.3505919771614655,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 23.747303490662947,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.1179656715452644
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.7857610875946084
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.3534218603236056,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 16.678803902961437,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.1471416048916302
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.03822125899453879
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.8501025124960377
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.6502300326672241,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 13.368809142728711,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.05825394528647501
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.1387210545431437
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "low_snr",
+          "snr": 0.01579909195888109
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.29501381319855124,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 11.680518060747493,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.25496531618667745
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.13436090531018943
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.1813109452010147
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.31889771209098966,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 14.853528695920415,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.0605083318917359
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.6472686299072192
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "low_snr",
+          "snr": 0.43257252094593884
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.32298412315561603,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 27.620493812916543,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.1852351002642631
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.19329128238674856
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.700497512077997
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.46299871543686666,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 24.539982008948297,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.15090279819382452
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.18396200547108377
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 2.910119739585202
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.4355361486999878,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:igs29:2013_08_15_195541_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 4.98509734248792,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.031955161595205304
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 2.153403819118804
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 1.0,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 10.351726337949552,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "accepted",
+          "snr": 5.046770096787175
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 1.778357685563194
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.660243549743435
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.2754673591883601,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.41418,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 15.152789120288926,
+        "status": "no_half_maximum",
+        "status_message": "Полувысота не достигнута с обеих сторон до окон фона."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.18729385610743166
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.48761677198926384
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.6864722177635402
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.3801538980062431,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.62878,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 15.456450011549318,
+        "status": "no_half_maximum",
+        "status_message": "Полувысота не достигнута с обеих сторон до окон фона."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.08351619392880374
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.30930712099727203
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.28280637985773716,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 22.23793433456633,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.5197803989826035
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 1.2737378911017396
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.8057125570187571
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.3453541422750679,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 21.387039544938393,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.8647312838637105
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 2.196597075045557
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.7619187878036136
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.37785119357459307,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.41418,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 32.420976755006855,
+        "status": "no_half_maximum",
+        "status_message": "Полувысота не достигнута с обеих сторон до окон фона."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.4685045691185871
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 0.42636518337477985
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.2619408857329612,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 8.34997712029942,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 1.6196950158788195
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "no_signal",
+          "snr": 0.0
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 2.588068592391708
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.4565637162354649,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 9.82295891204986,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 1.0155267779660218
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.03832159613342652
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.2866713272258354
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.4215346834853114,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 7.629885800936389,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.8171485862774246
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.20537226953589105
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 2.9732680869765935
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 1.0,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 3.537459416490383,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 1,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.8893948329399091
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 1.1436758547949404
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "accepted",
+          "snr": 3.240248521507904
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.7737442099323171,
+      "line_blends": 0
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "temperature_k": null,
+      "stark": {
+        "electron_density_cm3": null,
+        "line_name": "H-alpha",
+        "center_wavelength_nm": 656.84363,
+        "observed_fwhm_nm": null,
+        "instrumental_fwhm_nm": 0.1,
+        "stark_fwhm_nm": null,
+        "left_half_max_nm": null,
+        "right_half_max_nm": null,
+        "snr": 7.1064046226105,
+        "status": "peak_not_isolated",
+        "status_message": "Сигнал продолжает расти за краем окна Hα."
+      },
+      "temperature_reasons": [
+        "insufficient_lines"
+      ],
+      "accepted_fe_lines": 0,
+      "fe_line_checks": [
+        {
+          "wavelength_nm": 386.101,
+          "status": "low_snr",
+          "snr": 0.9870394689508127
+        },
+        {
+          "wavelength_nm": 344.159,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 382.151,
+          "status": "missing_background",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 373.593,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 375.055,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 381.692,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 426.167,
+          "status": "low_snr",
+          "snr": 0.285855289230015
+        },
+        {
+          "wavelength_nm": 495.898,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 523.44,
+          "status": "unresolved_peak",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 411.971,
+          "status": "low_snr",
+          "snr": 2.6970810475350144
+        },
+        {
+          "wavelength_nm": 376.661,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 380.642,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 374.453,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 368.329,
+          "status": "no_peak_coverage",
+          "snr": null
+        },
+        {
+          "wavelength_nm": 323.398,
+          "status": "no_signal",
+          "snr": 0.0
+        }
+      ],
+      "cf_libs": null,
+      "cf_libs_status": "temperature_unavailable",
+      "cf_temperature_element": "Fe",
+      "self_absorption_factor": 0.6213265708794093,
+      "line_blends": 0
+    }
+  ]
+}

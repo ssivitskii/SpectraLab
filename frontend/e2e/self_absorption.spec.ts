@@ -36,6 +36,15 @@ test("Self-absorption and CF-LIBS card displays doublet optical depth and CF-LIB
     card.getByText("Бескалибровочный элементный состав (CF-LIBS)"),
   ).toBeVisible();
 
+  const plasma = page.getByTestId("plasma-diagnostics-card");
+  const response = page.waitForResponse(res => res.url().endsWith("/plasma/cf-libs")
+    && res.request().postDataJSON()?.element === "Ti");
+  await plasma.getByRole("button", { name: "Ti I" }).click();
+  const cf = await (await response).json();
+  expect(cf.temperature_element).toBe("Ti");
+  expect(cf.temperature_source).toBe("boltzmann");
+  if (cf.status !== "estimated") await expect(card.getByText(cf.summary)).toBeVisible();
+
   // Click details toggle button
   const detailsBtn = card.getByRole("button", { name: "Подробнее" });
   if (await detailsBtn.isVisible()) {

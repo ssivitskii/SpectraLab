@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -37,14 +40,14 @@ SPECIES_LINES: dict[str, tuple[float, ...]] = {
 class QuantitativePrediction:
     species: str
     element: str
-    value_wt_percent: float
-    lower_wt_percent: float
-    upper_wt_percent: float
+    value_wt_percent: float | None
+    lower_wt_percent: float | None
+    upper_wt_percent: float | None
     confidence_level: float
     unit: str
     status: str
-    lod_wt_percent: float
-    leverage: float
+    lod_wt_percent: float | None
+    leverage: float | None
     warning: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -57,7 +60,7 @@ class QuantitativeReport:
     model_id: str
     model_version: str
     confidence_level: float
-    total_detected_mass_wt_percent: float
+    total_detected_mass_wt_percent: float | None
     applicability_domain_summary: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -79,13 +82,19 @@ def extract_species_line_features(
     half_width_nm: float = 0.06,
     side_inner_nm: float = 0.12,
     side_outer_nm: float = 0.22,
+    unavailable: float = 0.0,
 ) -> np.ndarray:
     """Extract normalized line intensities for a target oxide species."""
     lines = SPECIES_LINES.get(species, ())
     if not lines:
         return np.zeros(1, dtype=float)
 
-    total_spectral_area = float(np.trapezoid(np.maximum(radiance, 0.0), grid_nm))
+    steps = np.diff(grid_nm)
+    positive = np.maximum(radiance, 0.0)
+    # Integrate observed bands only. A detector gap carries no measured flux.
+    total_spectral_area = float(
+        np.sum((positive[:-1] + positive[1:]) * 0.5 * np.where(steps <= 0.5, steps, 0.0))
+    )
     norm_factor = 1e4 / max(total_spectral_area, 1e-12)
 
     step_est = float(np.median(np.diff(grid_nm))) if len(grid_nm) > 1 else 0.05
@@ -99,8 +108,13 @@ def extract_species_line_features(
         peak_mask = delta <= hw
         side_mask = (delta >= inner) & (delta <= outer)
 
-        if not np.any(peak_mask):
-            features.append(0.0)
+        if (
+            step_est > 0.25
+            or not np.any(peak_mask)
+            or not np.any(side_mask & (grid_nm < wl))
+            or not np.any(side_mask & (grid_nm > wl))
+        ):
+            features.append(unavailable)
             continue
 
         base = float(np.median(radiance[side_mask])) if np.any(side_mask) else 0.0
@@ -116,77 +130,43 @@ def extract_species_line_features(
 
 @dataclass
 class SpeciesCalibrationData:
-    species: str
+    indices: list[int]
     coef: np.ndarray
     intercept: float
     conformal_residuals: np.ndarray
     mean_features: np.ndarray
     inv_cov: np.ndarray
     h_star: float
-    lod_wt_percent: float
+    context_species: tuple[str, ...] = ()
+
+
+CALIBRATION_FILE = Path(__file__).with_name("chemcam_assay_v3.json")
 
 
 class QuantitativeAssayRegressor:
-    """Quantitative regression engine with Conformal Prediction and Applicability Domain."""
+    """Development calibration for the ChemCam LANL testbed."""
+
+    model_id = "chemcam-assay-development"
+    model_version = "3"
 
     def __init__(self, calibrations: dict[str, SpeciesCalibrationData] | None = None) -> None:
-        self.model_id = "ridge-conformal-v1"
-        self.model_version = "1.0.0"
-        self.calibrations: dict[str, SpeciesCalibrationData] = calibrations or {}
-        if not self.calibrations:
-            self._init_default_calibrations()
-
-    def _init_default_calibrations(self) -> None:
-        """Initialize calibrated models for default oxide species."""
-        rng = np.random.default_rng(2026)
-
-        for species, (_element, _factor, lod) in OXIDE_FACTORS.items():
-            lines = SPECIES_LINES.get(species, ())
-            n_features = len(lines)
-            if n_features == 0:
-                continue
-
-            # Synthetic calibration design matrix: 60 diverse calibration samples
-            # covering 0.1 wt% to 60 wt%
-            true_wt = rng.uniform(0.5, 50.0, size=60)
-            # Line intensity proportional to weight percent with non-linear saturation & noise
-            X_cal = np.zeros((60, n_features))
-            for j in range(n_features):
-                sensitivity = 0.5 + 0.3 * j
-                X_cal[:, j] = sensitivity * true_wt + rng.normal(0.0, 1.0, size=60)
-            X_cal = np.maximum(X_cal, 0.0)
-
-            # Fit Ridge regression
-            from sklearn.linear_model import Ridge
-
-            reg = Ridge(alpha=1.0).fit(X_cal, true_wt)
-            coef = reg.coef_
-            intercept = float(reg.intercept_)
-
-            # Conformal calibration residuals |y - y_hat|
-            preds = reg.predict(X_cal)
-            residuals = np.sort(np.abs(true_wt - preds))
-
-            # Applicability domain: Mahalanobis / Hat matrix leverage
-            mean_feat = np.mean(X_cal, axis=0)
-            centered = X_cal - mean_feat
-            cov = np.cov(centered, rowvar=False)
-            if cov.ndim == 0:
-                cov = np.array([[float(cov)]])
-            reg_cov = cov + 1e-4 * np.eye(n_features)
-            inv_cov = np.linalg.pinv(reg_cov)
-            h_star = float(3.0 * (n_features + 1) / len(X_cal))
-
-            self.calibrations[species] = SpeciesCalibrationData(
-                species=species,
-                coef=coef,
-                intercept=intercept,
-                conformal_residuals=residuals,
-                mean_features=mean_feat,
-                inv_cov=inv_cov,
-                h_star=h_star,
-                lod_wt_percent=lod,
-            )
+        self.calibration_sha256 = None
+        if calibrations is None:
+            raw = CALIBRATION_FILE.read_bytes()
+            self.calibration_sha256 = hashlib.sha256(raw).hexdigest()
+            artifact = json.loads(raw)
+            calibrations = {
+                sp: SpeciesCalibrationData(
+                    **{
+                        key: np.asarray(value)
+                        if key in {"coef", "conformal_residuals", "mean_features", "inv_cov"}
+                        else value
+                        for key, value in calibration.items()
+                    }
+                )
+                for sp, calibration in artifact["species"].items()
+            }
+        self.calibrations = calibrations
 
     def predict(
         self,
@@ -201,91 +181,89 @@ class QuantitativeAssayRegressor:
         wave = np.asarray(wavelength_nm, dtype=float)
         flux = np.asarray(intensity, dtype=float)
 
-        if medium.lower() == "air":
+        if (
+            wave.ndim != 1
+            or wave.shape != flux.shape
+            or len(wave) < 2
+            or not np.isfinite(wave).all()
+            or not np.isfinite(flux).all()
+            or not np.all(np.diff(wave) > 0)
+        ):
+            raise ValueError("Required finite intensity and strictly increasing wavelength axis")
+        if not 0 < confidence_level < 1 or medium not in {"air", "vacuum"}:
+            raise ValueError("Invalid confidence level or wavelength medium")
+        if medium == "air":
             wave = air_to_vacuum(wave)
 
-        chosen_species = tuple(targets or OXIDE_FACTORS.keys())
-        predictions: list[QuantitativePrediction] = []
-        total_mass = 0.0
+        lines = {}
 
-        for sp in chosen_species:
-            cal = self.calibrations.get(sp)
-            if not cal:
-                continue
+        def features_for(species: str) -> np.ndarray:
+            if species not in lines:
+                lines[species] = extract_species_line_features(
+                    wave, flux, species, unavailable=np.nan
+                )
+            return lines[species]
 
-            elem, _, lod = OXIDE_FACTORS.get(sp, (sp, 1.0, 0.05))
-            features = extract_species_line_features(wave, flux, sp)
-
-            # Leverage / Applicability Domain check
-            diff = features - cal.mean_features
-            leverage = float(diff @ cal.inv_cov @ diff.T) if len(diff) > 0 else 0.0
-
-            if leverage > 1.8 * cal.h_star:
-                status = "out_of_domain"
-                warn = "Образец вне калибровочной области (OOD, высокий leverage)"
-            elif leverage > cal.h_star:
-                status = "near_boundary"
-                warn = "Образец на границе применимости калибровочной модели"
+        predictions = []
+        for sp in dict.fromkeys(targets or OXIDE_FACTORS):
+            if sp not in self.calibrations:
+                raise ValueError(f"Unknown assay component: {sp}")
+            cal = self.calibrations[sp]
+            target_lines = features_for(sp)
+            if cal.context_species:
+                full = np.concatenate([features_for(name) for name in cal.context_species])
+                features = full[cal.indices]
             else:
-                status = "in_domain"
-                warn = None
-
-            # Point estimate
-            raw_pred = float(np.dot(features, cal.coef) + cal.intercept)
-            value = max(raw_pred, 0.0)
-
-            # Split conformal prediction interval
-            n_cal = len(cal.conformal_residuals)
-            alpha = max(1e-4, min(1.0 - confidence_level, 0.5))
-            q_idx = math.ceil((n_cal + 1) * (1.0 - alpha))
-            q_idx = min(q_idx, n_cal - 1)
-            margin = float(cal.conformal_residuals[q_idx])
-
-            lower = max(0.0, value - margin)
-            upper = value + margin
-
-            # LOD handling
-            if value < lod:
-                status = "below_lod"
-                lower = 0.0
-                upper = lod
-                warn = f"Концентрация ниже предела обнаружения (< {lod:.2f} wt%)"
-
+                features = target_lines[cal.indices]
+            value = lower = upper = leverage = warning = None
+            rank = math.ceil((len(cal.conformal_residuals) + 1) * confidence_level)
+            if not np.isfinite(features).all():
+                status = "not_covered"
+                warning = "Недостаточное покрытие аналитических линий или локального фона."
+            elif not np.any((target_lines if cal.context_species else features) > 0):
+                status = "no_signal"
+                warning = "В измеренных окнах нет положительного сигнала над фоном."
+            else:
+                diff = features - cal.mean_features
+                leverage = float(diff @ cal.inv_cov @ diff)
+                if leverage > 1.8 * cal.h_star:
+                    status = "out_of_domain"
+                    warning = "Оценка недоступна вне области калибровки ChemCam."
+                elif rank > len(cal.conformal_residuals):
+                    status = "insufficient_calibration"
+                    warning = "Недостаточно калибровочных образцов для выбранного интервала."
+                else:
+                    status = "near_boundary" if leverage > cal.h_star else "in_domain"
+                    value = float(np.clip(features @ cal.coef + cal.intercept, 0, 100))
+                    margin = cal.conformal_residuals[rank - 1]
+                    lower, upper = max(0.0, value - margin), min(100.0, value + margin)
             predictions.append(
                 QuantitativePrediction(
                     species=sp,
-                    element=elem,
+                    element=OXIDE_FACTORS[sp][0],
                     value_wt_percent=value,
                     lower_wt_percent=lower,
                     upper_wt_percent=upper,
+                    leverage=leverage,
                     confidence_level=confidence_level,
                     unit="wt_percent",
                     status=status,
-                    lod_wt_percent=lod,
-                    leverage=leverage,
-                    warning=warn,
+                    lod_wt_percent=None,
+                    warning=warning,
                 )
             )
-            if status != "below_lod":
-                total_mass += value
 
-        # Summary of applicability
-        ood_count = sum(1 for p in predictions if p.status == "out_of_domain")
-        boundary_count = sum(1 for p in predictions if p.status == "near_boundary")
-        if ood_count > 0:
-            summary = f"{ood_count} компонентов вне калибровочной области (экстраполяция)"
-        elif boundary_count > 0:
-            summary = f"{boundary_count} компонентов на границе калибровочной области"
-        else:
-            summary = "Все оцениваемые компоненты находятся внутри калибровочной области"
-
+        reported = [p.value_wt_percent for p in predictions if p.value_wt_percent is not None]
         return QuantitativeReport(
             predictions=tuple(predictions),
             model_id=self.model_id,
             model_version=self.model_version,
             confidence_level=confidence_level,
-            total_detected_mass_wt_percent=float(min(total_mass, 100.0)),
-            applicability_domain_summary=summary,
+            total_detected_mass_wt_percent=sum(reported) if reported else None,
+            applicability_domain_summary=(
+                f"Исследовательская калибровка ChemCam LANL. Оценено оксидов: "
+                f"{len(reported)} из {len(predictions)}. Перенос на другие приборы не проверен."
+            ),
         )
 
 

@@ -6,6 +6,7 @@ from typing import Annotated
 import anyio.to_thread
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
+from spectralab_ml.data.wavelengths import air_to_vacuum
 
 from app.api.dependencies import get_services
 from app.schemas.api import (
@@ -73,6 +74,11 @@ def _execute_apply_sync(
     )
 
     return TransferApplyResponse(
+        original_on_corrected_grid=np.interp(
+            res.wavelength_nm, air_to_vacuum(wave) if medium == "air" else wave, flux
+        ).tolist()
+        if not res.is_identity
+        else None,
         wavelength_nm=res.wavelength_nm.tolist(),
         intensity=res.intensity.tolist(),
         profile_id=res.profile_id,
@@ -95,7 +101,7 @@ async def apply_calibration_transfer(
             raise HTTPException(404, detail="Spectrum not found")
         wave = np.asarray(stored["wavelength_nm"], dtype=float)
         flux = np.asarray(stored["intensity"], dtype=float)
-        medium = stored.get("wavelength_medium", request.medium)
+        medium = stored["parameters"].get("wavelength_medium", "vacuum")
     elif request.wavelength_nm is not None and request.intensity is not None:
         if len(request.wavelength_nm) != len(request.intensity):
             raise HTTPException(

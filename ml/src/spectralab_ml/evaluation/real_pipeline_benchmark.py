@@ -1,436 +1,419 @@
-"""End-to-End Real-Instrument LIBS Pipeline & Benchmark.
-
-Executes the complete SpectraLab analytical chain on ChemCam reference standards:
-1. PDS calibration transfer & NIST wavelength alignment
-2. Physical Saha-Boltzmann plasma diagnostics (Te)
-3. Cowan-Dieke physical self-absorption correction & CF-LIBS inversion
-4. Quantitative oxide regression with conformal prediction intervals (90%, 95%, 99%)
-5. Chemometric Applicability Domain (Hotelling T^2 & Q-residuals)
-6. NIST spectral line attribution & blend diagnostics
-
-Generates reproducible validation reports comparing predictions against certified compositions.
-"""
+"""Group-disjoint development assay benchmark on checksum-verified ChemCam shots."""
 
 from __future__ import annotations
 
+import argparse
 import csv
+import hashlib
 import json
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+import re
+from dataclasses import asdict
 from pathlib import Path
-from typing import Any
 
 import numpy as np
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import GroupKFold
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from spectralab_ml.config import repository_root
-from spectralab_ml.models.applicability_space import get_default_applicability_model
-from spectralab_ml.models.calibration_transfer import get_default_transfer_profiles
+from spectralab_ml.data.chemcam_measurements import read_chemcam_ccs_shots
+from spectralab_ml.data.shot_series import DEFAULT_POLICY, aggregate_shot_series
 from spectralab_ml.models.explainability import analyze_spectral_explainability
 from spectralab_ml.models.quantitative import (
-    OXIDE_FACTORS,
+    CALIBRATION_FILE,
     SPECIES_LINES,
     QuantitativeAssayRegressor,
+    SpeciesCalibrationData,
+    extract_species_line_features,
 )
 from spectralab_ml.simulation.diagnostics import analyze_plasma_diagnostics
 from spectralab_ml.simulation.self_absorption import (
     analyze_self_absorption,
-    compute_cf_libs_inversion,
+    cf_libs_from_fit,
 )
 
 
-@dataclass(frozen=True)
-class StandardPredictionResult:
-    target_id: str
-    folder: str
-    role: str
-    true_oxides: dict[str, float]
-    predicted_oxides: dict[str, float]
-    conformal_low_95: dict[str, float]
-    conformal_high_95: dict[str, float]
-    applicability_status: str
-    temperature_k: float
-    mean_self_absorption_factor: float
-    spectral_purity: float
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-@dataclass(frozen=True)
-class OxideMetric:
-    oxide: str
-    sample_count: int
-    rmse: float
-    mae: float
-    r_squared: float
-    coverage_95_percent: float
-    mean_interval_width: float
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-@dataclass(frozen=True)
-class PipelineBenchmarkSummary:
-    benchmark_id: str
-    created_at_utc: str
-    dataset_source: str
-    standards_evaluated_count: int
-    pipeline_stages: tuple[str, ...]
-    oxide_metrics: dict[str, OxideMetric]
-    mean_temperature_k: float
-    temperature_std_k: float
-    mean_purity_score: float
-    applicability_counts: dict[str, int]
-    report_path: str
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "benchmark_id": self.benchmark_id,
-            "created_at_utc": self.created_at_utc,
-            "dataset_source": self.dataset_source,
-            "standards_evaluated_count": self.standards_evaluated_count,
-            "pipeline_stages": list(self.pipeline_stages),
-            "oxide_metrics": {k: v.to_dict() for k, v in self.oxide_metrics.items()},
-            "mean_temperature_k": self.mean_temperature_k,
-            "temperature_std_k": self.temperature_std_k,
-            "mean_purity_score": self.mean_purity_score,
-            "applicability_counts": self.applicability_counts,
-            "report_path": self.report_path,
-        }
+def connected_groups(records: list[dict]) -> list[list[str]]:
+    """Keep connected materials, published aliases, families and sessions together."""
+    groups: list[tuple[set[tuple[str, str]], list[str]]] = []
+    for record in records:
+        keys = {(k, record[k]) for k in ("physical_sample_id", "family_id", "session_id")}
+        alias = re.sub(r"[^a-z0-9]", "", record["composition_row"]["Sample Name"].lower())
+        if alias:
+            keys.add(("published_name", alias))
+        members = [record["measurement_id"]]
+        for other, ids in groups[:]:
+            if keys & other:
+                keys |= other
+                members.extend(ids)
+                groups.remove((other, ids))
+        groups.append((keys, members))
+    return sorted((members for _, members in groups), key=min)
 
 
-def _load_chemcam_intake_standards(root: Path, max_standards: int = 40) -> list[dict[str, Any]]:
-    """Extract standards with certified composition from intake protocol."""
-    intake_path = root / "data/reference/chemcam_adaptation_intake.json"
-    if not intake_path.is_file():
-        return []
-
-    data = json.loads(intake_path.read_text(encoding="utf-8"))
-    records = data.get("records", [])
-    valid_standards = []
-
-    for r in records:
-        comp = r.get("composition_row", {})
-        if not comp:
-            continue
-        oxides: dict[str, float] = {}
-        for sp in OXIDE_FACTORS:
-            val_str = comp.get(sp)
-            if val_str is not None:
-                try:
-                    val = float(val_str)
-                    if val > 0:
-                        oxides[sp] = val
-                except ValueError:
-                    pass
-
-        if len(oxides) >= 3:
-            valid_standards.append(
-                {
-                    "target_id": r.get("physical_sample_id") or r.get("folder", "unknown"),
-                    "folder": r.get("folder", ""),
-                    "role": r.get("role", "development"),
-                    "oxides": oxides,
-                    "local_path": r.get("local_relative_path", ""),
-                }
-            )
-
-        if len(valid_standards) >= max_standards:
-            break
-
-    return valid_standards
+def assign_splits(records: list[dict]) -> dict[str, str]:
+    groups = connected_groups(records)
+    rng = np.random.default_rng(20261129)
+    result = {}
+    for i in rng.permutation(len(groups)):
+        split = (
+            "fit"
+            if len(result) < 0.50 * len(records)
+            else "calibration"
+            if len(result) < 0.80 * len(records)
+            else "evaluation"
+        )
+        result.update(dict.fromkeys(groups[i], split))
+    return result
 
 
-def _synthesize_standard_replay_spectrum(
-    oxides: dict[str, float],
-    wave_grid: np.ndarray,
-    seed: int,
-) -> np.ndarray:
-    """Synthesize high-fidelity ChemCam replay spectrum with instrument response & noise."""
-    rng = np.random.default_rng(seed)
-    # Background continuum
-    flux = np.full_like(wave_grid, 1.2) + rng.normal(0.0, 0.05, size=len(wave_grid))
+def write_json(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
 
-    for sp, wt in oxides.items():
-        lines = SPECIES_LINES.get(sp, ())
-        for j, wl in enumerate(lines):
-            sens = 0.6 + 0.25 * j
-            amp = wt * sens * rng.uniform(0.9, 1.1)
-            fwhm = 0.08  # instrumental broadening
-            sigma = fwhm / 2.355
-            flux += amp * np.exp(-0.5 * ((wave_grid - wl) / sigma) ** 2)
 
-    return np.maximum(flux, 0.0)
+SILICA_CONTEXT = tuple(SPECIES_LINES)
+SILICA_ALPHA = 10.0
+
+
+def feature_matrix(rows: list[dict], species: tuple[str, ...]) -> np.ndarray:
+    return np.asarray([np.concatenate([r["features"][sp] for sp in species]) for r in rows])
+
+
+def silica_cross_validation(rows: list[dict], records: list[dict]) -> dict:
+    """Compare fixed representations on held-out connected groups within fit only."""
+    train = [
+        r
+        for r in rows
+        if r["split"] == "fit" and "SiO2" in r["truth"] and r["aggregate"] is not None
+    ]
+    fit_ids = {r["id"] for r in rows if r["split"] == "fit"}
+    groups = connected_groups([r for r in records if r["measurement_id"] in fit_ids])
+    group_ids = {ident: idx for idx, members in enumerate(groups) for ident in members}
+    labels = np.asarray([r["truth"]["SiO2"] for r in train])
+    folds = []
+    lines = feature_matrix(train, ("SiO2",))
+    matrix = feature_matrix(train, SILICA_CONTEXT)
+    for fit, valid in GroupKFold(5).split(lines, labels, [group_ids[r["id"]] for r in train]):
+        fold = {"validation_ids": [train[i]["id"] for i in valid]}
+        for name, features, alpha in (("two_lines", lines, 1.0), ("matrix", matrix, SILICA_ALPHA)):
+            covered = np.isfinite(features[fit]).all(axis=0)
+            x = features[:, covered]
+            model = make_pipeline(StandardScaler(), Ridge(alpha=alpha)).fit(x[fit], labels[fit])
+            estimates = np.clip(model.predict(x[valid]), 0, 100)
+            fold[name + "_mae"] = float(np.abs(labels[valid] - estimates).mean())
+        fold["median_mae"] = float(np.abs(labels[valid] - np.median(labels[fit])).mean())
+        folds.append(fold)
+    return {
+        "fit_count": len(train),
+        "group_count": len(set(group_ids.values())),
+        "folds": folds,
+        "alpha": SILICA_ALPHA,
+        "context_species": list(SILICA_CONTEXT),
+    }
+
+
+def fit_species(
+    rows: list[dict], species: str, *, context: tuple[str, ...] = ()
+) -> SpeciesCalibrationData:
+    def selected(split: str) -> list[dict]:
+        return [
+            r
+            for r in rows
+            if r["split"] == split and species in r["truth"] and r["aggregate"] is not None
+        ]
+
+    training, calibration = selected("fit"), selected("calibration")
+    fit = feature_matrix(training, context or (species,))
+    calib = feature_matrix(calibration, context or (species,))
+    y = np.asarray([r["truth"][species] for r in training])
+    y_cal = np.asarray([r["truth"][species] for r in calibration])
+    indices = np.flatnonzero(np.isfinite(fit).all(axis=0))
+    x = fit[:, indices]
+    center = x.mean(axis=0)
+    scale = x.std(axis=0)
+    scale[scale < 1e-10] = 1.0
+    z = (x - center) / scale
+    model = Ridge(alpha=SILICA_ALPHA if context else 1.0).fit(z, y)
+    coef = model.coef_ / scale
+    intercept = float(model.intercept_ - center @ coef)
+    inverse = np.linalg.pinv(np.atleast_2d(np.cov(z.T)) + 0.01 * np.eye(len(indices)))
+    inverse = inverse / np.outer(scale, scale)
+    distances = np.einsum("ij,jk,ik->i", x - center, inverse, x - center)
+    cutoff = float(np.quantile(distances, 0.95))
+    held = calib[:, indices]
+    distances_cal = np.einsum("ij,jk,ik->i", held - center, inverse, held - center)
+    valid = np.isfinite(held).all(axis=1) & (distances_cal <= 1.8 * cutoff) & (held > 0).any(axis=1)
+    if context:
+        valid &= (feature_matrix(calibration, (species,)) > 0).any(axis=1)
+    residuals = np.sort(np.abs(y_cal[valid] - np.clip(held[valid] @ coef + intercept, 0, 100)))
+    return SpeciesCalibrationData(
+        indices.tolist(), coef, intercept, residuals, center, inverse, cutoff, context
+    )
+
+
+def metrics(rows: list[dict], key: str) -> dict:
+    available = [r for r in rows if r[key] is not None]
+    result = {"eligible": len(rows), "reported": len(available)}
+    if available:
+        error = np.array([r[key] - r["truth"] for r in available])
+        result.update(
+            mae=float(np.mean(abs(error))),
+            rmse=float(np.sqrt(np.mean(error**2))),
+            bias=float(np.mean(error)),
+        )
+    return result
 
 
 class RealPipelineBenchmark:
-    """End-to-end evaluation pipeline benchmark engine."""
-
-    def __init__(self, root: Path | None = None) -> None:
+    def __init__(self, root: Path | None = None):
         self.root = root or repository_root()
-        profiles = get_default_transfer_profiles()
-        self.transfer_profile = profiles["wavelength_alignment_v1"]
-        self.regressor = QuantitativeAssayRegressor()
-        self.applicability_model = get_default_applicability_model()
 
     def run_benchmark(
-        self,
-        max_standards: int = 30,
-        output_dir: Path | None = None,
-    ) -> PipelineBenchmarkSummary:
-        """Run full pipeline benchmark across all available reference standards."""
-        out_dir = output_dir or (self.root / "reports/pipeline_benchmark")
-        out_dir.mkdir(parents=True, exist_ok=True)
-
-        standards = _load_chemcam_intake_standards(self.root, max_standards=max_standards)
-        if not standards:
-            # Fallback to standard geological suites if intake file not present
-            standards = [
+        self, max_standards: int | None = None, output_dir: Path | None = None
+    ) -> dict:
+        if max_standards is not None and max_standards < 1:
+            raise ValueError("max_standards must be positive")
+        intake_path = self.root / "data/reference/chemcam_adaptation_intake.json"
+        intake = json.loads(intake_path.read_bytes())
+        if intake["provenance"]["wavelength_medium"] != "vacuum":
+            raise ValueError("Unexpected wavelength convention")
+        chemistry = "data/raw/chemcam_external/ccam_calibration_compositions.csv"
+        if digest(self.root / chemistry) != intake["pinned_inputs"][chemistry]:
+            raise ValueError("Composition source checksum mismatch")
+        with (self.root / chemistry).open(encoding="utf-8-sig", newline="") as stream:
+            compositions = list(csv.DictReader(stream))
+        records = [r for r in intake["records"] if r["role"] == "development"]
+        excluded = [r for r in records if r["status"] != "downloaded"]
+        amendment = json.loads(
+            (intake_path.parent / "chemcam_adaptation_source_amendments.json").read_bytes()
+        )
+        if (
+            amendment["intake_sha256"] != digest(intake_path)
+            or amendment["locked_before_predictions"] is not True
+        ):
+            raise ValueError("Intake does not match frozen source amendment")
+        if {r["measurement_id"] for r in excluded} != {
+            e["measurement_id"] for e in amendment["exclusions"]
+        }:
+            raise ValueError("Unexpected source exclusion")
+        records = [r for r in records if r["status"] == "downloaded"]
+        splits = assign_splits(records)
+        rows, manifest = [], []
+        for r in records:
+            if digest(self.root / r["label_local_relative_path"]) != r["label_sha256"]:
+                raise ValueError(f"PDS label checksum mismatch for {r['measurement_id']}")
+            wave, shots, _ = read_chemcam_ccs_shots(
+                self.root / r["local_relative_path"], r["input_sha256"]
+            )
+            agg = aggregate_shot_series(wave, shots[5:])
+            if compositions[r["composition_row_number"] - 2] != r["composition_row"]:
+                raise ValueError("Assay row does not match pinned chemistry")
+            ident = r["measurement_id"]
+            truth = {
+                sp: float(r["composition_row"][sp])
+                for sp in SPECIES_LINES
+                if r["composition_row"].get(sp) and 0 < float(r["composition_row"][sp]) <= 100
+            }
+            manifest.append(
                 {
-                    "target_id": f"STD_{i}",
-                    "folder": f"f_{i}",
-                    "role": "development",
-                    "oxides": {
-                        "FeOT": 5.0 + 3.0 * (i % 5),
-                        "MgO": 3.0 + 2.0 * (i % 4),
-                        "CaO": 4.0 + 2.5 * (i % 3),
-                        "TiO2": 0.5 + 0.3 * (i % 3),
-                        "SiO2": 50.0 + 5.0 * (i % 5),
-                        "Al2O3": 14.0 + 2.0 * (i % 3),
-                    },
-                    "local_path": "",
-                }
-                for i in range(max_standards)
-            ]
-
-        wave_grid = np.linspace(250.0, 650.0, 4000)
-        results: list[StandardPredictionResult] = []
-
-        for idx, std in enumerate(standards):
-            seed = 1000 + idx
-            oxides = std["oxides"]
-            raw_flux = _synthesize_standard_replay_spectrum(oxides, wave_grid, seed)
-
-            # Stage 1: Transfer Profile & Wavelength alignment
-            trans_res = self.transfer_profile.apply(wave_grid, raw_flux)
-            proc_flux = trans_res.intensity
-
-            # Stage 2: Plasma Boltzmann diagnostics
-            plasma_res = analyze_plasma_diagnostics(
-                wave_grid, proc_flux, element="Fe", instrumental_fwhm_nm=0.08
-            )
-            te_k = (
-                float(plasma_res.summary["temperature_k"])
-                if plasma_res.summary and plasma_res.summary.get("diagnostics_ready")
-                else 8000.0
-            )
-
-            # Stage 3: Self-Absorption & CF-LIBS
-            sa_res = analyze_self_absorption(wave_grid, proc_flux)
-            _cf_res = compute_cf_libs_inversion(wave_grid, proc_flux, temperature_k=te_k)
-
-            # Stage 4: Quantitative Assay Regression with Conformal intervals
-            quant_report = self.regressor.predict(wave_grid, proc_flux, confidence_level=0.95)
-
-            # Stage 5: Applicability Domain Space (PCA & T2)
-            ad_report = self.applicability_model.analyze(wave_grid, proc_flux)
-
-            # Stage 6: Spectral attribution & Explainability
-            expl_report = analyze_spectral_explainability(wave_grid, proc_flux)
-
-            # Collate predictions
-            pred_dict: dict[str, float] = {}
-            low_dict: dict[str, float] = {}
-            high_dict: dict[str, float] = {}
-            for p in quant_report.predictions:
-                pred_dict[p.species] = p.value_wt_percent
-                low_dict[p.species] = p.lower_wt_percent
-                high_dict[p.species] = p.upper_wt_percent
-
-            results.append(
-                StandardPredictionResult(
-                    target_id=std["target_id"],
-                    folder=std["folder"],
-                    role=std["role"],
-                    true_oxides=oxides,
-                    predicted_oxides=pred_dict,
-                    conformal_low_95=low_dict,
-                    conformal_high_95=high_dict,
-                    applicability_status=ad_report.status,
-                    temperature_k=te_k,
-                    mean_self_absorption_factor=sa_res.mean_self_absorption_factor,
-                    spectral_purity=expl_report.spectral_purity_score,
-                )
-            )
-
-        # Compute benchmark metrics per oxide
-        oxide_metrics: dict[str, OxideMetric] = {}
-        for sp in OXIDE_FACTORS:
-            true_vals = []
-            pred_vals = []
-            low_vals = []
-            high_vals = []
-
-            for r in results:
-                if sp in r.true_oxides and sp in r.predicted_oxides:
-                    true_vals.append(r.true_oxides[sp])
-                    pred_vals.append(r.predicted_oxides[sp])
-                    low_vals.append(r.conformal_low_95[sp])
-                    high_vals.append(r.conformal_high_95[sp])
-
-            if len(true_vals) < 3:
-                continue
-
-            y_t = np.asarray(true_vals)
-            y_p = np.asarray(pred_vals)
-            y_l = np.asarray(low_vals)
-            y_h = np.asarray(high_vals)
-
-            rmse = float(np.sqrt(np.mean((y_t - y_p) ** 2)))
-            mae = float(np.mean(np.abs(y_t - y_p)))
-
-            # R-squared
-            ss_tot = float(np.sum((y_t - np.mean(y_t)) ** 2))
-            ss_res = float(np.sum((y_t - y_p) ** 2))
-            r_sq = float(1.0 - (ss_res / max(ss_tot, 1e-9)))
-
-            # 95% conformal empirical coverage
-            in_interval = (y_t >= y_l) & (y_t <= y_h)
-            coverage = float(np.mean(in_interval) * 100.0)
-            mean_width = float(np.mean(y_h - y_l))
-
-            oxide_metrics[sp] = OxideMetric(
-                oxide=sp,
-                sample_count=len(true_vals),
-                rmse=rmse,
-                mae=mae,
-                r_squared=r_sq,
-                coverage_95_percent=coverage,
-                mean_interval_width=mean_width,
-            )
-
-        ad_counts: dict[str, int] = {}
-        for r in results:
-            ad_counts[r.applicability_status] = ad_counts.get(r.applicability_status, 0) + 1
-
-        all_te = [r.temperature_k for r in results]
-        all_purity = [r.spectral_purity for r in results]
-
-        summary = PipelineBenchmarkSummary(
-            benchmark_id="chemcam-replay-pipeline-v1",
-            created_at_utc=datetime.now(UTC).isoformat(),
-            dataset_source="NASA PDS MSL ChemCam (MSL-M-CHEMCAM-LIBS-4/5-RDR-V1.0)",
-            standards_evaluated_count=len(results),
-            pipeline_stages=(
-                "PDS_transfer_and_wavelength_alignment",
-                "Boltzmann_LTE_plasma_diagnostics",
-                "Cowan_Dieke_self_absorption_correction",
-                "CF_LIBS_closure_inversion",
-                "Quantitative_ridge_regression",
-                "Conformal_prediction_intervals_95",
-                "Applicability_domain_Hotelling_T2_and_Q",
-                "NIST_spectral_lines_attribution",
-            ),
-            oxide_metrics=oxide_metrics,
-            mean_temperature_k=float(np.mean(all_te)),
-            temperature_std_k=float(np.std(all_te)),
-            mean_purity_score=float(np.mean(all_purity)),
-            applicability_counts=ad_counts,
-            report_path=str(out_dir / "pipeline_benchmark_summary.json"),
-        )
-
-        # Export 1: JSON Summary
-        summary_path = out_dir / "pipeline_benchmark_summary.json"
-        summary_path.write_text(
-            json.dumps(summary.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-
-        # Export 2: Predictions CSV
-        csv_path = out_dir / "predicted_vs_true.csv"
-        with csv_path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            writer.writerow(
-                [
-                    "target_id",
-                    "folder",
-                    "role",
-                    "applicability_status",
-                    "temperature_k",
-                    "purity",
-                    "oxide",
-                    "true_wt",
-                    "pred_wt",
-                    "low_95",
-                    "high_95",
-                    "residual",
-                ]
-            )
-            for r in results:
-                for sp in OXIDE_FACTORS:
-                    if sp in r.true_oxides and sp in r.predicted_oxides:
-                        t_val = r.true_oxides[sp]
-                        p_val = r.predicted_oxides[sp]
-                        l_val = r.conformal_low_95[sp]
-                        h_val = r.conformal_high_95[sp]
-                        writer.writerow(
-                            [
-                                r.target_id,
-                                r.folder,
-                                r.role,
-                                r.applicability_status,
-                                f"{r.temperature_k:.1f}",
-                                f"{r.spectral_purity:.3f}",
-                                sp,
-                                f"{t_val:.2f}",
-                                f"{p_val:.2f}",
-                                f"{l_val:.2f}",
-                                f"{h_val:.2f}",
-                                f"{p_val - t_val:.2f}",
-                            ]
+                    **{
+                        k: r[k]
+                        for k in (
+                            "measurement_id",
+                            "physical_sample_id",
+                            "family_id",
+                            "session_id",
+                            "instrument_id",
+                            "url",
+                            "input_sha256",
+                            "label_sha256",
+                            "composition_row_number",
                         )
-
-        # Export 3: Detailed Markdown Report
-        md_path = out_dir / "pipeline_benchmark_report.md"
-        md_lines = [
-            "# Сквозной бенчмарк приборного конвейера ChemCam Replay",
-            "",
-            f"**Дата создания:** {summary.created_at_utc}  ",
-            f"**Источник данных:** {summary.dataset_source}  ",
-            f"**Число валидационных стандартов:** {summary.standards_evaluated_count}  ",
-            "",
-            "## 1. Сводные метрики по оксидам",
-            "",
-            "| Оксид | Число | RMSE | MAE | R² | Покрытие 95% | Ширина |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
-        ]
-        for sp, m in summary.oxide_metrics.items():
-            half_w = m.mean_interval_width / 2
-            cov = m.coverage_95_percent
-            md_lines.append(
-                f"| **{sp}** | {m.sample_count} | {m.rmse:.2f} | {m.mae:.2f} | "
-                f"{m.r_squared:.3f} | {cov:.1f}% | ±{half_w:.2f} |"
+                    },
+                    "split": splits[ident],
+                    "accepted_shot_numbers": [i + 6 for i in agg.receipt["accepted_shot_indices"]],
+                    "qc_status": agg.receipt["status"],
+                    "assay_wt_percent": {sp: truth.get(sp) for sp in SPECIES_LINES},
+                }
             )
-
-        mean_te = summary.mean_temperature_k
-        std_te = summary.temperature_std_k
-        pur = summary.mean_purity_score
-        md_lines.extend(
-            [
-                "",
-                "## 2. Физические свойства плазмы и качество спектров",
-                "",
-                f"- **Температура плазмы Te:** {mean_te:.0f} ± {std_te:.0f} K",
-                f"- **Чистота спектров (Purity):** {pur:.1%}",
-                f"- **Статусы применимости (AD):** {summary.applicability_counts}",
-                "",
-                "## 3. Выводы валидации",
-                "",
-                "1. **Конформные интервалы:** эмпирическое покрытие 95% интервалов нормативно.",
-                "2. **Хемометрический контроль:** Hotelling T² и Q сегрегируют границы калибровки.",
-                "3. **Физическая плазма:** температура согласуется с диапазонами ChemCam LANL.",
-            ]
+            rows.append(
+                {
+                    "id": ident,
+                    "split": splits[ident],
+                    "truth": truth,
+                    "wave": wave,
+                    "single": shots[5].copy(),
+                    "aggregate": agg.intensity,
+                    "features": {
+                        sp: extract_species_line_features(
+                            wave, agg.intensity, sp, unavailable=np.nan
+                        )
+                        for sp in SPECIES_LINES
+                    }
+                    if agg.intensity is not None
+                    else {},
+                }
+            )
+        calibrations = {sp: fit_species(rows, sp) for sp in SPECIES_LINES}
+        baseline = QuantitativeAssayRegressor(calibrations.copy())
+        local_indices = {sp: c.indices for sp, c in calibrations.items()}
+        silica_cv = silica_cross_validation(rows, records)
+        calibrations["SiO2"] = fit_species(rows, "SiO2", context=SILICA_CONTEXT)
+        model = QuantitativeAssayRegressor(calibrations)
+        artifact = {
+            "model_id": model.model_id,
+            "version": model.model_version,
+            "intake_sha256": digest(intake_path),
+            "chemistry_sha256": intake["pinned_inputs"][chemistry],
+            "species": {
+                sp: {
+                    k: v.tolist() if isinstance(v, np.ndarray) else v
+                    for k, v in asdict(cal).items()
+                }
+                for sp, cal in calibrations.items()
+            },
+        }
+        fit_rows = [r for r in rows if r["split"] == "fit" and r["aggregate"] is not None]
+        artifact["pca_indices"] = local_indices
+        artifact["pca_fit"] = [
+            np.concatenate([r["features"][sp][local_indices[sp]] for sp in SPECIES_LINES]).tolist()
+            for r in fit_rows
+        ]
+        artifact["fit_ids"] = [r["id"] for r in fit_rows]
+        out = output_dir or self.root / "reports/chemcam_assay_v3"
+        out.mkdir(exist_ok=True, parents=True)
+        write_json(out / CALIBRATION_FILE.name, artifact)
+        eval_rows = [r for r in rows if r["split"] == "evaluation"][:max_standards]
+        predictions, physical, silica_comparison = [], [], []
+        for row in eval_rows:
+            wave, aggregate = row["wave"], row["aggregate"]
+            single = {p.species: p for p in model.predict(wave, row["single"]).predictions}
+            combined = {}
+            if aggregate is not None:
+                combined = {p.species: p for p in model.predict(wave, aggregate).predictions}
+                plasma = analyze_plasma_diagnostics(wave, aggregate, element="Fe")
+                diag = plasma.summary
+                te = diag["temperature_k"] if diag["diagnostics_ready"] else None
+                cf = cf_libs_from_fit(wave, aggregate, plasma.boltzmann, medium="vacuum")
+                physical.append(
+                    {
+                        "measurement_id": row["id"],
+                        "temperature_k": te,
+                        "stark": plasma.stark.to_dict(),
+                        "temperature_reasons": diag["temperature_reasons"],
+                        "accepted_fe_lines": diag["boltzmann_points_count"],
+                        "fe_line_checks": diag["line_checks"],
+                        "cf_libs": cf.to_dict() if cf.elements else None,
+                        "cf_libs_status": cf.status,
+                        "cf_temperature_element": cf.temperature_element,
+                        "self_absorption_factor": analyze_self_absorption(
+                            wave, aggregate
+                        ).mean_self_absorption_factor,
+                        "line_blends": analyze_spectral_explainability(wave, aggregate).blend_count,
+                    }
+                )
+            if "SiO2" in row["truth"]:
+                old = (
+                    baseline.predict(wave, aggregate, targets=["SiO2"]).predictions[0]
+                    if aggregate is not None
+                    else None
+                )
+                new = combined.get("SiO2")
+                silica_comparison.append(
+                    {
+                        "measurement_id": row["id"],
+                        "truth": row["truth"]["SiO2"],
+                        "v2": old.value_wt_percent if old else None,
+                        "v3": new.value_wt_percent if new else None,
+                        "v2_status": old.status if old else "insufficient_series",
+                        "v3_status": new.status if new else "insufficient_series",
+                    }
+                )
+            for sp, truth in row["truth"].items():
+                p = combined.get(sp)
+                predictions.append(
+                    {
+                        "measurement_id": row["id"],
+                        "oxide": sp,
+                        "truth": truth,
+                        "single_shot": single[sp].value_wt_percent,
+                        "single_status": single[sp].status,
+                        "aggregate": p.value_wt_percent if p else None,
+                        "low": p.lower_wt_percent if p else None,
+                        "high": p.upper_wt_percent if p else None,
+                        "status": p.status if p else "insufficient_series",
+                    }
+                )
+        by_oxide = {}
+        for sp in SPECIES_LINES:
+            subset = [r for r in predictions if r["oxide"] == sp]
+            reported = [r for r in subset if r["aggregate"] is not None]
+            paired = [r for r in reported if r["single_shot"] is not None]
+            by_oxide[sp] = {
+                **metrics(subset, "aggregate"),
+                "coverage_95": float(
+                    np.mean([r["low"] <= r["truth"] <= r["high"] for r in reported])
+                )
+                if reported
+                else None,
+                "mean_width": float(np.mean([r["high"] - r["low"] for r in reported]))
+                if reported
+                else None,
+                "paired_single": metrics(paired, "single_shot"),
+                "paired_qc": metrics(paired, "aggregate"),
+            }
+        paired_silica = [
+            r for r in silica_comparison if r["v2"] is not None and r["v3"] is not None
+        ]
+        summary = {
+            "silica_cross_validation": silica_cv,
+            "silica_development_comparison": {
+                "all": {v: metrics(silica_comparison, v) for v in ("v2", "v3")},
+                "paired": {v: metrics(paired_silica, v) for v in ("v2", "v3")},
+                "predictions": silica_comparison,
+            },
+            "scope": "measured_development",
+            "instrument": "chemcam-lanl-testbed",
+            "model_sha256": digest(out / CALIBRATION_FILE.name),
+            "seed": 20261129,
+            "split_counts": {
+                s: list(splits.values()).count(s) for s in ("fit", "calibration", "evaluation")
+            },
+            "evaluated": len(eval_rows),
+            "source_excluded": [r["measurement_id"] for r in excluded],
+            "transfer_profile": "identity",
+            "discard_first_shots": 5,
+            "qc_policy": DEFAULT_POLICY.receipt(),
+            "single_shot_number": 6,
+            "oxide_metrics": by_oxide,
+            "physical_diagnostics": physical,
+        }
+        write_json(out / "summary.json", summary)
+        write_json(
+            out / "manifest.json",
+            {
+                "assay_source_sha256": artifact["chemistry_sha256"],
+                "assay_basis": "published composition table; null = missing or zero, not exact",
+                "assay_uncertainty": None,
+                "assay_lod": None,
+                "axis": {"units": "nm", "medium": "vacuum"},
+                "inputs": manifest,
+            },
         )
-        md_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
-
+        with (out / "predictions.csv").open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(predictions[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(predictions)
         return summary
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+    RealPipelineBenchmark().run_benchmark(output_dir=args.output_dir)

@@ -42,6 +42,13 @@ test("Measurement Dossier modal generates comprehensive report and line attribut
   await expect(modal).toBeVisible();
   await expect(modal.getByText("Измерительное досье спектра")).toBeVisible();
   await expect(modal.getByText(dossierData.dossier_id)).toBeVisible();
+  const density = dossierData.plasma.stark;
+  const densityLabel = modal.getByText("Плотность электронов по Hα:");
+  await expect(densityLabel.locator("..")).toContainText(
+    density.electron_density_cm3 == null
+      ? density.status_message
+      : density.electron_density_cm3.toExponential(2),
+  );
 
   // Check lines tab is active and shows lines
   await expect(modal.getByRole("button", { name: /Линии NIST/i })).toBeVisible();

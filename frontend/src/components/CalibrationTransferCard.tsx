@@ -31,12 +31,14 @@ export function CalibrationTransferCard({
   wavelengthNm,
   intensity,
   medium = "vacuum",
+  onProfileChange,
   onTransferApplied,
 }: {
   spectrumId?: string;
   wavelengthNm?: number[];
   intensity?: number[];
   medium?: string;
+  onProfileChange?: (profile: string) => void;
   onTransferApplied?: (
     correctedWave: number[],
     correctedFlux: number[],
@@ -64,7 +66,8 @@ export function CalibrationTransferCard({
       spectrumId,
       selectedProfile,
       medium,
-      wavelengthNm?.length,
+      spectrumId ? null : wavelengthNm,
+      spectrumId ? null : intensity,
     ],
     queryFn: ({ signal }) =>
       api.transferApply(
@@ -106,7 +109,7 @@ export function CalibrationTransferCard({
         y: intensity,
         type: "scatter",
         mode: "lines",
-        name: "Исходный спектр",
+        name: `Исходный спектр (${medium === "air" ? "воздух" : "вакуум"})`,
         line: { color: chartColors.muted, width: 1.5, dash: "dot" },
         opacity: 0.7,
       },
@@ -120,8 +123,9 @@ export function CalibrationTransferCard({
       },
     ];
 
-    if (showDiff && wavelengthNm.length === transferResult.wavelength_nm.length) {
-      const diff = transferResult.intensity.map((v, i) => v - (intensity[i] ?? 0));
+    const original = transferResult.original_on_corrected_grid;
+    if (showDiff && original) {
+      const diff = transferResult.intensity.map((v, i) => v - original[i]);
       traces.push({
         x: transferResult.wavelength_nm,
         y: diff,
@@ -133,7 +137,7 @@ export function CalibrationTransferCard({
     }
 
     return traces;
-  }, [transferResult, wavelengthNm, intensity, showDiff]);
+  }, [transferResult, wavelengthNm, intensity, showDiff, medium]);
 
   const chartLayout = useMemo<Partial<Layout>>(() => {
     return photonChartLayout({
@@ -192,7 +196,7 @@ export function CalibrationTransferCard({
             className="select"
             style={{ padding: "0.25rem 0.6rem", fontSize: "0.85rem", maxWidth: "260px" }}
             value={selectedProfile}
-            onChange={(e) => setSelectedProfile(e.target.value)}
+            onChange={(e) => { setSelectedProfile(e.target.value); onProfileChange?.(e.target.value); }}
           >
             {profiles.map((p) => (
               <option key={p.profile_id} value={p.profile_id}>

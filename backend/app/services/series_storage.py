@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
 import shutil
 import uuid
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 from app.services.storage import SAFE_SPECTRUM_ID, directory_lock
 
@@ -99,6 +103,33 @@ class SeriesStorage:
         if not file_path.is_file() or file_path.is_symlink():
             raise FileNotFoundError(f"File '{filename}' not found for series '{series_id}'")
         return file_path.read_bytes()
+
+    def aggregate(self, receipt: dict) -> np.ndarray | None:
+        info = receipt["outputs"].get("aggregate.csv")
+        if not info:
+            return None
+        content = self.get_file(receipt["series_id"], "aggregate.csv")
+        if hashlib.sha256(content).hexdigest() != info["sha256"]:
+            raise ValueError("Aggregate checksum mismatch")
+        return np.loadtxt(io.BytesIO(content), delimiter=",", skiprows=1, ndmin=2)
+
+    def analysis(self, series_id: str) -> dict:
+        receipt = self.get(series_id)
+        aggregate = self.aggregate(receipt)
+        points = None
+        if aggregate is not None:
+            content = self.get_file(series_id, "dispersion.csv")
+            if (
+                hashlib.sha256(content).hexdigest()
+                != receipt["outputs"]["dispersion.csv"]["sha256"]
+            ):
+                raise ValueError("Dispersion checksum mismatch")
+            dispersion = np.loadtxt(io.BytesIO(content), delimiter=",", skiprows=1, ndmin=2)
+            points = [
+                dict(wavelength_nm=w, intensity=f, intensity_mad=mad)
+                for (w, f), (_, mad) in zip(aggregate, dispersion, strict=True)
+            ]
+        return {**receipt, "aggregate": points}
 
     def list(self, limit: int = 50, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
         items: list[dict[str, Any]] = []

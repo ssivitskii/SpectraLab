@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
 from spectralab_ml.simulation.self_absorption import (
     analyze_self_absorption,
     compute_cf_libs_inversion,
@@ -92,3 +93,47 @@ def test_cf_libs_inversion() -> None:
     as_dict = report.to_dict()
     assert "temperature_k" in as_dict
     assert "elements" in as_dict
+
+
+def test_cf_recovers_relative_neutral_populations_for_different_line_widths():
+    from spectralab_ml.data.plasma_reference import BOLTZMANN_EV_PER_K
+    from spectralab_ml.simulation.diagnostics import get_default_plasma_reference
+    from spectralab_ml.simulation.self_absorption import CF_LIBS_LINES
+
+    wave = np.arange(280, 400, 0.005)
+    flux = np.full_like(wave, 0.5)
+    temp = 9000
+    for element, fraction, width in (("Mg", 0.25, 0.010), ("Fe", 0.75, 0.020)):
+        wl, aki, ek, gk = CF_LIBS_LINES[element][0]
+        partition = get_default_plasma_reference().partition_function(element, 1, temp)
+        area = fraction * aki * gk / (wl * partition) * np.exp(-ek / (BOLTZMANN_EV_PER_K * temp))
+        flux += area / (np.sqrt(np.pi) * width) * np.exp(-(((wave - wl) / width) ** 2))
+    report = compute_cf_libs_inversion(wave, flux, temp)
+    assert report.status == "estimated"
+    assert {e.element: e.atomic_fraction for e in report.elements} == pytest.approx(
+        {"Mg": 0.25, "Fe": 0.75}, abs=1e-5
+    )
+    assert all(e.line_log_scatter is None and e.uncertainty_wt is None for e in report.elements)
+    # Remove the left background for Fe, keeping its peak. Mg alone cannot support composition.
+    keep = (wave < 373.27) | (wave > 373.44)
+    report = compute_cf_libs_inversion(wave[keep], flux[keep], temp)
+    assert report.status == "insufficient_elements"
+    assert report.elements == () and report.normalization_factor_f is None
+
+
+def test_cf_line_constants_match_neutral_transitions_in_pinned_reference():
+    from spectralab_ml.simulation.diagnostics import get_default_plasma_reference
+    from spectralab_ml.simulation.self_absorption import CF_LIBS_LINES
+
+    ref = get_default_plasma_reference()
+    for element, lines in CF_LIBS_LINES.items():
+        for wl, aki, ek, gk in lines:
+            matches = (
+                (ref.element == element)
+                & (ref.ion_stage == 1)
+                & (ref.wavelength_nm == wl)
+                & (ref.aki == aki)
+                & (ref.ek_ev == ek)
+                & (ref.gk == gk)
+            )
+            assert matches.any(), (element, wl)

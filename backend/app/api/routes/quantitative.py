@@ -31,7 +31,7 @@ def _extract_wave_flux_medium(
             raise HTTPException(404, detail="Spectrum not found")
         wave = np.asarray(stored["wavelength_nm"], dtype=float)
         flux = np.asarray(stored["intensity"], dtype=float)
-        medium = stored.get("wavelength_medium", request.medium)
+        medium = stored["parameters"].get("wavelength_medium", "vacuum")
     elif request.wavelength_nm is not None and request.intensity is not None:
         if len(request.wavelength_nm) != len(request.intensity):
             raise HTTPException(

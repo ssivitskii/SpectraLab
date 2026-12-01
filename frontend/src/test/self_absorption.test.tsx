@@ -67,6 +67,9 @@ const mockSelfAbsorption: SelfAbsorptionResponse = {
 };
 
 const mockCFLibs: CFLibsResponse = {
+  status: "estimated",
+  temperature_source: "boltzmann",
+  temperature_element: "Mg",
   temperature_k: 8500.0,
   elements: [
     {
@@ -75,7 +78,9 @@ const mockCFLibs: CFLibsResponse = {
       weight_fraction_wt: 42.1,
       intercept_q: 12.3,
       lines_used_count: 2,
-      uncertainty_wt: 3.5,
+      uncertainty_wt: null,
+      line_log_scatter: 0.1,
+      wavelengths_used_nm: [285.296, 518.505],
     },
     {
       element: "Ca",
@@ -83,7 +88,9 @@ const mockCFLibs: CFLibsResponse = {
       weight_fraction_wt: 57.9,
       intercept_q: 13.1,
       lines_used_count: 2,
-      uncertainty_wt: 4.1,
+      uncertainty_wt: null,
+      line_log_scatter: 0.2,
+      wavelengths_used_nm: [422.792, 445.603],
     },
   ],
   normalization_factor_f: 1.25e7,
