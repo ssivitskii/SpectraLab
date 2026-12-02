@@ -1,0 +1,57 @@
+/* Focal moment: a scan sweeps 350→800 nm once; the emission curve is drawn behind
+   it and every line ignites in its own wavelength colour as the scan passes. */
+.spectral-hero {
+  --scan-start: .25s;
+  --scan-duration: 1.7s;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+.spectral-hero svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.spectral-hero figcaption { margin-top: 6px; color: var(--subtle); font-size: 11px; text-align: right; }
+
+.spectral-hero-grid { stroke: var(--chart-grid, #2b3e49); stroke-width: 1; stroke-dasharray: 2 5; opacity: .7; }
+.spectral-hero-signal { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.spectral-hero-area { opacity: .9; }
+
+.spectral-hero-continuum { opacity: .2; }
+.spectral-hero-ribbon-frame { fill: none; stroke: var(--border); }
+.spectral-hero-emission { fill: var(--line-color); }
+.spectral-hero-drop { stroke: var(--line-color); stroke-width: 1; stroke-dasharray: 2 3; opacity: .45; }
+
+.spectral-hero-label { font-size: 13px; font-weight: 600; text-anchor: middle; letter-spacing: -.01em; }
+.spectral-hero-tick line { stroke: var(--border-strong); }
+.spectral-hero-tick text { fill: var(--subtle); font-size: 11px; font-variant-numeric: tabular-nums; }
+.spectral-hero-scan { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .spectral-hero-reveal {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: hero-reveal var(--scan-duration) linear var(--scan-start) both;
+  }
+  .spectral-hero-scan { animation: hero-scan var(--scan-duration) linear var(--scan-start) both; }
+  .spectral-hero-line { animation: hero-ignite 900ms cubic-bezier(.16, 1, .3, 1) both; }
+  .spectral-hero-label { animation: hero-label 500ms cubic-bezier(.16, 1, .3, 1) both; }
+  .spectral-hero-continuum { animation: hero-continuum 1.2s ease-out calc(var(--scan-start) + var(--scan-duration)) both; }
+}
+
+@keyframes hero-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hero-scan {
+  0% { opacity: 1; transform: translateX(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(720px); }
+}
+@keyframes hero-ignite {
+  0% { opacity: 0; }
+  18% { opacity: 1; filter: brightness(2.2); }
+  100% { opacity: 1; filter: none; }
+}
+@keyframes hero-label { from { opacity: 0; transform: translateY(4px); } }
+@keyframes hero-continuum { from { opacity: .06; } }
+
+/* The SVG scales down on phones; keep axis and element labels readable (~11px rendered). */
+@container (max-width: 560px) {
+  .spectral-hero-tick text { font-size: 22px; }
+  .spectral-hero-label { font-size: 24px; }
+}

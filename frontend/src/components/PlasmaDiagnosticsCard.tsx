@@ -6,6 +6,7 @@ import { Chart } from "./Chart";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import { Icon } from "./Icon";
 import { Loading } from "./Feedback";
+import "./research-cards.css";
 
 const lineStatusLabels = {
   accepted: "Пригодна",
@@ -104,7 +105,7 @@ export function PlasmaDiagnosticsCard({
       marker: {
         color: chartColors.observed,
         size: 9,
-        line: { color: "#ffffff", width: 1.5 },
+        line: { color: chartColors.ink, width: 1.5 },
       },
     };
 
@@ -151,7 +152,7 @@ export function PlasmaDiagnosticsCard({
         orientation: "h",
         y: 1.15,
         x: 0,
-        font: { color: "#a7b8c2", size: 11 },
+        font: { color: chartColors.muted, size: 11 },
       },
       margin: { t: 36, r: 16, b: 45, l: 56 },
     };
@@ -159,28 +160,27 @@ export function PlasmaDiagnosticsCard({
 
   return (
     <section className="card card-stacked" data-testid="plasma-diagnostics-card">
-      <header className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+      <header className="card-header">
+        <div className="module-title">
           <Icon name="flame" className="icon-accent" size={22} />
           <div>
-            <h3 style={{ margin: 0, fontSize: "1.1rem" }}>Параметры плазмы и LTE</h3>
-            <span className="muted" style={{ fontSize: "0.82rem" }}>
+            <h3>Параметры плазмы и LTE</h3>
+            <span className="module-subtitle">
               График Больцмана (T<sub>e</sub>), штарковская плотность (n<sub>e</sub>) и критерий МакВиртера
             </span>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-            <label htmlFor="plasma-fwhm-select" style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+        <div className="module-tools">
+          <div className="inline-field">
+            <label htmlFor="plasma-fwhm-select">
               FWHM прибора:
             </label>
             <select
               id="plasma-fwhm-select"
-              className="button button-small"
+              className="select-compact"
               value={fwhmNm}
               onChange={(e) => setFwhmNm(Number(e.target.value))}
-              style={{ padding: "2px 8px", fontSize: "0.82rem" }}
             >
               <option value={0.05}>0.05 нм</option>
               <option value={0.10}>0.10 нм</option>
@@ -188,8 +188,8 @@ export function PlasmaDiagnosticsCard({
             </select>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-            <label style={{ fontSize: "0.82rem", color: "var(--muted)" }}>Элемент:</label>
+          <div className="inline-field">
+            <label>Элемент:</label>
             <div className="segmented-control" role="group" aria-label="Выбор элемента">
               {(["auto", "Fe", "Ti", "Mg", "Ca"] as const).map((el) => (
                 <button
@@ -207,27 +207,21 @@ export function PlasmaDiagnosticsCard({
       </header>
 
       {query.isPending && (
-        <div style={{ padding: "2rem 0", display: "flex", justifyContent: "center" }}>
+        <div className="center-state">
           <Loading>Расчёт параметров плазмы...</Loading>
         </div>
       )}
 
       {query.isError && (
-        <div className="notice notice-error" data-testid="plasma-error" style={{ margin: "1rem 0" }}>
+        <div className="notice notice-error" data-testid="plasma-error">
           <span>Не удалось выполнить расчёт физических параметров плазмы.</span>
         </div>
       )}
 
       {query.isSuccess && summary && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", marginTop: "0.5rem" }}>
+        <div className="stack">
           {/* Key Metrics Row */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "0.75rem",
-            }}
-          >
+          <div className="metric-grid">
             {/* Te Card */}
             <div className="metric-box">
               <span className="metric-label">Температура T<sub>e</sub> (Больцман)</span>
@@ -235,11 +229,11 @@ export function PlasmaDiagnosticsCard({
                 <>
                   <div className="metric-value">
                     {Math.round(boltzmann.temperature_k).toLocaleString("ru-RU")}{" "}
-                    <span style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                    <span className="metric-unit">
                       ± {Math.round(boltzmann.temperature_uncertainty_k).toLocaleString("ru-RU")} K
                     </span>
                   </div>
-                  <div style={{ display: "flex", gap: "0.35rem", marginTop: "0.35rem", flexWrap: "wrap" }}>
+                  <div className="cluster">
                     <span className={`badge ${boltzmann.status === "valid" ? "badge-success" : "badge-warning"}`}>
                       {boltzmann.status === "valid" ? "LTE оценка" : "Слабая сходимость"}
                     </span>
@@ -249,8 +243,8 @@ export function PlasmaDiagnosticsCard({
                 </>
               ) : (
                 <>
-                  <div className="metric-value" style={{ color: "var(--muted)" }}>—</div>
-                  <span className="muted" style={{ fontSize: "0.8rem" }}>
+                  <div className="metric-value is-empty">—</div>
+                  <span className="metric-note">
                     {boltzmann?.status_message || "Недостаточно неперекрытых линий"}
                   </span>
                 </>
@@ -264,17 +258,17 @@ export function PlasmaDiagnosticsCard({
                 <>
                   <div className="metric-value">
                     {stark.electron_density_cm3.toExponential(2)}{" "}
-                    <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>см⁻³</span>
+                    <span className="metric-unit">см⁻³</span>
                   </div>
-                  <div style={{ display: "flex", gap: "0.35rem", marginTop: "0.35rem" }}>
+                  <div className="cluster">
                     <span className="badge badge-success">Штарк H<sub>α</sub></span>
                     <span className="badge badge-neutral">Штарковская ширина {stark.stark_fwhm_nm.toFixed(2)} нм</span>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="metric-value" style={{ color: "var(--muted)" }}>—</div>
-                  <span className="muted" style={{ fontSize: "0.8rem" }}>
+                  <div className="metric-value is-empty">—</div>
+                  <span className="metric-note">
                     {stark?.status_message || "H-alpha вне диапазона спектрометра"}
                   </span>
                 </>
@@ -286,23 +280,23 @@ export function PlasmaDiagnosticsCard({
               <span className="metric-label">Критерий МакВиртера (LTE)</span>
               {mcwhirter && mcwhirter.min_electron_density_cm3 > 0 ? (
                 <>
-                  <div className="metric-value" style={{ fontSize: "1.1rem" }}>
+                  <div className="metric-value metric-value-sm">
                     {mcwhirter.criterion_satisfied === true ? (
-                      <span style={{ color: "#34d399" }}>Выполнен</span>
+                      <span className="status-success">Выполнен</span>
                     ) : mcwhirter.criterion_satisfied === false ? (
-                      <span style={{ color: "#f87171" }}>Не выполнен</span>
+                      <span className="status-danger">Не выполнен</span>
                     ) : (
-                      <span style={{ color: "var(--muted)" }}>Требует n<sub>e</sub></span>
+                      <span className="text-muted">Требует n<sub>e</sub></span>
                     )}
                   </div>
-                  <span className="muted" style={{ fontSize: "0.8rem" }}>
+                  <span className="metric-note">
                     Мин. n<sub>e</sub>: {mcwhirter.min_electron_density_cm3.toExponential(2)} см⁻³
                   </span>
                 </>
               ) : (
                 <>
-                  <div className="metric-value" style={{ color: "var(--muted)" }}>—</div>
-                  <span className="muted" style={{ fontSize: "0.8rem" }}>Необходима температура Te</span>
+                  <div className="metric-value is-empty">—</div>
+                  <span className="metric-note">Необходима температура Te</span>
                 </>
               )}
             </div>
@@ -317,24 +311,24 @@ export function PlasmaDiagnosticsCard({
           {Boolean(summary.line_checks?.length) && (
             <details>
               <summary>Отбор линий {summary.element} · {summary.boltzmann_points_count} из {summary.line_checks?.length}</summary>
-              <table className="table">
-                <thead><tr><th>λ, нм</th><th>Результат</th><th>SNR</th></tr></thead>
+              <div className="table-scroll"><table className="data-table">
+                <thead><tr><th className="num">λ, нм</th><th>Результат</th><th className="num">SNR</th></tr></thead>
                 <tbody>{summary.line_checks?.map(line => (
                   <tr key={line.wavelength_nm}>
-                    <td>{line.wavelength_nm.toFixed(3)}</td>
+                    <td className="num">{line.wavelength_nm.toFixed(3)}</td>
                     <td>{lineStatusLabels[line.status]}</td>
-                    <td>{line.snr?.toFixed(1) ?? "—"}</td>
+                    <td className="num">{line.snr?.toFixed(1) ?? "—"}</td>
                   </tr>
                 ))}</tbody>
-              </table>
+              </table></div>
             </details>
           )}
 
           {/* Boltzmann Chart */}
           {boltzmann && boltzmann.points && boltzmann.points.length > 0 && (
-            <div style={{ border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-md)", padding: "0.75rem", background: "var(--surface-sunken)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-                <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>
+            <div className="inset">
+              <div className="inset-heading">
+                <span>
                   График Больцмана для {boltzmann.element} I
                 </span>
                 <button
@@ -347,35 +341,35 @@ export function PlasmaDiagnosticsCard({
                 </button>
               </div>
 
-              <div style={{ minHeight: "260px" }}>
+              <div className="chart-box">
                 <Chart data={chartTraces} layout={chartLayout} label="График Больцмана" />
               </div>
 
               {/* Table of Points */}
               {showTable && (
-                <div style={{ marginTop: "1rem", maxHeight: "220px", overflowY: "auto" }}>
-                  <table className="table" style={{ fontSize: "0.82rem" }}>
+                <div className="table-scroll scroll-area">
+                  <table className="data-table">
                     <thead>
                       <tr>
-                        <th>λ (нм)</th>
-                        <th>E<sub>k</sub> (эВ)</th>
-                        <th>E<sub>i</sub> (эВ)</th>
-                        <th>g<sub>k</sub></th>
-                        <th>A<sub>ki</sub> (с⁻¹)</th>
-                        <th>I<sub>net</sub></th>
-                        <th>Невязка</th>
+                        <th className="num">λ (нм)</th>
+                        <th className="num">E<sub>k</sub> (эВ)</th>
+                        <th className="num">E<sub>i</sub> (эВ)</th>
+                        <th className="num">g<sub>k</sub></th>
+                        <th className="num">A<sub>ki</sub> (с⁻¹)</th>
+                        <th className="num">I<sub>net</sub></th>
+                        <th className="num">Невязка</th>
                       </tr>
                     </thead>
                     <tbody>
                       {boltzmann.points.map((p, idx) => (
                         <tr key={idx}>
-                          <td>{p.wavelength_nm.toFixed(2)}</td>
-                          <td>{p.ek_ev.toFixed(2)}</td>
-                          <td>{p.ei_ev.toFixed(2)}</td>
-                          <td>{p.gk}</td>
-                          <td>{p.aki.toExponential(2)}</td>
-                          <td>{p.net_intensity.toExponential(2)}</td>
-                          <td style={{ color: Math.abs(p.residual) > 0.5 ? "var(--warning)" : "inherit" }}>
+                          <td className="num">{p.wavelength_nm.toFixed(2)}</td>
+                          <td className="num">{p.ek_ev.toFixed(2)}</td>
+                          <td className="num">{p.ei_ev.toFixed(2)}</td>
+                          <td className="num">{p.gk}</td>
+                          <td className="num">{p.aki.toExponential(2)}</td>
+                          <td className="num">{p.net_intensity.toExponential(2)}</td>
+                          <td className={Math.abs(p.residual) > 0.5 ? "num status-warning" : "num"}>
                             {p.residual >= 0 ? "+" : ""}{p.residual.toFixed(2)}
                           </td>
                         </tr>

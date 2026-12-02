@@ -1,0 +1,21 @@
+/* Hold-to-confirm: the danger fill sweeps in while held (slow, deliberate)
+   and snaps back fast on release. */
+button.hold-confirm { position: relative; overflow: hidden; isolation: isolate; color: var(--danger); touch-action: none; user-select: none; -webkit-user-select: none; }
+.hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px var(--danger);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ease-out);
+}
+.hold-confirm[data-holding] .hold-confirm-fill { clip-path: inset(0 0 0 0); transition: clip-path 1200ms linear; }
+.hold-confirm[data-armed] { border-color: var(--danger); background: var(--danger-soft); }
+.hold-confirm-label { position: relative; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* The fill is the progress indicator, so it stays, as a fade instead of a sweep. */
+  .hold-confirm-fill { clip-path: none; opacity: 0; transition: opacity 200ms !important; }
+  .hold-confirm[data-holding] .hold-confirm-fill { opacity: 1; transition: opacity 1200ms linear !important; }
+}

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type SpectrumSummary } from "../api/client";
 import { ErrorNotice, Loading } from "./Feedback";
 import { Icon } from "./Icon";
+import { spectralStops } from "../lib/spectralColor";
 import "./SpectrumLibrary.css";
 
 type Envelope = ([number, number] | null)[];
@@ -22,7 +23,8 @@ function isEnvelope(value: unknown): value is Envelope {
   );
 }
 
-function SignalPreview({ envelope }: { envelope: unknown }) {
+function SignalPreview({ envelope, startNm, endNm }: { envelope: unknown; startNm?: unknown; endNm?: unknown }) {
+  const gradientId = useId().replace(/:/g, "");
   if (!isEnvelope(envelope)) return <div className="library-no-preview">Превью недоступно</div>;
 
   const samples = envelope.flatMap(pair => pair ?? []);
@@ -41,7 +43,14 @@ function SignalPreview({ envelope }: { envelope: unknown }) {
   return (
     <svg className="library-preview" viewBox="0 0 256 50" preserveAspectRatio="none" role="img"
       aria-label="Минимумы и максимумы измеренного сигнала по интервалам длины волны">
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      {typeof startNm === "number" && typeof endNm === "number" && endNm > startNm && <defs>
+        {/* Each interval is tinted with the perceived colour of its wavelength. */}
+        <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" x2="256" y1="0" y2="0">
+          {spectralStops(startNm, endNm, 18).map(stop => <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />)}
+        </linearGradient>
+      </defs>}
+      <path d={path} fill="none" stroke={typeof startNm === "number" && typeof endNm === "number" && endNm > startNm ? `url(#${gradientId})` : "currentColor"}
+        strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -60,7 +69,7 @@ function SpectrumCard({ item, activeId }: { item: SpectrumSummary; activeId?: st
         {item.origin === "generated" ? "Синтетический спектр" : "Загруженный CSV"}
       </div>
       <h3 title={name}>{name}</h3>
-      <SignalPreview envelope={metrics.preview_envelope} />
+      <SignalPreview envelope={metrics.preview_envelope} startNm={start} endNm={end} />
       <div className="library-numbers">
         {typeof start === "number" && typeof end === "number" && (
           <span>{wavelength.format(start)}–{wavelength.format(end)} нм</span>

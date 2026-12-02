@@ -5,6 +5,13 @@ import { chartColors } from "./chartTheme";
 import { Icon } from "./Icon";
 import type { SeriesAggregatePoint, SeriesShotDiagnostic } from "../api/client";
 
+// Photon tokens with alpha (chartColors has no alpha variants): --muted #a7b8c2, --danger #f2a5a5, --accent #67d5db.
+const ACCEPTED_SHOT = "rgba(167, 184, 194, 0.2)";
+/* Legend swatch for accepted shots: same --muted hue, stronger so it reads on --input. */
+const ACCEPTED_LEGEND = "rgba(167, 184, 194, 0.6)";
+const REJECTED_SHOT = "rgba(242, 165, 165, 0.35)";
+const MAD_BAND_FILL = "rgba(103, 213, 219, 0.18)";
+
 export function SeriesChart({
   aggregate,
   shots,
@@ -40,11 +47,11 @@ export function SeriesChart({
         const isRejected = diag?.status === "rejected_quality";
         const isActive = activeShotNumber === shot.shotNumber;
 
-        let lineColor = isRejected ? "rgba(242, 165, 165, 0.35)" : "rgba(167, 184, 194, 0.2)";
+        let lineColor = isRejected ? REJECTED_SHOT : ACCEPTED_SHOT;
         let lineWidth = 1;
 
         if (isActive) {
-          lineColor = isRejected ? "#f2a5a5" : "#67d5db";
+          lineColor = isRejected ? chartColors.active : chartColors.observed;
           lineWidth = 2.5;
         }
 
@@ -87,7 +94,7 @@ export function SeriesChart({
         type: "scatter",
         mode: "lines",
         fill: "tonexty",
-        fillcolor: "rgba(103, 213, 219, 0.18)",
+        fillcolor: MAD_BAND_FILL,
         line: { color: "transparent", width: 0 },
         name: "Коридор ±1 MAD",
         hoverinfo: "skip",
@@ -115,7 +122,7 @@ export function SeriesChart({
 
   return (
     <div className="series-chart-wrapper">
-      <div className="chart-toolbar" style={{ display: "flex", gap: "10px", alignItems: "center", marginBottom: "8px", flexWrap: "wrap" }}>
+      <div className="chart-toolbar cluster">
         {aggregate && (
           <button
             type="button"
@@ -138,19 +145,19 @@ export function SeriesChart({
             <span>Все выстрелы ({previewShots.length})</span>
           </button>
         )}
-        <div style={{ marginLeft: "auto", display: "flex", gap: "8px", alignItems: "center", fontSize: "12px", color: "var(--muted)" }}>
-          <span className="legend-sample" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <span style={{ width: 12, height: 3, background: chartColors.observed, borderRadius: 2 }} />
+        <div className="cluster text-small text-muted series-legend">
+          <span className="series-legend-item">
+            <span className="legend-sample" style={{ color: chartColors.observed }} />
             Медиана
           </span>
           {previewShots && (
             <>
-              <span className="legend-sample" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                <span style={{ width: 12, height: 2, background: "rgba(167, 184, 194, 0.6)", borderRadius: 1 }} />
+              <span className="series-legend-item">
+                <span className="legend-sample" style={{ color: ACCEPTED_LEGEND }} />
                 Принятые
               </span>
-              <span className="legend-sample" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                <span style={{ width: 12, height: 2, borderBottom: "2px dotted #f2a5a5" }} />
+              <span className="series-legend-item">
+                <span className="legend-sample is-dotted" style={{ color: chartColors.active }} />
                 Отклонённые
               </span>
             </>
@@ -161,6 +168,8 @@ export function SeriesChart({
         data={plotData}
         label="Спектральный график серии выстрелов"
         layout={{
+          // Series are named by the legend chips and toggles above the plot.
+          showlegend: false,
           xaxis: { title: { text: `Длина волны (${units})` } },
           yaxis: { title: { text: "Интенсивность" } },
         }}

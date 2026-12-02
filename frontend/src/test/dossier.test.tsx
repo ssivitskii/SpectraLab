@@ -171,4 +171,20 @@ describe("DossierModal", () => {
     await user.click(closeBtn);
     expect(onClose).toHaveBeenCalledOnce();
   });
+  it("closes on Escape and moves focus into the dialog, then returns it", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const { rerender } = render(<DossierModal isOpen={true} onClose={onClose} spectrumId="test" />);
+
+    expect(screen.getByRole("button", { name: "Закрыть" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+
+    rerender(<DossierModal isOpen={false} onClose={onClose} spectrumId="test" />);
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
 });

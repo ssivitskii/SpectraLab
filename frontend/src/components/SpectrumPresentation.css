@@ -33,3 +33,21 @@ button.presentation-exit { min-height: 44px; padding: 7px 12px; background: tran
   .presentation-exit kbd { display: none; }
   .presentation-readings > div { padding-left: 8px; }
 }
+
+/* Detected elements as spectral barcodes of their reference lines (demo_fixture only). */
+.presentation-barcodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 14px 0 4px; padding: 0; list-style: none; }
+.presentation-barcodes li {
+  display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 12px; padding: 12px 16px;
+  background: var(--input); border: 1px solid var(--border); border-top: 2px solid var(--peak-color); border-radius: 0 0 6px 6px;
+  box-shadow: 0 -12px 28px -20px var(--peak-color);
+}
+.presentation-barcode-symbol { grid-row: span 2; color: var(--peak-color); font-size: clamp(28px, 2.6vw, 44px); font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+.presentation-barcode-name { color: var(--ink); font-size: 15px; }
+.presentation-barcodes .element-barcode { height: 14px; margin: 6px 0 0; }
+.presentation-bar { position: relative; }
+.presentation-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--visible-spectrum); opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  .presentation-barcodes li { animation: chip-in 520ms var(--ease-emphasis) both; }
+  .presentation-barcodes li:nth-child(2) { animation-delay: 70ms; }
+  .presentation-barcodes li:nth-child(n+3) { animation-delay: 130ms; }
+}

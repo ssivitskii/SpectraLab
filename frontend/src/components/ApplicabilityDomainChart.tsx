@@ -3,9 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import type { Data, Layout } from "plotly.js";
 import { api, type ApplicabilitySpaceResponse } from "../api/client";
 import { Chart } from "./Chart";
-import { photonChartLayout } from "./chartTheme";
+import { chartColors, photonChartLayout } from "./chartTheme";
 import { Icon } from "./Icon";
 import { Loading } from "./Feedback";
+import "./research-cards.css";
+
+// Photon state tokens (chartColors has no state roles): --success, --warning, --danger.
+const stateColors = { success: "#97d9bb", warning: "#edc485", danger: "#f2a5a5" } as const;
 
 function getStatusBadge(status: ApplicabilitySpaceResponse["status"]) {
   switch (status) {
@@ -80,10 +84,10 @@ export function ApplicabilityDomainChart({
     }
 
     const groupColors: Record<string, string> = {
-      Базальт: "#64748b",
-      Андезит: "#0ea5e9",
-      Гранит: "#f59e0b",
-      Перидотит: "#10b981",
+      Базальт: chartColors.muted,
+      Андезит: chartColors.clean,
+      Гранит: "#c9b48f", // muted sand: a category hue, not the amber reference-line role
+      Перидотит: "#7f95a3", // --subtle family; cyan and state colours stay with the current sample
     };
 
     for (const [lbl, coords] of Object.entries(groups)) {
@@ -95,7 +99,7 @@ export function ApplicabilityDomainChart({
         name: lbl,
         marker: {
           size: 7,
-          color: groupColors[lbl] ?? "#94a3b8",
+          color: groupColors[lbl] ?? chartColors.clean,
           opacity: 0.65,
         },
         hoverinfo: "text",
@@ -114,7 +118,7 @@ export function ApplicabilityDomainChart({
         type: "scatter",
         name: "Граница T² (95%)",
         line: {
-          color: "#f59e0b",
+          color: stateColors.warning,
           width: 1.5,
           dash: "dash",
         },
@@ -131,7 +135,7 @@ export function ApplicabilityDomainChart({
         type: "scatter",
         name: "Граница T² (99%)",
         line: {
-          color: "#ef4444",
+          color: stateColors.danger,
           width: 1.5,
           dash: "dot",
         },
@@ -142,10 +146,10 @@ export function ApplicabilityDomainChart({
     // 4. Current sample point
     const sampleColor =
       data.status === "in_domain"
-        ? "#10b981"
+        ? stateColors.success
         : data.status === "near_boundary"
-          ? "#f59e0b"
-          : "#ef4444";
+          ? stateColors.warning
+          : stateColors.danger;
 
     traces.push({
       x: [data.sample_pc1],
@@ -158,7 +162,7 @@ export function ApplicabilityDomainChart({
         color: sampleColor,
         symbol: "cross",
         line: {
-          color: "#000000",
+          color: chartColors.surface,
           width: 1.5,
         },
       },
@@ -204,196 +208,103 @@ export function ApplicabilityDomainChart({
   }, [data]);
 
   return (
-    <div
-      style={{
-        marginTop: "1.25rem",
-        padding: "1rem",
-        borderRadius: "8px",
-        border: "1px solid var(--border)",
-        background: "var(--surface)",
-      }}
-      data-testid="applicability-domain-card"
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: "0.75rem",
-        }}
-      >
-        <div>
-          <h4
-            style={{
-              margin: 0,
-              fontSize: "1rem",
-              fontWeight: 600,
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
-            <Icon name="search" /> Пространство применимости (PCA & Hotelling T²)
-          </h4>
-          <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-            Многомерный хемометрический контроль экстраполяции и ортогональных Q-невязок
-          </span>
+    <div className="inset stack" data-testid="applicability-domain-card">
+      <div className="card-header">
+        <div className="module-title">
+          <Icon name="search" className="icon-accent" />
+          <div>
+            <h4>Пространство применимости (PCA & Hotelling T²)</h4>
+            <span className="module-subtitle">
+              Многомерный хемометрический контроль экстраполяции и ортогональных Q-невязок
+            </span>
+          </div>
         </div>
 
         {data && (
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div className="cluster">
             {getStatusBadge(data.status)}
           </div>
         )}
       </div>
 
       {query.isLoading && (
-        <div style={{ padding: "2rem", textAlign: "center" }}>
+        <div className="center-state">
           <Loading>Построение хемометрической проекции...</Loading>
         </div>
       )}
 
       {query.isError && (
-        <div
-          style={{
-            padding: "0.75rem 1rem",
-            background: "var(--danger-soft)",
-            color: "var(--danger)",
-            borderRadius: "6px",
-            fontSize: "0.85rem",
-          }}
-        >
+        <div className="notice notice-error">
           <span>Не удалось построить пространство применимости.</span> {query.error instanceof Error && query.error.message}
         </div>
       )}
 
       {data && !query.isLoading && (
         <>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "0.75rem",
-              marginBottom: "1rem",
-            }}
-          >
-            <div
-              style={{
-                padding: "0.5rem 0.75rem",
-                borderRadius: "6px",
-                background: "var(--input)",
-                border: "1px solid var(--border)",
-                fontSize: "0.85rem",
-              }}
-            >
-              <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
+          <div className="metric-grid">
+            <div className="metric-box">
+              <div className="metric-label">
                 Hotelling T² (порог 95%)
               </div>
-              <div style={{ fontWeight: 600, fontSize: "1.05rem" }}>
+              <div className="metric-value metric-value-sm">
                 {data.t_squared.toFixed(2)}{" "}
-                <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--muted)" }}>
+                <span className="metric-unit">
                   / {data.t_squared_limit_95.toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <div
-              style={{
-                padding: "0.5rem 0.75rem",
-                borderRadius: "6px",
-                background: "var(--input)",
-                border: "1px solid var(--border)",
-                fontSize: "0.85rem",
-              }}
-            >
-              <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
+            <div className="metric-box">
+              <div className="metric-label">
                 Q-residual (порог 95%)
               </div>
-              <div style={{ fontWeight: 600, fontSize: "1.05rem" }}>
+              <div className="metric-value metric-value-sm">
                 {data.q_residual.toFixed(2)}{" "}
-                <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--muted)" }}>
+                <span className="metric-unit">
                   / {data.q_residual_limit_95.toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <div
-              style={{
-                padding: "0.5rem 0.75rem",
-                borderRadius: "6px",
-                background: "var(--input)",
-                border: "1px solid var(--border)",
-                fontSize: "0.85rem",
-              }}
-            >
-              <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
+            <div className="metric-box">
+              <div className="metric-label">
                 Координаты проекции
               </div>
-              <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>
+              <div className="metric-value metric-value-sm">
                 PC1: {data.sample_pc1.toFixed(2)}, PC2: {data.sample_pc2.toFixed(2)}
               </div>
             </div>
           </div>
 
-          <div style={{ width: "100%", height: "380px" }}>
+          <div className="chart-box-lg">
             <Chart data={chartTraces} layout={chartLayout} />
           </div>
 
           {data.top_contributions && data.top_contributions.length > 0 && (
-            <div style={{ marginTop: "1rem" }}>
+            <div>
               <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  cursor: "pointer",
-                }}
+                className="cluster-between clickable"
                 onClick={() => setShowContributions(!showContributions)}
               >
-                <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                <span className="inset-heading">
                   Вклад спектральных линий в невязку (Influence decomposition)
                 </span>
-                <span style={{ fontSize: "0.8rem", color: "var(--accent)" }}>
+                <span className="icon-accent text-small">
                   {showContributions ? "Скрыть" : "Показать"}
                 </span>
               </div>
 
               {showContributions && (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: "0.5rem",
-                    marginTop: "0.5rem",
-                  }}
-                >
+                <div className="contribution-grid">
                   {data.top_contributions.map((c, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        padding: "0.5rem 0.75rem",
-                        borderRadius: "6px",
-                        background: "var(--input)",
-                        border: "1px solid var(--border)",
-                        fontSize: "0.8rem",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
+                    <div key={idx} className="contribution-item">
                       <div>
                         <strong>{c.species}</strong> ({c.line_wl_nm.toFixed(2)} нм)
-                        <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
+                        <div className="metric-note">
                           {c.deviation_direction === "high" ? "Превышение нормы" : "Ниже нормы"}
                         </div>
                       </div>
-                      <span
-                        style={{
-                          fontWeight: 600,
-                          color:
-                            c.contribution_percent > 30 ? "var(--danger)" : "inherit",
-                        }}
-                      >
+                      <span className={c.contribution_percent > 30 ? "status-danger" : undefined}>
                         {c.contribution_percent.toFixed(1)}%
                       </span>
                     </div>

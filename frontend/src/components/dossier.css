@@ -1,0 +1,18 @@
+/* Dossier-specific layout on top of the shared modal/table vocabulary. */
+.modal .dossier-summary { display: grid; gap: 12px; padding: 16px; }
+.dossier-summary-text { font-size: 14px; line-height: 1.5; color: var(--ink); }
+.modal .dossier-facts { gap: 8px 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.dossier-fact { padding: 6px 12px; border-radius: 6px; background: var(--surface); font-size: 12px; }
+.dossier-id, .dossier-mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+.modal input.dossier-filter { flex: 1; min-width: 200px; width: auto; min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.modal .dossier-table { overflow: auto; overscroll-behavior: contain;  max-height: 380px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.dossier-strong { font-weight: 600; }
+.row-detected { background: var(--success-soft); }
+.modal .dossier-protocol { overflow: auto; overscroll-behavior: contain;  max-height: 400px; padding: 16px; }
+.dossier-protocol pre { margin: 0; padding: 0; background: transparent; color: var(--ink); font-size: 12px; white-space: pre-wrap; }
+
+/* Batch assay card (shares this stylesheet; one component-specific file). */
+.batch-assay { margin-top: 20px; }
+.batch-assay-table { max-height: 420px; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.batch-assay-strong { font-weight: 600; }
+.batch-assay .module-title h2 { font-size: 16px; }

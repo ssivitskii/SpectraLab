@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { PeakSelection } from "./peakExamples";
 import { useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -6,6 +7,9 @@ import { SpectrumChart } from "./Chart";
 import { ErrorNotice } from "./Feedback";
 import { Icon, SpectrumMark } from "./Icon";
 import "./SpectrumPresentation.css";
+import { elementNames } from "../elementNames";
+import { elementColor } from "./peakExamples";
+import { ElementBarcode } from "./ElementBarcode";
 
 type PresentationProps = {
   spectrum: Spectrum;
@@ -87,6 +91,17 @@ export function SpectrumPresentation({
           <ErrorNotice error={error} />
           <SpectrumChart spectrum={spectrum} prediction={prediction} presentation
             selectedLine={selectedLine} onSelectLine={onSelectLine} />
+          {prediction && spectrum.reference_source === "demo_fixture" && prediction.detected_elements.length > 0 && (
+            <ul className="presentation-barcodes" aria-label="Справочные линии найденных элементов">
+              {prediction.detected_elements.map((symbol) => (
+                <li key={symbol} style={{ "--peak-color": elementColor(symbol) } as CSSProperties}>
+                  <span className="presentation-barcode-symbol">{symbol}</span>
+                  <span className="presentation-barcode-name">{elementNames[symbol] ?? symbol}</span>
+                  <ElementBarcode element={symbol} />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <footer className="presentation-footer">
           <span>Справочник <b>{spectrum.reference_source}</b></span>

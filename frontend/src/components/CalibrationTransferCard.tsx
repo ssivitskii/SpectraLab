@@ -10,6 +10,7 @@ import { Chart } from "./Chart";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
+import "./research-cards.css";
 
 function formatMethodName(method: string): string {
   switch (method) {
@@ -155,46 +156,30 @@ export function CalibrationTransferCard({
   const currentProfile = profiles.find((p) => p.profile_id === selectedProfile);
 
   return (
-    <section
-      className="panel"
-      data-testid="calibration-transfer-card"
-      style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
-    >
+    <section className="card card-stacked" data-testid="calibration-transfer-card">
       {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <Icon name="sliders" size={20} />
+      <div className="module-header">
+        <div className="module-title">
+          <Icon name="sliders" size={20} className="icon-accent" />
           <div>
-            <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 600 }}>
+            <h3>
               Калибровочный перенос спектра (Calibration Transfer / PDS)
             </h3>
-            <span className="muted" style={{ fontSize: "0.82rem" }}>
+            <span className="module-subtitle">
               Адаптация к аппаратным сдвигам, размытию линий и межприборной чувствительности
             </span>
           </div>
         </div>
 
         {/* Profile Selector */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-          <label
-            htmlFor="transfer-profile-select"
-            style={{ fontSize: "0.85rem", color: "var(--muted)" }}
-          >
+        <div className="module-tools">
+          <label htmlFor="transfer-profile-select">
             Профиль переноса:
           </label>
           <select
             id="transfer-profile-select"
             data-testid="transfer-profile-select"
-            className="select"
-            style={{ padding: "0.25rem 0.6rem", fontSize: "0.85rem", maxWidth: "260px" }}
+            className="select-compact"
             value={selectedProfile}
             onChange={(e) => { setSelectedProfile(e.target.value); onProfileChange?.(e.target.value); }}
           >
@@ -209,7 +194,7 @@ export function CalibrationTransferCard({
 
       {/* Loading state */}
       {applyQuery.isLoading && (
-        <div style={{ padding: "1.5rem", display: "flex", justifyContent: "center" }}>
+        <div className="center-state">
           <Loading>Применение калибровочной трансформации...</Loading>
         </div>
       )}
@@ -218,8 +203,7 @@ export function CalibrationTransferCard({
       {applyQuery.isError && (
         <div
           data-testid="transfer-error"
-          className="badge badge-danger"
-          style={{ padding: "0.75rem", width: "100%", justifyContent: "flex-start" }}
+          className="notice notice-error"
         >
           <Icon name="info" size={16} />
           <span>
@@ -233,15 +217,9 @@ export function CalibrationTransferCard({
 
       {/* Success Content */}
       {applyQuery.isSuccess && transferResult && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
+        <div className="stack">
           {/* Diagnostic Metrics Row */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-              gap: "0.75rem",
-            }}
-          >
+          <div className="metric-grid">
             {/* Shift Card */}
             <div className="metric-box">
               <span className="metric-label">Сдвиг оси длины волны (Δλ)</span>
@@ -250,7 +228,7 @@ export function CalibrationTransferCard({
                   ? `${transferResult.diagnostics.shift_detected_nm > 0 ? "+" : ""}${transferResult.diagnostics.shift_detected_nm.toFixed(3)} нм`
                   : "0.000 нм"}
               </div>
-              <span className="muted" style={{ fontSize: "0.78rem" }}>
+              <span className="metric-note">
                 {transferResult.diagnostics.shift_detected_nm !== 0
                   ? "Скомпенсирован полиномом"
                   : "Сдвиг не обнаружен / Identity"}
@@ -263,7 +241,7 @@ export function CalibrationTransferCard({
               <div className="metric-value">
                 {transferResult.diagnostics.rmsd_change.toFixed(2)}
               </div>
-              <span className="muted" style={{ fontSize: "0.78rem" }}>
+              <span className="metric-note">
                 СКО коррекции профиля
               </span>
             </div>
@@ -274,7 +252,7 @@ export function CalibrationTransferCard({
               <div className="metric-value">
                 {transferResult.diagnostics.mean_correction_factor.toFixed(3)}×
               </div>
-              <span className="muted" style={{ fontSize: "0.78rem" }}>
+              <span className="metric-note">
                 Медианный масштаб чувствительности
               </span>
             </div>
@@ -282,7 +260,7 @@ export function CalibrationTransferCard({
             {/* Profile Status Card */}
             <div className="metric-box">
               <span className="metric-label">Метод трансформации</span>
-              <div style={{ marginTop: "0.2rem" }}>
+              <div className="cluster">
                 <span
                   className={`badge ${
                     transferResult.is_identity ? "badge-neutral" : "badge-success"
@@ -291,7 +269,7 @@ export function CalibrationTransferCard({
                   {formatMethodName(transferResult.method)}
                 </span>
               </div>
-              <span className="muted" style={{ fontSize: "0.78rem", marginTop: "0.25rem", display: "block" }}>
+              <span className="metric-note">
                 {currentProfile?.target_instrument
                   ? `${currentProfile.source_instrument} → ${currentProfile.target_instrument}`
                   : "Без приборного переноса"}
@@ -301,23 +279,9 @@ export function CalibrationTransferCard({
 
           {/* Interactive Comparison Plot */}
           {chartTraces.length > 0 && (
-            <div
-              style={{
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-md)",
-                padding: "0.75rem",
-                background: "var(--surface-sunken)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "0.5rem",
-                }}
-              >
-                <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>
+            <div className="inset">
+              <div className="inset-heading">
+                <span>
                   Визуальный контроль переноса
                 </span>
                 <button
@@ -331,7 +295,7 @@ export function CalibrationTransferCard({
                 </button>
               </div>
 
-              <div style={{ minHeight: "280px" }}>
+              <div className="chart-box-md">
                 <Chart
                   data={chartTraces}
                   layout={chartLayout}

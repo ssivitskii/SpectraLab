@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api/client";
@@ -12,6 +12,7 @@ import { Experiments } from "./pages/Experiments";
 import { BatchAnalysis } from "./pages/BatchAnalysis";
 import { SystemStatus } from "./pages/SystemStatus";
 import { SourceNotice } from "./components/Feedback";
+import { DownloadToast } from "./components/DownloadToast";
 import { Icon, SpectrumMark, type IconName } from "./components/Icon";
 import "./shell.css";
 
@@ -40,10 +41,25 @@ export function App() {
   const capabilities = useQuery({ queryKey: ["capabilities"], queryFn: ({ signal }) => api.capabilities({ signal }) });
   const profile = capabilities.data?.spectrum;
   useEffect(() => { document.title = current.label + " · SpectraLab"; }, [current.label]);
+  const navigation = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const nav = navigation.current;
+    if (!nav) return;
+    const place = () => {
+      const link = nav.querySelector<HTMLElement>("a.active");
+      setIndicator(link ? { top: link.offsetTop + 10, height: Math.max(link.offsetHeight - 20, 12) } : null);
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [location.pathname]);
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#workspace">К рабочей области</a>
+      <DownloadToast />
       <aside className="sidebar" onKeyDown={(event) => {
         if (menuOpen && event.key === "Escape") {
           setMenuOpen(false);
@@ -59,7 +75,9 @@ export function App() {
             <Icon name={menuOpen ? "close" : "menu"} />
           </button>
         </div>
-        <nav id="primary-navigation" className="primary-navigation" aria-label="Основная навигация" data-open={menuOpen}>
+        <nav ref={navigation} id="primary-navigation" className="primary-navigation" aria-label="Основная навигация" data-open={menuOpen}>
+          <span className="nav-indicator" aria-hidden="true"
+            style={{ transform: `translateY(${indicator?.top ?? 0}px)`, height: indicator?.height ?? 0, opacity: indicator ? 1 : 0 }} />
           {sections.map((section) => (
             <NavLink key={section.path} to={section.path} onClick={() => setMenuOpen(false)}>
               <Icon name={section.icon} size={19} /><span>{section.label}</span>
@@ -91,6 +109,7 @@ export function App() {
           </div>
         </header>
         <main id="workspace" tabIndex={-1}>
+          <div className="route-view" key={location.pathname}>
           <Routes>
             <Route path="/analysis" element={<Analysis />} />
             <Route path="/compare" element={<Compare />} />
@@ -103,6 +122,7 @@ export function App() {
             <Route path="/system" element={<SystemStatus />} />
             <Route path="*" element={<Navigate to="/analysis" replace />} />
           </Routes>
+          </div>
           {usesSpectrumCatalog && <div className="research-context"><SourceNotice source={capabilities.data ? String(capabilities.data.reference.source ?? "") : undefined} /></div>}
           {!isGuide && <section className="methodology-section" aria-label="Методика и происхождение">
             <details className="methodology" id="methodology">

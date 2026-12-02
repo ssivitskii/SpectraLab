@@ -1,0 +1,29 @@
+/* Enters and leaves through the same bottom edge; a transition, so repeated
+   downloads retarget instead of restarting. */
+.download-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 10px 14px;
+  color: var(--ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 16px 36px -18px rgb(0 0 0 / .9), 0 0 0 1px rgb(151 217 187 / .12);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(calc(100% + 24px));
+  pointer-events: none;
+  transition: transform 400ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+.download-toast[data-visible] { opacity: 1; transform: none; }
+.download-toast .icon { color: var(--success); }
+.download-toast span { white-space: nowrap; }
+.download-toast code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .download-toast { left: 16px; right: 16px; bottom: 16px; max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .download-toast { transform: none; } }

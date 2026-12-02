@@ -6,8 +6,29 @@ import { elementColor, groupMeasuredPeaks, peakWindow, type PeakSelection } from
 import "./peak-chart.css";
 import { displaySeries } from "./plotData";
 import { chartColors, photonChartLayout } from "./chartTheme";
+import { wavelengthToCss } from "../lib/spectralColor";
 import type { Spectrum, Prediction } from "../api/client";
 const emptyLayout: Partial<Layout> = {};
+/** Thin band along the bottom of the plot: the perceived colour of each visible wavelength. */
+const VISIBLE_BAND_STEP_NM = 5;
+const visibleBand: NonNullable<Layout["shapes"]> = Array.from(
+  { length: Math.ceil((750 - 380) / VISIBLE_BAND_STEP_NM) },
+  (_, index) => {
+    const start = 380 + index * VISIBLE_BAND_STEP_NM;
+    return {
+      type: "rect" as const,
+      layer: "below" as const,
+      xref: "x" as const,
+      yref: "paper" as const,
+      x0: start,
+      x1: start + VISIBLE_BAND_STEP_NM,
+      y0: 0,
+      y1: 0.022,
+      fillcolor: wavelengthToCss(start + VISIBLE_BAND_STEP_NM / 2, 0.55),
+      line: { width: 0 },
+    };
+  },
+);
 const wavelengthFormat = new Intl.NumberFormat("ru", { minimumFractionDigits: 3, maximumFractionDigits: 4 });
 export function Chart({
   data,
@@ -282,24 +303,27 @@ export function SpectrumChart({
         title: { text: "Интенсивность, усл. ед.", font: { size: presentation ? 16 : 12 } },
         tickfont: { size: presentation ? 15 : 12 },
       },
-      shapes:
-        !focus && references && active !== null && lines[active]
+      shapes: [
+        ...(axisUnits === "nm" ? visibleBand : []),
+        ...(!focus && references && active !== null && lines[active]
           ? [
               {
-                type: "line",
+                type: "line" as const,
                 x0: lines[active].wavelength_nm,
                 x1: lines[active].wavelength_nm,
                 y0: 0,
                 y1: 1,
-                yref: "paper",
+                yref: "paper" as const,
                 line: { color: chartColors.active, width: 2 },
               },
             ]
-          : [],
+          : []),
+      ],
       uirevision: `${spectrum.spectrum_id}-${focus?.line.element ?? ""}-${focus?.line.wavelength_nm ?? ""}-${reset}`,
     }),
     [
       spectrum,
+      axisUnits,
       displayUnits,
       displayMedium,
       focus,

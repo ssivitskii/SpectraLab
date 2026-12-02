@@ -12,6 +12,8 @@ import { SpectrumChart } from "../components/Chart";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { elementNames } from "../elementNames";
+import { ElementBarcode } from "../components/ElementBarcode";
+import { EmissionGlyph } from "../components/EmissionGlyph";
 const controls = [
   ["instrumental_fwhm_nm", "Аппаратная FWHM, nm", 0.001, undefined, 0.001],
   ["sampling_step_nm", "Шаг дискретизации, nm", undefined, undefined, 0.001],
@@ -240,6 +242,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
                 >
                   <span className="element-symbol">{element}</span>
                   <span className="element-name">{elementNames[element] ?? element}</span>
+                  <ElementBarcode element={element} />
                 </button>
               ))}
             </div>
@@ -600,7 +603,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
           </>
         ) : (
           <div className="empty tall spectrum-empty">
-            <div className="empty-symbol" aria-hidden="true"><Icon name="flask" /></div>
+            <div className="empty-symbol" aria-hidden="true"><EmissionGlyph /></div>
             <h3>Начните с виртуального образца</h3>
             <p>
               Выберите элементы и условия измерения.

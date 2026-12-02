@@ -35,6 +35,7 @@
   --font-ui: "Golos Text", "Segoe UI", sans-serif;
   --font-data: "Golos Text", "Segoe UI", sans-serif;
   --duration: 160ms;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
   font-family: var(--font-ui);
   color: var(--ink);
   background: var(--canvas);
@@ -53,10 +54,12 @@ button, .button {
   min-height: 44px; padding: 10px 15px; border: 1px solid var(--border-strong);
   border-radius: var(--radius-control); background: var(--surface-raised); color: var(--ink);
   text-decoration: none; font-weight: 500; line-height: 1.4; cursor: pointer;
-  transition: background-color var(--duration), border-color var(--duration), color var(--duration);
+  transition: background-color var(--duration), border-color var(--duration), color var(--duration), transform 120ms var(--ease-out);
 }
 button:hover, .button:hover { background: var(--surface-hover); border-color: var(--subtle); color: var(--ink); }
 button:active, .button:active { background: var(--input); }
+button:active:not(:disabled), .button:active { transform: scale(.97); }
+:is(.full, .run-choice, .element):active:not(:disabled) { transform: scale(.99); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 .primary, button.primary, .button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .primary:hover, button.primary:hover, .button.primary:hover { background: var(--accent-hover); color: var(--accent-ink); border-color: var(--accent-hover); }
@@ -98,7 +101,7 @@ pre { padding: 18px; margin: 16px 0 0; border-radius: var(--radius-control); bac
 .sidebar-workspace small { color: var(--subtle); font-size: 11px; margin-top: 2px; }
 .workspace-avatar { display: grid; place-items: center; width: 32px; height: 36px; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; }
 .primary-navigation { display: grid; gap: 5px; }
-.primary-navigation a { display: flex; gap: 12px; align-items: center; padding: 13px 10px; min-height: 64px; border: 1px solid transparent; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; }
+.primary-navigation a { transition: background-color var(--duration), color var(--duration), border-color var(--duration); display: flex; gap: 12px; align-items: center; padding: 13px 10px; min-height: 64px; border: 1px solid transparent; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 13px; }
 .primary-navigation a small { color: var(--subtle); font-size: 11px; margin-top: 3px; }
 .primary-navigation a:hover { background: var(--surface); color: var(--ink); }
 .primary-navigation a.active { background: var(--surface-raised); color: var(--ink); border-color: var(--border); }
@@ -285,7 +288,7 @@ details[open] > summary { color: var(--ink); padding-bottom: 15px; }
 .report-provenance dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 .run-provenance { font-size: 12px; }
 .run-identity { color: var(--subtle); font-size: 11px; }
-.result:not(.result-placeholder) { animation: result-arrive 180ms ease-out both; }
+.result:not(.result-placeholder) { animation: result-arrive 180ms var(--ease-out) both; }
 @keyframes result-arrive { from { opacity: .7; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .result-interpretation { margin: 16px 0; }
 .result-interpretation h3 { color: var(--warning); font-size: 12px; }
@@ -510,7 +513,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 6px
 }
 
 /* Measured spectra and local system diagnostics use the Photon surface grammar. */
-.badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--input); color: var(--muted); font-size: 11px; line-height: 1.5; font-weight: 400; max-width: 100%; overflow-wrap: anywhere; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--input); color: var(--muted); font-size: 11px; line-height: 1.5; font-weight: 400; max-width: 100%; overflow-wrap: break-word; }
 .badge-success { color: var(--success); background: var(--success-soft); border-color: var(--success-soft); }
 .badge-warning { color: var(--warning); background: var(--warning-soft); border-color: var(--warning-soft); }
 .badge-danger { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-soft); }

@@ -1,0 +1,8 @@
+/* Page-specific bits of the shot-series screen; everything else uses shared classes. */
+.series-legend { margin-left: auto; }
+.series-row { cursor: pointer; }
+.series-row.is-active { background: var(--surface-raised); }
+.series-legend-item { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+.legend-sample.is-dotted { height: 0; background: none; border-top: 2px dotted currentColor; }
+.series-id-link { color: var(--accent); }
+.series-history { margin-top: 24px; }

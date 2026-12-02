@@ -1,7 +1,10 @@
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ErrorNotice } from "./Feedback";
 import { elementNames } from "../elementNames";
 import { Icon } from "./Icon";
+import { SpectralHero } from "./SpectralHero";
+import { heroIgniteDelay } from "../lib/spectralHero";
 import "./AnalysisWelcome.css";
 
 const demoMixture = ["H", "Na", "Fe"] as const;
@@ -28,13 +31,14 @@ export function AnalysisWelcome({ onDemo, loading, disabled, error }: AnalysisWe
           <figcaption>Исходный состав смеси</figcaption>
           <ul>
             {demoMixture.map((symbol) => (
-              <li key={symbol} data-element={symbol}>
+              <li key={symbol} data-element={symbol} style={{ "--ignite-delay": `${heroIgniteDelay(symbol)}s` } as CSSProperties}>
                 <span className="analysis-welcome-symbol">{symbol}</span>
                 <span className="analysis-welcome-name">{elementNames[symbol]}</span>
               </li>
             ))}
           </ul>
         </figure>
+        <div className="analysis-welcome-spectrum"><SpectralHero /></div>
         <div className="analysis-welcome-controls">
           <button type="button" className="primary" onClick={onDemo} disabled={disabled || loading}>
             {loading ? "Генерация примера…" : "Открыть пример H · Na · Fe"}

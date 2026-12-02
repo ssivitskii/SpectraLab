@@ -459,7 +459,10 @@ function saveBlob(name: string, blob: Blob) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.dispatchEvent(new CustomEvent(DOWNLOAD_EVENT, { detail: { name } }));
 }
+/** Fired when the app starts a file download; the shell shows a short confirmation. */
+export const DOWNLOAD_EVENT = "spectralab:download";
 export function download(name: string, content: string, type: string) {
   saveBlob(name, new Blob([content], { type }));
 }

@@ -12,6 +12,9 @@ import {
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { SeriesChart } from "../components/SeriesChart";
+import "./ShotSeries.css";
+import { HoldToConfirmButton } from "../components/HoldToConfirmButton";
+import { EmissionGlyph } from "../components/EmissionGlyph";
 
 const REASON_LABELS: Record<string, string> = {
   saturated: "Насыщение детектора",
@@ -242,7 +245,7 @@ export function ShotSeries() {
         </div>
       </header>
 
-      <div className="notice info measured-scope" role="note">
+      <div className="notice measured-scope" role="note">
         <Icon name="info" />
         <div>
           <strong>Робастная медианная агрегация</strong>
@@ -283,12 +286,12 @@ export function ShotSeries() {
                     onChange={handleFileChange}
                   />
                   {parsedPreview && (
-                    <div className="field-hint" style={{ marginTop: "4px" }}>
+                    <div className="field-hint">
                       Обнаружено: {parsedPreview.shotCount} выстрелов, {parsedPreview.pointCount} точек ({parsedPreview.minWavelength}–{parsedPreview.maxWavelength} нм)
                     </div>
                   )}
                   {csvContent && !csvFile && (
-                    <div className="badge badge-info" style={{ marginTop: "6px" }}>
+                    <div className="badge badge-info">
                       Используется демо-набор (9 выстрелов)
                     </div>
                   )}
@@ -390,7 +393,7 @@ export function ShotSeries() {
                 </div>
               </section>
 
-              <div className="form-actions" style={{ marginTop: "16px" }}>
+              <div className="form-actions">
                 <button
                   type="submit"
                   className="primary full"
@@ -412,16 +415,16 @@ export function ShotSeries() {
           {seriesQuery.isError && <ErrorNotice error={seriesQuery.error} id="series-query-error" />}
 
           {analyzeMutation.isPending && (
-            <div className="panel" style={{ padding: "40px", textAlign: "center" }}>
+            <div className="panel center-state">
               <Loading>Выполняется проверка качества выстрелов и расчет медианного спектра…</Loading>
             </div>
           )}
 
           {!activeSeries && !analyzeMutation.isPending && (
-            <div className="panel" style={{ textAlign: "center", padding: "48px 24px" }}>
-              <Icon name="series" size={48} className="muted" />
-              <h2 style={{ marginTop: "16px", marginBottom: "8px" }}>Серия выстрелов не загружена</h2>
-              <p className="muted" style={{ maxWidth: "480px", margin: "0 auto 20px" }}>
+            <div className="panel empty">
+              <div className="empty-symbol" aria-hidden="true"><EmissionGlyph /></div>
+              <h2>Серия выстрелов не загружена</h2>
+              <p>
                 Загрузите многоколоночный CSV выстрелов ChemCam или нажмите «Демо-серия» в верхней панели для ознакомления.
               </p>
               <button type="button" className="button" onClick={handleLoadDemo}>
@@ -431,11 +434,11 @@ export function ShotSeries() {
           )}
 
           {activeSeries && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div className="stack">
               {/* Сводка качества */}
               <div className="panel">
                 <div className="panel-heading">
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <div className="module-title">
                     <h2>Сводка качества серии</h2>
                     <span
                       className={`badge ${
@@ -445,45 +448,38 @@ export function ShotSeries() {
                       {activeSeries.status === "completed" ? "Успешно агрегирована" : "Недостаточно выстрелов"}
                     </span>
                   </div>
-                  <span className="mono muted" style={{ fontSize: "11px" }}>
+                  <span className="mono muted text-xs">
                     ID: {activeSeries.series_id}
                   </span>
                 </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-                    gap: "12px",
-                    marginTop: "12px",
-                  }}
-                >
-                  <div className="stat-card" style={{ padding: "12px", background: "var(--input)", borderRadius: "6px" }}>
-                    <div className="muted" style={{ fontSize: "11px" }}>Всего выстрелов</div>
-                    <div style={{ fontSize: "20px", fontWeight: 600 }}>{activeSeries.shot_count}</div>
+                <div className="metric-grid">
+                  <div className="metric-box">
+                    <div className="metric-label">Всего выстрелов</div>
+                    <div className="metric-value">{activeSeries.shot_count}</div>
                   </div>
-                  <div className="stat-card" style={{ padding: "12px", background: "var(--input)", borderRadius: "6px" }}>
-                    <div className="muted" style={{ fontSize: "11px" }}>Принято QC</div>
-                    <div style={{ fontSize: "20px", fontWeight: 600, color: "var(--success)" }}>
+                  <div className="metric-box">
+                    <div className="metric-label">Принято QC</div>
+                    <div className="metric-value status-success">
                       {activeSeries.accepted_shot_count}
                     </div>
                   </div>
-                  <div className="stat-card" style={{ padding: "12px", background: "var(--input)", borderRadius: "6px" }}>
-                    <div className="muted" style={{ fontSize: "11px" }}>Отклонено QC</div>
-                    <div style={{ fontSize: "20px", fontWeight: 600, color: rejectedCount > 0 ? "var(--danger)" : "var(--muted)" }}>
+                  <div className="metric-box">
+                    <div className="metric-label">Отклонено QC</div>
+                    <div className={`metric-value ${rejectedCount > 0 ? "status-danger" : "is-empty"}`}>
                       {rejectedCount}
                     </div>
                   </div>
-                  <div className="stat-card" style={{ padding: "12px", background: "var(--input)", borderRadius: "6px" }}>
-                    <div className="muted" style={{ fontSize: "11px" }}>Зачистка (пропуск)</div>
-                    <div style={{ fontSize: "20px", fontWeight: 600 }}>{activeSeries.discard_first_shots}</div>
+                  <div className="metric-box">
+                    <div className="metric-label">Зачистка (пропуск)</div>
+                    <div className="metric-value">{activeSeries.discard_first_shots}</div>
                   </div>
                 </div>
 
                 {activeSeries.measurement && (
-                  <div style={{ marginTop: "14px", fontSize: "12px", color: "var(--muted)" }}>
+                  <div className="cluster text-small text-muted">
                     <span>Образец: <strong>{String(activeSeries.measurement.physical_sample_id ?? "—")}</strong></span>
-                    <span style={{ margin: "0 8px" }}>·</span>
+                    <span aria-hidden="true">·</span>
                     <span>Сессия: <strong>{String(activeSeries.measurement.session_id ?? "—")}</strong></span>
                   </div>
                 )}
@@ -493,7 +489,7 @@ export function ShotSeries() {
               <div className="panel">
                 <div className="panel-heading">
                   <h2>Спектральный профиль серии</h2>
-                  <span className="muted" style={{ fontSize: "12px" }}>
+                  <span className="muted">
                     Медиана и полоса разброса MAD
                   </span>
                 </div>
@@ -518,13 +514,13 @@ export function ShotSeries() {
               <div className="panel">
                 <div className="panel-heading">
                   <h2>Диагностика каждого выстрела серии</h2>
-                  <span className="muted" style={{ fontSize: "12px" }}>
+                  <span className="muted">
                     Наведите на строку для выделения выстрела на графике
                   </span>
                 </div>
 
-                <div style={{ overflowX: "auto" }}>
-                  <table className="table" style={{ width: "100%", fontSize: "12px" }}>
+                <div className="table-scroll">
+                  <table className="data-table">
                     <thead>
                       <tr>
                         <th>Выстрел #</th>
@@ -541,12 +537,9 @@ export function ShotSeries() {
                         return (
                           <tr
                             key={shot.shot_number}
+                            className={isActive ? "series-row is-active" : "series-row"}
                             onMouseEnter={() => setActiveShotNumber(shot.shot_number)}
                             onMouseLeave={() => setActiveShotNumber(null)}
-                            style={{
-                              background: isActive ? "var(--surface-raised)" : undefined,
-                              cursor: "pointer",
-                            }}
                           >
                             <td className="mono">
                               <strong>#{shot.shot_number}</strong> (индекс {shot.shot_index})
@@ -570,7 +563,7 @@ export function ShotSeries() {
                             </td>
                             <td>
                               {shot.reasons.length > 0 ? (
-                                <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                                <div className="cluster">
                                   {shot.reasons.map((r) => (
                                     <span key={r} className="badge badge-warning" title={r}>
                                       {REASON_LABELS[r] ?? r}
@@ -595,11 +588,11 @@ export function ShotSeries() {
                   <h2>Экспорт воспроизводимых результатов</h2>
                   <Icon name="download" />
                 </div>
-                <p className="muted" style={{ fontSize: "13px", marginTop: "4px" }}>
+                <p className="muted">
                   Все файлы зафиксированы контрольными суммами SHA-256 в квитанции исследования.
                 </p>
 
-                <div className="export-actions" style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
+                <div className="export-actions">
                   <button
                     type="button"
                     className="button"
@@ -648,15 +641,15 @@ export function ShotSeries() {
 
           {/* История серий */}
           {seriesListQuery.data && seriesListQuery.data.items.length > 0 && (
-            <div className="panel" style={{ marginTop: "24px" }}>
+            <div className="panel series-history">
               <div className="panel-heading">
                 <h2>Недавние серии измерений</h2>
-                <span className="muted" style={{ fontSize: "12px" }}>
+                <span className="muted">
                   Всего сохранено: {seriesListQuery.data.total}
                 </span>
               </div>
-              <div style={{ overflowX: "auto" }}>
-                <table className="table" style={{ width: "100%", fontSize: "12px" }}>
+              <div className="table-scroll">
+                <table className="data-table">
                   <thead>
                     <tr>
                       <th>ID серии</th>
@@ -671,7 +664,7 @@ export function ShotSeries() {
                     {seriesListQuery.data.items.map((item) => (
                       <tr key={item.series_id}>
                         <td className="mono">
-                          <Link to={`/series?series=${item.series_id}`} style={{ color: "var(--accent)" }}>
+                          <Link to={`/series?series=${item.series_id}`} className="series-id-link">
                             {item.series_id.slice(0, 12)}…
                           </Link>
                         </td>
@@ -690,18 +683,17 @@ export function ShotSeries() {
                         </td>
                         <td>{item.physical_sample_id || item.measurement_id || "—"}</td>
                         <td>
-                          <div style={{ display: "flex", gap: "6px" }}>
-                            <Link className="button" to={`/series?series=${item.series_id}`} style={{ padding: "4px 8px", fontSize: "11px" }}>
+                          <div className="cluster">
+                            <Link className="button button-small" to={`/series?series=${item.series_id}`}>
                               Открыть
                             </Link>
-                            <button
-                              type="button"
-                              className="button"
-                              onClick={() => handleDeleteSeries(item.series_id)}
-                              style={{ padding: "4px 8px", fontSize: "11px", color: "var(--danger)" }}
+                            <HoldToConfirmButton
+                              className="button button-small"
+                              label={`Удалить серию ${item.physical_sample_id || item.measurement_id || item.series_id}`}
+                              onConfirm={() => void handleDeleteSeries(item.series_id)}
                             >
                               Удалить
-                            </button>
+                            </HoldToConfirmButton>
                           </div>
                         </td>
                       </tr>

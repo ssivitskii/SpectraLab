@@ -1,0 +1,210 @@
+/* Photon · Emission: light, spectrum and motion layered on the Photon system.
+   Every animated property is transform, opacity, filter or a shadow on a small element. */
+
+:root {
+  --chart-grid: #2b3e49;
+  --chart-clean: #9db6ff;
+  --ease-emphasis: cubic-bezier(.16, 1, .3, 1);
+  --visible-spectrum: linear-gradient(90deg,
+    #6a3dff 0%, #3d5bff 12%, #00a6ff 26%, #00e0c6 38%, #59ff6a 50%,
+    #d8ff3a 60%, #ffd23a 68%, #ff9a2e 78%, #ff4d3a 90%, #c2185b 100%);
+  --glow-accent: 0 0 0 1px rgb(103 213 219 / .35), 0 10px 28px -10px rgb(103 213 219 / .55);
+}
+
+/* Atmosphere: faint light pooling behind the workspace and a fine grain. */
+body {
+  background:
+    radial-gradient(1100px 520px at 18% -8%, rgb(103 213 219 / .075), transparent 65%),
+    radial-gradient(900px 600px at 100% 0%, rgb(157 182 255 / .055), transparent 60%),
+    radial-gradient(800px 500px at 60% 110%, rgb(237 196 133 / .035), transparent 60%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+.app-shell { position: relative; }
+.app-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.app-shell .context-bar { background: rgb(16 25 31 / .78); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
+.app-shell .sidebar { background: linear-gradient(180deg, #111c23, var(--rail) 40%); }
+
+/* Spectral hairline: the visible range under the context bar and the brand row. */
+.context-bar { position: sticky; top: 0; z-index: 15; }
+.context-bar::after, .sidebar-brand-row::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--visible-spectrum);
+  opacity: .55;
+  pointer-events: none;
+}
+.sidebar-brand-row { position: relative; }
+.sidebar-brand-row::after { opacity: .4; }
+.brand .brand-mark { filter: drop-shadow(0 0 6px rgb(103 213 219 / .55)); }
+
+/* Panels: a 1px top light catches the edge; depth stays tonal. */
+.panel, .card {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .025), transparent 120px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .04);
+}
+.diagnostics-panel .card { background-image: none; box-shadow: none; }
+
+/* Primary action: lit from within, with a sheen that crosses once on hover. */
+.primary, button.primary, .button.primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .22), transparent 55%);
+  box-shadow: 0 8px 22px -12px rgb(103 213 219 / .7);
+  transition: background-color var(--duration), border-color var(--duration), color var(--duration), box-shadow 220ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 20%, rgb(255 255 255 / .45) 45%, transparent 60%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary:not(:disabled):hover { box-shadow: var(--glow-accent); }
+  .primary:not(:disabled):hover::after { transform: translateX(120%); transition: transform 700ms var(--ease-emphasis); }
+}
+.primary:disabled { box-shadow: none; }
+
+/* Sliding navigation indicator (positioned from App.tsx). */
+.primary-navigation { position: relative; }
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 12px 1px rgb(103 213 219 / .7);
+  transition: transform 380ms var(--ease-emphasis), height 380ms var(--ease-emphasis), opacity 200ms;
+  pointer-events: none;
+}
+.app-shell .primary-navigation a.active { box-shadow: none; }
+.app-shell .primary-navigation a .icon { transition: color var(--duration), transform 220ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .primary-navigation a:hover .icon { transform: translateX(2px); }
+}
+@media (max-width: 760px) { .nav-indicator { display: none; } }
+
+/* Route arrival: content settles in focus. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-view { animation: route-in 360ms var(--ease-emphasis) both; }
+}
+@keyframes route-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Result arrival choreography: score bars grow from zero row by row, detected symbols ignite. */
+@media (prefers-reduced-motion: no-preference) {
+  .decision-fill { transform-origin: left center; animation: bar-grow 700ms var(--ease-emphasis) both; }
+  .decision-table tbody tr:nth-child(1) .decision-fill { animation-delay: 60ms; }
+  .decision-table tbody tr:nth-child(2) .decision-fill { animation-delay: 110ms; }
+  .decision-table tbody tr:nth-child(3) .decision-fill { animation-delay: 150ms; }
+  .decision-table tbody tr:nth-child(4) .decision-fill { animation-delay: 185ms; }
+  .decision-table tbody tr:nth-child(5) .decision-fill { animation-delay: 215ms; }
+  .decision-table tbody tr:nth-child(n+6) .decision-fill { animation-delay: 240ms; }
+  .decision-threshold { animation: fade-in 400ms ease-out 450ms both; }
+
+  .peak-choices > button { animation: chip-in 520ms var(--ease-emphasis) both; }
+  .peak-choices > :nth-child(2) { animation-delay: 80ms; }
+  .peak-choices > :nth-child(3) { animation-delay: 140ms; }
+  .peak-choices > :nth-child(4) { animation-delay: 190ms; }
+  .peak-choices > :nth-child(n+5) { animation-delay: 230ms; }
+
+  .metric-box { animation: chip-in 480ms var(--ease-emphasis) both; }
+  .metric-grid > :nth-child(2) { animation-delay: 50ms; }
+  .metric-grid > :nth-child(3) { animation-delay: 90ms; }
+  .metric-grid > :nth-child(n+4) { animation-delay: 120ms; }
+}
+@keyframes bar-grow { from { transform: scaleX(0); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes chip-in { from { opacity: 0; transform: translateY(6px) scale(.96); } }
+
+/* Disclosure: diagnostics modules and <details> content settle in when revealed. */
+.diagnostics-options button svg { transition: transform 200ms var(--ease-out); }
+@media (prefers-reduced-motion: no-preference) {
+  .diagnostics-panel > * { animation: reveal-in 220ms var(--ease-out) both; }
+  details[open] > :not(summary) { animation: reveal-in 180ms var(--ease-out) both; }
+  dialog.spectrum-presentation[open] { animation: presentation-in 320ms var(--ease-out) both; }
+  dialog.spectrum-presentation[open]::backdrop { animation: fade-in 320ms ease-out both; }
+  .comparison-metric-grid > * { animation: chip-in 420ms var(--ease-emphasis) both; }
+  .comparison-metric-grid > :nth-child(2) { animation-delay: 40ms; }
+  .comparison-metric-grid > :nth-child(3) { animation-delay: 80ms; }
+  .comparison-metric-grid > :nth-child(n+4) { animation-delay: 110ms; }
+}
+@keyframes reveal-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes presentation-in { from { opacity: 0; transform: scale(.98); } }
+
+/* Detected elements glow in their own colour. */
+.peak-choices > button:not(:first-child) { box-shadow: 0 0 0 0 transparent; transition: box-shadow 220ms var(--ease-out), border-color var(--duration), background-color var(--duration), transform 120ms var(--ease-out); }
+.peak-choices > button[aria-pressed="true"]:not(:first-child),
+.peak-choices > button:not(:first-child):hover { box-shadow: 0 0 18px -4px var(--peak-color, var(--accent)); }
+.detected { box-shadow: 0 0 22px -8px var(--success); }
+.decision-fill { box-shadow: 0 0 10px -2px rgb(103 213 219 / .6); }
+
+/* Clickable cards lift a little and catch light on hover. */
+@media (hover: hover) and (pointer: fine) {
+  .library-item, .line-atlas-card, .run-choice {
+    transition: transform 220ms var(--ease-out), border-color var(--duration), box-shadow 220ms var(--ease-out), background-color var(--duration);
+  }
+  .library-item:hover { border-color: var(--border-strong); box-shadow: 0 14px 30px -20px rgb(0 0 0 / .9); }
+  .line-atlas-card:hover, .run-choice:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -18px rgb(0 0 0 / .9), 0 0 0 1px rgb(103 213 219 / .25);
+  }
+}
+
+/* Element barcodes: each element's reference lines in their own light. */
+.element-barcode { display: block; width: 100%; height: 10px; margin-top: 8px; border-radius: 2px; }
+.element-barcode-ground { fill: rgb(255 255 255 / .04); }
+.element .element-barcode rect:not(.element-barcode-ground) { transition: opacity var(--duration); }
+.element:not(.selected) .element-barcode { opacity: .85; }
+.element.selected .element-barcode { filter: drop-shadow(0 0 3px rgb(255 255 255 / .25)); }
+.element { transition: background-color var(--duration), border-color var(--duration), color var(--duration), transform 120ms var(--ease-out), box-shadow 220ms var(--ease-out); }
+.element.selected { box-shadow: 0 0 22px -10px var(--accent); }
+
+/* Empty states: a mini emission spectrum that ignites once, blue to red. */
+.emission-glyph { width: 70%; height: auto; overflow: visible; }
+.emission-glyph-base { stroke: var(--border-strong); stroke-width: .6; }
+.emission-glyph rect { filter: drop-shadow(0 0 1.2px currentColor); }
+:is(.empty-symbol, .measured-empty > .empty-icon) { background: radial-gradient(circle at 50% 80%, rgb(103 213 219 / .10), transparent 70%), var(--input); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); }
+@media (prefers-reduced-motion: no-preference) {
+  .emission-glyph rect { transform-box: fill-box; transform-origin: bottom; animation: glyph-ignite 520ms var(--ease-emphasis) both; }
+}
+@keyframes glyph-ignite { 0% { opacity: 0; transform: scaleY(.2); } 40% { opacity: 1; filter: brightness(1.8); } }
+
+/* Loading: a spectral ring instead of a single-colour arc. */
+.loading-spinner {
+  border: 0;
+  background: conic-gradient(from 0deg, #6a3dff, #00a6ff, #00e0c6, #d8ff3a, #ff9a2e, #ff4d3a, transparent 85%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation-duration: 700ms;
+}
+
+/* Browser surfaces in the system's light. */
+::selection { background: rgb(103 213 219 / .85); color: var(--accent-ink); }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #2f4450; border: 3px solid transparent; border-radius: 10px; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: #4a6573; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .primary::after { display: none; }
+  .nav-indicator { transition: opacity 200ms; }
+  .loading-spinner { background: conic-gradient(from 0deg, var(--accent), transparent 80%); }
+}
+.element .element-barcode { align-self: stretch; }

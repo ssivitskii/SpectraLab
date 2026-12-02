@@ -1,0 +1,110 @@
+/* Research modules (plasma, assay, transfer, dossier, series, batch assay)
+   share the Photon panel grammar instead of per-component inline styles. */
+
+.card { min-width: 0; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.card-stacked { display: grid; gap: 18px; }
+/* Inside the diagnostics panel a card is a section, not a second frame. */
+.diagnostics-panel .card { padding: 0; background: transparent; border: 0; border-radius: 0; }
+.card-header, .module-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--border);
+}
+.module-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.module-title h2, .module-title h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.015em; line-height: 1.4; }
+.module-title small, .module-subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.module-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.module-tools label, .inline-field { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.module-tools select, .select-compact { width: auto; min-height: 36px; padding: 6px 10px; font-size: 12px; }
+.icon-accent { color: var(--accent); }
+
+.stack { display: grid; gap: 16px; min-width: 0; }
+.stack-sm { display: grid; gap: 10px; min-width: 0; }
+.cluster { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+.cluster-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+.center-state { display: flex; justify-content: center; align-items: center; padding: 32px 16px; color: var(--muted); }
+.form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+.button-small { min-height: 36px; padding: 6px 11px; font-size: 12px; }
+.button-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.button-ghost:hover { background: var(--surface-hover); border-color: var(--border); color: var(--ink); }
+.segmented-control { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 7px; background: var(--input); }
+.segmented-control > button { min-height: 32px; padding: 5px 10px; border-color: transparent; background: transparent; color: var(--muted); font-size: 12px; }
+.segmented-control > button:hover { color: var(--ink); background: var(--surface); }
+.segmented-control > button.button-active, .segmented-control > button[aria-pressed="true"], .segmented-control > button[aria-selected="true"] {
+  background: var(--surface-raised); border-color: var(--border-strong); color: var(--ink);
+}
+@media (pointer: coarse) {
+  .button-small { min-height: 44px; }
+  .segmented-control > button { min-height: 40px; }
+  .module-tools select, .select-compact { min-height: 44px; }
+}
+
+.notice-error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.badge-neutral { color: var(--muted); }
+.status-warning { color: var(--warning); }
+.text-muted { color: var(--muted); }
+.text-subtle { color: var(--subtle); }
+.text-small { font-size: 12px; }
+.text-xs { font-size: 11px; }
+
+/* Metric readouts: label above, tabular value, unit and evidence badges below. */
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.metric-box {
+  display: grid; align-content: start; gap: 6px; min-width: 0; padding: 14px 16px;
+  background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-control);
+}
+.metric-label { color: var(--subtle); font-size: 11px; line-height: 1.5; }
+.metric-value { color: var(--ink); font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metric-value.is-empty { color: var(--subtle); }
+.metric-value-sm { font-size: 16px; }
+.metric-unit { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 400; letter-spacing: 0; }
+.metric-note { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.metric-box .cluster { margin-top: 2px; }
+.metric-box > p { margin: 0; }
+
+/* Nested sunken area inside a panel (one level only). */
+.inset { min-width: 0; padding: 14px; background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.inset-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+.scroll-area { max-height: 240px; overflow: auto; overscroll-behavior: contain; }
+
+/* Compact numeric tables inside modules. */
+.data-table { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.data-table th, .data-table td { padding: 8px 12px; }
+.data-table thead th { position: sticky; top: 0; background: var(--surface); }
+.inset .data-table thead th { background: var(--input); }
+.data-table .num, .data-table td.num, .data-table th.num { text-align: right; }
+.data-table .center { text-align: center; }
+/* Figures, IDs and status chips never break mid-token; the wrapper scrolls instead. */
+.data-table :is(td.num, th.num, td.mono, .badge) { white-space: nowrap; overflow-wrap: normal; }
+.data-table tfoot td, .data-table tfoot th { font-weight: 600; border-top: 1px solid var(--border-strong); }
+
+/* Series chart legend chips. */
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--input); color: var(--muted); font-size: 11px; }
+button.pill { min-height: 32px; padding: 4px 11px; font-weight: 400; }
+button.pill:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-raised); }
+.pill.pill-active, .pill[aria-pressed="true"] { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
+@media (pointer: coarse) { button.pill { min-height: 40px; } }
+.legend-sample { display: inline-block; width: 14px; height: 2px; border-radius: 1px; background: currentColor; }
+
+/* Modal dialog (dossier). Centred, fades and settles from 97%. */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgb(6 11 14 / .72);
+  animation: modal-backdrop-in 200ms var(--ease-out) both;
+}
+.modal {
+  display: flex; flex-direction: column; width: 100%; max-width: 1050px; max-height: min(90dvh, 920px); overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+  animation: modal-in 240ms var(--ease-out) both;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--border); background: var(--surface-raised); }
+.modal-header h2 { display: flex; align-items: center; gap: 10px; }
+.modal-body { flex: 1; min-height: 0; overflow: auto; padding: 22px; overscroll-behavior: contain; }
+@keyframes modal-backdrop-in { from { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: scale(.97) translateY(6px); } }
+@media (max-width: 760px) {
+  .card { padding: 18px; }
+  .modal-backdrop { padding: 0; align-items: stretch; }
+  .modal { max-height: none; border-radius: 0; border: 0; }
+  .modal-header, .modal-body,   .metric-value { font-size: 20px; }
+}
