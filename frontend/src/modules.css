@@ -108,3 +108,27 @@ button.pill:hover { color: var(--ink); border-color: var(--border-strong); backg
   .modal { max-height: none; border-radius: 0; border: 0; }
   .modal-header, .modal-body,   .metric-value { font-size: 20px; }
 }
+
+/* Analysis: everything below the spectrum lives in tabs with a pinned tab bar. */
+.analysis-tabs { min-width: 0; }
+.analysis-tablist {
+  position: sticky; top: 46px; z-index: 5; margin: 0 0 18px; padding-inline: 4px; gap: 22px;
+  background: linear-gradient(180deg, var(--canvas) 70%, rgb(20 32 41 / 0));
+}
+.analysis-tablist [role="tab"] { min-height: 46px; font-size: 14px; font-weight: 500; transition: color var(--duration), border-color var(--duration); }
+.tab-count {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 2px;
+  border-radius: 10px; background: var(--success-soft); color: var(--success); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.analysis-tabpanel { display: grid; gap: 20px; min-width: 0; }
+.analysis-tabpanel[hidden] { display: none; }
+.analysis-tab-empty { display: flex; align-items: center; gap: 12px; padding: 22px; color: var(--muted); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.analysis-tab-empty p { margin: 0; max-width: 64ch; }
+.analysis-tab-empty .icon { color: var(--accent); flex-shrink: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .analysis-tabpanel:not([hidden]) { animation: reveal-in 220ms var(--ease-out) both; }
+}
+@media (max-width: 760px) {
+  .analysis-tablist { top: 36px; gap: 16px; }
+  .analysis-tablist [role="tab"] { font-size: 13px; }
+}

@@ -19,6 +19,7 @@ test("Self-absorption and CF-LIBS card displays doublet optical depth and CF-LIB
   await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
 
   // Self-Absorption Card should be visible
+  await page.getByRole("tab", { name: "Диагностика" }).click();
   await page.getByRole("button", { name: "Самопоглощение", exact: true }).click();
   const card = page.getByTestId("self-absorption-card");
   await expect(card).toBeVisible();
@@ -70,6 +71,7 @@ test("demonstration spectrum runs recognition and reports the measured sodium ra
   expect(computations).toEqual([]);
   await outcome.getByRole("link", { name: "Оценки и пороги" }).click();
   await expect(page.getByRole("region", { name: "Результат распознавания", exact: true })).toBeInViewport();
+  await page.getByRole("tab", { name: "Диагностика" }).click();
   await page.getByRole("button", { name: "Самопоглощение", exact: true }).click();
   const sodium = page.getByRole("article").filter({ hasText: "Na I 589.16" });
   await expect(sodium.getByText("Отношение вне модели")).toBeVisible();

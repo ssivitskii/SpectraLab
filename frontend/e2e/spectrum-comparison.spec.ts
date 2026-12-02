@@ -40,6 +40,7 @@ test("compare a generated pair, inspect the difference, export it and reopen thr
   await page.getByRole("button", { name: "Наложение", exact: true }).click();
   await page.getByRole("region", {name: "График сравнения"}).screenshot({path: info.outputPath("comparison.png")});
   await page.getByRole("link", { name: "Анализ спектра A" }).click();
+  await page.getByRole("tab", { name: "Библиотека" }).click();
   const library = page.getByRole("region", { name: "Последние спектры" });
   await expect(library.locator("li").filter({hasText: report.right_label})).toBeVisible();
   await library.locator("li").filter({hasText: report.right_label}).getByRole("link", { name: /Сравнить/ }).click();

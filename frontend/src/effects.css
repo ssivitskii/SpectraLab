@@ -186,6 +186,13 @@ body {
 }
 @keyframes glyph-ignite { 0% { opacity: 0; transform: scaleY(.2); } 40% { opacity: 1; filter: brightness(1.8); } }
 
+/* Crosshair over spectrum plots: follows the pointer, wavelength shown in the navigator. */
+.chart { position: relative; }
+.chart-crosshair {
+  position: absolute; left: 0; width: 1px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(228 237 241 / .5) 15%, rgb(228 237 241 / .5) 85%, transparent);
+}
+
 /* Loading: a spectral ring instead of a single-colour arc. */
 .loading-spinner {
   border: 0;

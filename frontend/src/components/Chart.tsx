@@ -7,6 +7,7 @@ import "./peak-chart.css";
 import { displaySeries } from "./plotData";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import { wavelengthToCss } from "../lib/spectralColor";
+import { SpectrumNavigator } from "./SpectrumNavigator";
 import type { Spectrum, Prediction } from "../api/client";
 const emptyLayout: Partial<Layout> = {};
 /** Thin band along the bottom of the plot: the perceived colour of each visible wavelength. */
@@ -36,13 +37,17 @@ export function Chart({
   label = "График",
   onHover,
   onRelayout,
+  onCursor,
 }: {
   data: Data[];
   layout?: Partial<Layout>;
   label?: string;
   onHover?: (event: PlotHoverEvent) => void;
   onRelayout?: (event: PlotRelayoutEvent) => void;
+  /** x value under the pointer anywhere in the plot area (null when outside). */
+  onCursor?: (x: number | null) => void;
 }) {
+  const [crosshair, setCrosshair] = useState<{ left: number; top: number; height: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [engine, setEngine] = useState<typeof import("plotly.js") | null>(null);
@@ -122,13 +127,50 @@ export function Chart({
       cancelled = true;
     };
   }, [data, layout, engine]);
+  const track = (clientX: number, clientY: number) => {
+    const node = ref.current as (HTMLDivElement & { _fullLayout?: PlotGeometry }) | null;
+    const xaxis = node?._fullLayout?.xaxis, yaxis = node?._fullLayout?.yaxis;
+    if (!node || !onCursor || !xaxis?.range || !yaxis) return;
+    const rect = node.getBoundingClientRect();
+    const px = clientX - rect.left - xaxis._offset;
+    const py = clientY - rect.top - yaxis._offset;
+    if (px < 0 || px > xaxis._length || py < 0 || py > yaxis._length) {
+      setCrosshair(null);
+      onCursor(null);
+      return;
+    }
+    const [low, high] = xaxis.range.map(Number);
+    setCrosshair({ left: xaxis._offset + px, top: yaxis._offset, height: yaxis._length });
+    onCursor(low + (px / xaxis._length) * (high - low));
+  };
   return (
-    <div className="chart" role="region" aria-label={label}>
+    <div className="chart" role="region" aria-label={label}
+      onMouseMove={onCursor ? (event) => track(event.clientX, event.clientY) : undefined}
+      onMouseLeave={onCursor ? () => { setCrosshair(null); onCursor(null); } : undefined}>
       {error && <p role="alert">{error}</p>}
       <div ref={ref} className="chart-plot" />
+      {crosshair && <span className="chart-crosshair" aria-hidden="true"
+        style={{ transform: `translateX(${crosshair.left}px)`, top: crosshair.top, height: crosshair.height }} />}
     </div>
   );
 }
+/** Subset of Plotly's computed layout used to map the pointer to axis values. */
+type PlotGeometry = {
+  xaxis?: { range?: [number | string, number | string]; _offset: number; _length: number };
+  yaxis?: { _offset: number; _length: number };
+};
+/** Matched reference line within 2 nm of the hovered wavelength, if any. */
+function nearestLine(prediction: Prediction | undefined, nm: number | null) {
+  if (!prediction || nm == null) return null;
+  let best: { element: string; nm: number } | null = null;
+  let distance = 2;
+  for (const line of prediction.matched_reference_lines) {
+    const gap = Math.abs(line.wavelength_nm - nm);
+    if (gap <= distance) { distance = gap; best = { element: line.element, nm: line.wavelength_nm }; }
+  }
+  return best;
+}
+
 export function SpectrumChart({
   spectrum,
   prediction,
@@ -153,7 +195,8 @@ export function SpectrumChart({
     [active, setActive] = useState<number | null>(null);
   const [range, setRange] = useState<[number, number] | undefined>(),
     [reset, setReset] = useState(0),
-    [dragmode, setDragmode] = useState<"zoom" | "pan">("zoom");
+    [dragmode, setDragmode] = useState<"zoom" | "pan">("zoom"),
+    [hoverNm, setHoverNm] = useState<number | null>(null);
   const axisUnits = spectrum.units ?? units;
   const displayUnits = axisUnits === "nm" ? "нм" : axisUnits;
   const wavelengthMedium = spectrum.wavelength_medium ?? spectrum.parameters.wavelength_medium ?? medium;
@@ -367,9 +410,19 @@ export function SpectrumChart({
         data={data}
         layout={layout}
         label="Спектр образца"
+        onCursor={setHoverNm}
         onRelayout={(event) => {
           if (event.dragmode === "zoom" || event.dragmode === "pan")
             setDragmode(event.dragmode);
+          // Keep the navigator in step with zooming and panning on the plot itself.
+          const changes = event as Record<string, unknown>;
+          const low = changes["xaxis.range[0]"], high = changes["xaxis.range[1]"];
+          if (typeof low === "number" && typeof high === "number") {
+            if (focus) changeFocus(null);
+            setRange(current => current && current[0] === low && current[1] === high ? current : [low, high]);
+          } else if (changes["xaxis.autorange"] === true) {
+            setRange(undefined);
+          }
         }}
         onHover={(event) => {
           const point = event.points?.find(
@@ -381,6 +434,22 @@ export function SpectrumChart({
           }
         }}
       />
+      {!presentation && spectrum.wavelength_nm.length > 1 && (
+        <SpectrumNavigator
+          wavelength={spectrum.wavelength_nm}
+          intensity={spectrum.intensity}
+          view={zoom ?? range}
+          unitsLabel={displayUnits}
+          hoverNm={hoverNm}
+          nearest={nearestLine(prediction, hoverNm)}
+          onChange={(next) => {
+            if (!next) { changeFocus(null); return; }
+            if (focus) changeFocus(null);
+            setDraft(undefined);
+            setRange(next);
+          }}
+        />
+      )}
       {groups.size > 0 && !focus && (
         <section className="line-atlas" aria-label="Карта сопоставленных линий">
           <div className="line-atlas-heading">

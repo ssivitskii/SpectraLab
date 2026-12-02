@@ -19,6 +19,7 @@ test("Quantitative assay card displays oxide predictions, conformal intervals an
   await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
 
   // Quantitative Assay Card should be rendered
+  await page.getByRole("tab", { name: "Диагностика" }).click();
   await page.getByRole("button", { name: "Состав оксидов", exact: true }).click();
   const assayCard = page.getByTestId("quantitative-assay-card");
   await expect(assayCard).toBeVisible();

@@ -19,6 +19,8 @@ test("Measurement Dossier modal generates comprehensive report and line attribut
   await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
 
   // Button to generate dossier should be visible
+  // Diagnostics and the dossier live in the "Диагностика" tab under the spectrum.
+  await page.getByRole("tab", { name: "Диагностика" }).click();
   const dossierBtn = page.getByTestId("generate-dossier-btn");
   await expect(dossierBtn).toBeVisible();
 

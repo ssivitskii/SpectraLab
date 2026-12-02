@@ -19,6 +19,7 @@ test("Calibration transfer card displays PDS profiles, applies transformation an
   await page.goto(`/analysis?spectrum=${spectrum.spectrum_id}`);
 
   // Calibration Transfer Card should be rendered
+  await page.getByRole("tab", { name: "Диагностика" }).click();
   await page.getByRole("button", { name: "Калибровочный перенос", exact: true }).click();
   const transferCard = page.getByTestId("calibration-transfer-card");
   await expect(transferCard).toBeVisible();

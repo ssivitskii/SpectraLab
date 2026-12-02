@@ -1,0 +1,24 @@
+/* Overview of the full range with a draggable window; mirrors the chart's x range. */
+.spectrum-navigator { margin: 4px 0 14px; min-width: 0; }
+.spectrum-navigator-readout {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  min-height: 28px; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.spectrum-navigator-readout b { color: var(--ink); font-weight: 500; }
+.spectrum-navigator-readout > span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.spectrum-navigator-hover i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+button.spectrum-navigator-reset { min-height: 28px; padding: 2px 9px; margin-left: 6px; font-size: 11px; }
+.spectrum-navigator-track {
+  position: relative; height: 56px; overflow: hidden; cursor: crosshair; touch-action: none; user-select: none;
+  background: var(--input); border: 1px solid var(--border); border-radius: var(--radius-control);
+}
+.spectrum-navigator-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spectrum-navigator-track svg { display: block; width: 100%; height: 100%; }
+.spectrum-navigator-shade { fill: rgb(10 16 20 / .62); }
+.spectrum-navigator-window { fill: rgb(103 213 219 / .06); stroke: var(--accent); stroke-width: 1.5; cursor: grab; }
+.spectrum-navigator-track:active .spectrum-navigator-window { cursor: grabbing; }
+.spectrum-navigator-handle {
+  position: absolute; top: 50%; width: 6px; height: 22px; margin-left: -3px; transform: translateY(-50%);
+  border-radius: 3px; background: var(--accent); box-shadow: 0 0 10px rgb(103 213 219 / .7); pointer-events: none;
+}
+@media (pointer: coarse) { .spectrum-navigator-track { height: 64px; } }

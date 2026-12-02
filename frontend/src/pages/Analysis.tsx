@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PeakSelection } from "../components/peakExamples";
 import { SpectrumLibrary } from "../components/SpectrumLibrary";
 import { SpectrumDiagnostics } from "../components/SpectrumDiagnostics";
@@ -66,6 +67,9 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
     }
   }, [search, setSearch, workspaceKey]);
   const onPresentationChange = (open: boolean) => updateParams({ view: open ? "presentation" : null });
+  const requestedTab = search.get("tab");
+  const tab: AnalysisTab = analysisTabs.some(([key]) => key === requestedTab) ? requestedTab as AnalysisTab : "result";
+  const onTabChange = (next: AnalysisTab) => updateParams({ tab: next === "result" ? null : next });
   const onSelect = (spectrum: string) => setSearch({ spectrum });
   const setSelectedLine = (selection: PeakSelection | null) => updateParams({
     peak: selection?.symbol ?? null,
@@ -237,7 +241,18 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
     </>
   );
   return (
-    <div className={`workspace analysis-workspace ${id ? "has-spectrum" : "select-spectrum"}`}>
+    <div className={`workspace analysis-workspace ${id ? "has-spectrum" : "select-spectrum"}`}
+      onClickCapture={(event) => {
+        // In-page links open the tab that holds their target before the browser scrolls to it.
+        const href = event.target instanceof Element ? event.target.closest("a")?.getAttribute("href") : null;
+        const target = href === "#recognition-results" ? "result" : href === "#spectrum-library" ? "library" : null;
+        if (target && spectrum.data) {
+          event.preventDefault();
+          onTabChange(target);
+          const anchor = target === "result" ? "recognition-results" : "spectrum-library";
+          requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView?.({ block: "start" }));
+        }
+      }}>
       <aside className="panel controls" aria-label="Ввод и распознавание">
         <section className="control-section">
           <div className="section-heading">
@@ -397,6 +412,10 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
           selectedLine={selectedLine} onSelectLine={setSelectedLine}
           onRecognize={recognize} onExit={() => onPresentationChange(false)}
         />}
+        {spectrum.data ? (
+          <AnalysisTabs tab={tab} onChange={onTabChange}
+            detected={result?.detected_elements.length}
+            result={<>
         {attempt && ready.length > 1 && (
           <p className="notice">
             Сравнивайте обнаруженный состав. Оценки разных типов имеют
@@ -431,16 +450,75 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
               {query.data && <PredictionResult result={query.data} />}
             </section>
           ))}
-        {spectrum.data && (
-          <SpectrumDiagnostics key={id} spectrumId={id}
-            wavelengthNm={spectrum.data.wavelength_nm} intensity={spectrum.data.intensity}
-            medium={spectrum.data.parameters.wavelength_medium === "air" ? "air" : "vacuum"} />
+        {!resultQueries.length && (
+          <div className="analysis-tab-empty">
+            <Icon name="play" size={18} />
+            <p>Запустите распознавание в панели «Распознавание»: здесь появятся оценки, пороги и решение по каждому элементу.</p>
+          </div>
         )}
-        <div id="spectrum-library"><SpectrumLibrary activeId={id || undefined} /></div>
+            </>}
+            diagnostics={<SpectrumDiagnostics key={id} spectrumId={id}
+              wavelengthNm={spectrum.data.wavelength_nm} intensity={spectrum.data.intensity}
+              medium={spectrum.data.parameters.wavelength_medium === "air" ? "air" : "vacuum"} />}
+            library={<div id="spectrum-library"><SpectrumLibrary activeId={id || undefined} /></div>}
+          />
+        ) : (
+          <div id="spectrum-library"><SpectrumLibrary activeId={id || undefined} /></div>
+        )}
       </div>
     </div>
   );
 }
+type AnalysisTab = "result" | "diagnostics" | "library";
+const analysisTabs: [AnalysisTab, string][] = [
+  ["result", "Результат"],
+  ["diagnostics", "Диагностика"],
+  ["library", "Библиотека"],
+];
+
+/** Everything below the spectrum lives in tabs, so the spectrum stays the page's anchor. */
+function AnalysisTabs({ tab, onChange, detected, result, diagnostics, library }: {
+  tab: AnalysisTab;
+  onChange: (tab: AnalysisTab) => void;
+  detected?: number;
+  result: ReactNode;
+  diagnostics: ReactNode;
+  library: ReactNode;
+}) {
+  const panels: Record<AnalysisTab, ReactNode> = { result, diagnostics, library };
+  const focusTab = (index: number) => {
+    const [key] = analysisTabs[(index + analysisTabs.length) % analysisTabs.length];
+    onChange(key);
+    document.getElementById(`analysis-tab-${key}`)?.focus();
+  };
+  return (
+    <section className="analysis-tabs" aria-label="Результаты и инструменты">
+      <div className="view-tabs analysis-tablist" role="tablist" aria-label="Разделы анализа">
+        {analysisTabs.map(([key, label], index) => (
+          <button key={key} type="button" role="tab" id={`analysis-tab-${key}`}
+            aria-selected={tab === key} aria-controls={`analysis-panel-${key}`} tabIndex={tab === key ? 0 : -1}
+            onClick={() => onChange(key)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight") { event.preventDefault(); focusTab(index + 1); }
+              if (event.key === "ArrowLeft") { event.preventDefault(); focusTab(index - 1); }
+              if (event.key === "Home") { event.preventDefault(); focusTab(0); }
+              if (event.key === "End") { event.preventDefault(); focusTab(analysisTabs.length - 1); }
+            }}>
+            {label}
+            {key === "result" && detected != null && <span className="tab-count" aria-label={`найдено элементов: ${detected}`}>{detected}</span>}
+          </button>
+        ))}
+      </div>
+      {analysisTabs.map(([key]) => (
+        <div key={key} role="tabpanel" id={`analysis-panel-${key}`} aria-labelledby={`analysis-tab-${key}`}
+          className="analysis-tabpanel" hidden={tab !== key}>
+          {panels[key]}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function SpectrumMetadata({ spectrum }: { spectrum: Spectrum; }) {
   const client = useQueryClient();
   const [metadata, setMetadata] = useState<MeasurementMetadata>(
