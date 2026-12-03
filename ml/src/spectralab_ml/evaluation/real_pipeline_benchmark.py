@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import re
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -39,13 +40,15 @@ def digest(path: Path) -> str:
 
 
 def connected_groups(records: list[dict]) -> list[list[str]]:
-    """Keep connected materials, published aliases, families and sessions together."""
+    """Keep connected materials, aliases, families, sessions and input bytes together."""
     groups: list[tuple[set[tuple[str, str]], list[str]]] = []
     for record in records:
         keys = {(k, record[k]) for k in ("physical_sample_id", "family_id", "session_id")}
         alias = re.sub(r"[^a-z0-9]", "", record["composition_row"]["Sample Name"].lower())
         if alias:
             keys.add(("published_name", alias))
+        if checksum := record.get("input_sha256"):
+            keys.add(("input_sha256", checksum))
         members = [record["measurement_id"]]
         for other, ids in groups[:]:
             if keys & other:
@@ -204,16 +207,29 @@ class RealPipelineBenchmark:
         records = [r for r in records if r["status"] == "downloaded"]
         splits = assign_splits(records)
         rows, manifest = [], []
+        evaluation_qc = {}
         for r in records:
             if digest(self.root / r["label_local_relative_path"]) != r["label_sha256"]:
                 raise ValueError(f"PDS label checksum mismatch for {r['measurement_id']}")
             wave, shots, _ = read_chemcam_ccs_shots(
                 self.root / r["local_relative_path"], r["input_sha256"]
             )
-            agg = aggregate_shot_series(wave, shots[5:])
+            retained_shots = shots[5:]
+            agg = aggregate_shot_series(wave, retained_shots)
             if compositions[r["composition_row_number"] - 2] != r["composition_row"]:
                 raise ValueError("Assay row does not match pinned chemistry")
             ident = r["measurement_id"]
+            median = None
+            if splits[ident] == "evaluation":
+                median = np.median(retained_shots, axis=0)
+                evaluation_qc[ident] = {
+                    "retained_shots": len(retained_shots),
+                    "rejected": [
+                        {"shot_number": shot["shot_index"] + 6, "reasons": shot["reasons"]}
+                        for shot in agg.receipt["shots"]
+                        if shot["status"] == "rejected_quality"
+                    ],
+                }
             truth = {
                 sp: float(r["composition_row"][sp])
                 for sp in SPECIES_LINES
@@ -248,6 +264,7 @@ class RealPipelineBenchmark:
                     "truth": truth,
                     "wave": wave,
                     "single": shots[5].copy(),
+                    "median": median,
                     "aggregate": agg.intensity,
                     "features": {
                         sp: extract_species_line_features(
@@ -289,10 +306,11 @@ class RealPipelineBenchmark:
         out.mkdir(exist_ok=True, parents=True)
         write_json(out / CALIBRATION_FILE.name, artifact)
         eval_rows = [r for r in rows if r["split"] == "evaluation"][:max_standards]
-        predictions, physical, silica_comparison = [], [], []
+        predictions, physical, silica_comparison, aggregation_comparison = [], [], [], []
         for row in eval_rows:
             wave, aggregate = row["wave"], row["aggregate"]
             single = {p.species: p for p in model.predict(wave, row["single"]).predictions}
+            median = {p.species: p for p in model.predict(wave, row["median"]).predictions}
             combined = {}
             if aggregate is not None:
                 combined = {p.species: p for p in model.predict(wave, aggregate).predictions}
@@ -347,6 +365,13 @@ class RealPipelineBenchmark:
                         "low": p.lower_wt_percent if p else None,
                         "high": p.upper_wt_percent if p else None,
                         "status": p.status if p else "insufficient_series",
+                    }
+                )
+                aggregation_comparison.append(
+                    {
+                        **predictions[-1],
+                        "median": median[sp].value_wt_percent,
+                        "median_status": median[sp].status,
                     }
                 )
         by_oxide = {}
@@ -409,6 +434,39 @@ class RealPipelineBenchmark:
             writer = csv.DictWriter(stream, fieldnames=list(predictions[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(predictions)
+        compared = ("single_shot", "median", "aggregate")
+        aggregation_metrics = {}
+        for sp in SPECIES_LINES:
+            eligible = [row for row in aggregation_comparison if row["oxide"] == sp]
+            paired = [row for row in eligible if all(row[key] is not None for key in compared)]
+            aggregation_metrics[sp] = {
+                "all": {key: metrics(eligible, key) for key in compared},
+                "paired": {key: metrics(paired, key) for key in compared},
+            }
+        qc = {row["id"]: evaluation_qc[row["id"]] for row in eval_rows}
+        rejected = [shot for series in qc.values() for shot in series["rejected"]]
+        write_json(
+            out / "shot_aggregation_comparison.json",
+            {
+                "scope": summary["scope"],
+                "model_sha256": summary["model_sha256"],
+                "discard_first_shots": summary["discard_first_shots"],
+                "aggregation": {
+                    "single_shot": "shot_6",
+                    "median": "pointwise_median_of_shots_6_onward",
+                    "aggregate": "pointwise_median_of_qc_accepted_shots",
+                },
+                "qc_policy": summary["qc_policy"],
+                "retained_shots": sum(series["retained_shots"] for series in qc.values()),
+                "rejected_shots": len(rejected),
+                "rejection_reasons": dict(
+                    Counter(reason for shot in rejected for reason in shot["reasons"])
+                ),
+                "qc_by_measurement": qc,
+                "oxide_metrics": aggregation_metrics,
+                "predictions": aggregation_comparison,
+            },
+        )
         return summary
 
 

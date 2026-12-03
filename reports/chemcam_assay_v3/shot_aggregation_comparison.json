@@ -1,0 +1,2328 @@
+{
+  "scope": "measured_development",
+  "model_sha256": "2fae9979a5a31a2dcb40177ab25c0c661a18be23f4f06000fb921c04bee50b69",
+  "discard_first_shots": 5,
+  "aggregation": {
+    "single_shot": "shot_6",
+    "median": "pointwise_median_of_shots_6_onward",
+    "aggregate": "pointwise_median_of_qc_accepted_shots"
+  },
+  "qc_policy": {
+    "min_snr": 3.0,
+    "min_accepted_shots": 2,
+    "saturation_ceiling": null,
+    "outlier_mad_z": 6.0
+  },
+  "retained_shots": 1035,
+  "rejected_shots": 47,
+  "rejection_reasons": {
+    "shape_outlier": 47
+  },
+  "qc_by_measurement": {
+    "development:agv2:2013_08_06_164544_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:dh4909:2013_08_06_201331_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 29,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 50,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:dh4912:2013_08_06_205452_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 9,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:g6mt:2013_10_16_153546_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 27,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 37,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 38,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 45,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:gbw07108:2013_08_07_145511_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:gbw07113:2013_08_07_151957_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 15,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:gbw07114:2013_08_07_153343_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 9,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 26,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 28,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 29,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 33,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 37,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 50,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:gbw07216a:2013_08_07_154520_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 41,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:gbw07217a:2013_08_07_155609_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 9,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 14,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 23,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:gbw07306:2013_08_07_190300_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:gbw07309:2013_08_07_191307_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:igs29:2013_08_15_195541_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 20,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:jsc1465:2013_09_19_141107_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:mi5:2013_10_25_145130_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 8,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 37,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:mix5o:2013_10_22_193840_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 10,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 12,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 13,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 15,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 22,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 24,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 25,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 29,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 30,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 37,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 38,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 39,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 45,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 48,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:mn45:2013_10_25_150703_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 35,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:mnfn:2013_10_25_151514_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:mnk:2013_10_25_152544_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 32,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 40,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 46,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 47,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:ncsdc47008:2013_08_15_182618_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 8,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 34,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 35,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 37,
+          "reasons": [
+            "shape_outlier"
+          ]
+        },
+        {
+          "shot_number": 44,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:ncsdc47009:2013_08_15_183622_ccs": {
+      "retained_shots": 45,
+      "rejected": [
+        {
+          "shot_number": 45,
+          "reasons": [
+            "shape_outlier"
+          ]
+        }
+      ]
+    },
+    "development:oreas170a:2013_08_15_194519_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:sarm16:2013_08_15_184636_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    },
+    "development:sarm17:2013_08_06_160434_ccs": {
+      "retained_shots": 45,
+      "rejected": []
+    }
+  },
+  "oxide_metrics": {
+    "FeOT": {
+      "all": {
+        "single_shot": {
+          "eligible": 22,
+          "reported": 18,
+          "mae": 4.672942964463372,
+          "rmse": 5.728997579776919,
+          "bias": -0.8722860733594847
+        },
+        "median": {
+          "eligible": 22,
+          "reported": 18,
+          "mae": 4.35461165075884,
+          "rmse": 5.058834569220023,
+          "bias": -1.0719720460107702
+        },
+        "aggregate": {
+          "eligible": 22,
+          "reported": 18,
+          "mae": 4.06379900777118,
+          "rmse": 4.8324426098213005,
+          "bias": -0.8599542471793017
+        }
+      },
+      "paired": {
+        "single_shot": {
+          "eligible": 18,
+          "reported": 18,
+          "mae": 4.672942964463372,
+          "rmse": 5.728997579776919,
+          "bias": -0.8722860733594847
+        },
+        "median": {
+          "eligible": 18,
+          "reported": 18,
+          "mae": 4.35461165075884,
+          "rmse": 5.058834569220023,
+          "bias": -1.0719720460107702
+        },
+        "aggregate": {
+          "eligible": 18,
+          "reported": 18,
+          "mae": 4.06379900777118,
+          "rmse": 4.8324426098213005,
+          "bias": -0.8599542471793017
+        }
+      }
+    },
+    "MgO": {
+      "all": {
+        "single_shot": {
+          "eligible": 22,
+          "reported": 17,
+          "mae": 2.003181424160121,
+          "rmse": 3.2631288078686955,
+          "bias": -0.8488245598233274
+        },
+        "median": {
+          "eligible": 22,
+          "reported": 17,
+          "mae": 1.4180839520048925,
+          "rmse": 2.3957003517873634,
+          "bias": -0.3267441428169177
+        },
+        "aggregate": {
+          "eligible": 22,
+          "reported": 17,
+          "mae": 1.4158303994789367,
+          "rmse": 2.4031884557925007,
+          "bias": -0.3400125796454406
+        }
+      },
+      "paired": {
+        "single_shot": {
+          "eligible": 16,
+          "reported": 16,
+          "mae": 1.5938678926145862,
+          "rmse": 2.5965851862318132,
+          "bias": -0.367363724256743
+        },
+        "median": {
+          "eligible": 16,
+          "reported": 16,
+          "mae": 1.3941976005941599,
+          "rmse": 2.428071596522305,
+          "bias": -0.4596822501540131
+        },
+        "aggregate": {
+          "eligible": 16,
+          "reported": 16,
+          "mae": 1.3918032010353323,
+          "rmse": 2.435921215371074,
+          "bias": -0.4737799642843187
+        }
+      }
+    },
+    "CaO": {
+      "all": {
+        "single_shot": {
+          "eligible": 22,
+          "reported": 21,
+          "mae": 3.334572372837525,
+          "rmse": 4.983313305268175,
+          "bias": 0.13142789159424165
+        },
+        "median": {
+          "eligible": 22,
+          "reported": 21,
+          "mae": 2.5745077842769644,
+          "rmse": 3.9629938576798684,
+          "bias": 0.44411123646592426
+        },
+        "aggregate": {
+          "eligible": 22,
+          "reported": 21,
+          "mae": 2.526280156355079,
+          "rmse": 3.8381864908632655,
+          "bias": 0.34413962030051676
+        }
+      },
+      "paired": {
+        "single_shot": {
+          "eligible": 20,
+          "reported": 20,
+          "mae": 3.294917442337187,
+          "rmse": 5.022270272123478,
+          "bias": -0.06838426296826006
+        },
+        "median": {
+          "eligible": 20,
+          "reported": 20,
+          "mae": 2.5351101201575856,
+          "rmse": 3.9906489585739116,
+          "bias": 0.2981937449559943
+        },
+        "aggregate": {
+          "eligible": 20,
+          "reported": 20,
+          "mae": 2.5228767798941143,
+          "rmse": 3.88995209737797,
+          "bias": 0.2316292170368243
+        }
+      }
+    },
+    "TiO2": {
+      "all": {
+        "single_shot": {
+          "eligible": 14,
+          "reported": 9,
+          "mae": 0.5426359629828386,
+          "rmse": 0.7990021502694489,
+          "bias": -0.07096532271380362
+        },
+        "median": {
+          "eligible": 14,
+          "reported": 11,
+          "mae": 0.4969176778285611,
+          "rmse": 0.7027564392882066,
+          "bias": 0.0011507650635149893
+        },
+        "aggregate": {
+          "eligible": 14,
+          "reported": 11,
+          "mae": 0.48041620623791803,
+          "rmse": 0.6885129488727768,
+          "bias": -0.012764888921624962
+        }
+      },
+      "paired": {
+        "single_shot": {
+          "eligible": 9,
+          "reported": 9,
+          "mae": 0.5426359629828386,
+          "rmse": 0.7990021502694489,
+          "bias": -0.07096532271380362
+        },
+        "median": {
+          "eligible": 9,
+          "reported": 9,
+          "mae": 0.48717599497427877,
+          "rmse": 0.7194425041467796,
+          "bias": -0.11876134284966665
+        },
+        "aggregate": {
+          "eligible": 9,
+          "reported": 9,
+          "mae": 0.4819065772009745,
+          "rmse": 0.718741143471832,
+          "bias": -0.1208703168829114
+        }
+      }
+    },
+    "SiO2": {
+      "all": {
+        "single_shot": {
+          "eligible": 23,
+          "reported": 16,
+          "mae": 12.127632589063635,
+          "rmse": 17.442785830705148,
+          "bias": 3.6102692953095796
+        },
+        "median": {
+          "eligible": 23,
+          "reported": 17,
+          "mae": 11.46594330713986,
+          "rmse": 16.273802753653847,
+          "bias": 3.621998333085792
+        },
+        "aggregate": {
+          "eligible": 23,
+          "reported": 18,
+          "mae": 11.152082534573472,
+          "rmse": 15.986897339010234,
+          "bias": 3.5068204709395863
+        }
+      },
+      "paired": {
+        "single_shot": {
+          "eligible": 16,
+          "reported": 16,
+          "mae": 12.127632589063635,
+          "rmse": 17.442785830705148,
+          "bias": 3.6102692953095796
+        },
+        "median": {
+          "eligible": 16,
+          "reported": 16,
+          "mae": 12.178915160265099,
+          "rmse": 16.77464556869038,
+          "bias": 3.8447236253326524
+        },
+        "aggregate": {
+          "eligible": 16,
+          "reported": 16,
+          "mae": 12.438255894947256,
+          "rmse": 16.95362725987343,
+          "bias": 3.909836073359134
+        }
+      }
+    },
+    "Al2O3": {
+      "all": {
+        "single_shot": {
+          "eligible": 22,
+          "reported": 21,
+          "mae": 5.482774281354881,
+          "rmse": 6.14393553461606,
+          "bias": 1.2545599075465899
+        },
+        "median": {
+          "eligible": 22,
+          "reported": 21,
+          "mae": 5.12165441175416,
+          "rmse": 5.577843183303889,
+          "bias": 0.9163728203102188
+        },
+        "aggregate": {
+          "eligible": 22,
+          "reported": 21,
+          "mae": 5.149430247279674,
+          "rmse": 5.603927726933135,
+          "bias": 0.9215756055451576
+        }
+      },
+      "paired": {
+        "single_shot": {
+          "eligible": 20,
+          "reported": 20,
+          "mae": 5.4463293114881015,
+          "rmse": 6.140529012362617,
+          "bias": 1.0067042189893955
+        },
+        "median": {
+          "eligible": 20,
+          "reported": 20,
+          "mae": 5.057623551516245,
+          "rmse": 5.533398342232925,
+          "bias": 0.6420778805001064
+        },
+        "aggregate": {
+          "eligible": 20,
+          "reported": 20,
+          "mae": 5.087199977966266,
+          "rmse": 5.561476573983792,
+          "bias": 0.6479526041450239
+        }
+      }
+    }
+  },
+  "predictions": [
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "oxide": "FeOT",
+      "truth": 6.02,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "oxide": "MgO",
+      "truth": 1.79,
+      "single_shot": 1.1034910184897833,
+      "single_status": "in_domain",
+      "aggregate": 1.4407101287651496,
+      "low": 0.0,
+      "high": 20.15714841063273,
+      "status": "in_domain",
+      "median": 1.4407101287651494,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "oxide": "CaO",
+      "truth": 5.2,
+      "single_shot": 5.063742797938519,
+      "single_status": "in_domain",
+      "aggregate": 4.567982590897554,
+      "low": 0.0,
+      "high": 15.620824892307997,
+      "status": "in_domain",
+      "median": 4.567982590897554,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "oxide": "TiO2",
+      "truth": 1.05,
+      "single_shot": 0.5364728169374212,
+      "single_status": "in_domain",
+      "aggregate": 0.5374774700824148,
+      "low": 0.0,
+      "high": 3.3943405829989803,
+      "status": "in_domain",
+      "median": 0.5374774700824149,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "oxide": "SiO2",
+      "truth": 59.3,
+      "single_shot": 57.64646892204978,
+      "single_status": "in_domain",
+      "aggregate": 57.058135670330934,
+      "low": 14.54801256800748,
+      "high": 99.56825877265439,
+      "status": "in_domain",
+      "median": 57.058135670330934,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+      "oxide": "Al2O3",
+      "truth": 16.91,
+      "single_shot": 7.5488061838442375,
+      "single_status": "in_domain",
+      "aggregate": 7.396136332778056,
+      "low": 0.0,
+      "high": 19.03654343108091,
+      "status": "in_domain",
+      "median": 7.396136332778056,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "oxide": "FeOT",
+      "truth": 5.88,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "oxide": "MgO",
+      "truth": 56.14,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "oxide": "CaO",
+      "truth": 0.48,
+      "single_shot": 1.4663265291650653,
+      "single_status": "in_domain",
+      "aggregate": 1.7490515801194588,
+      "low": 0.0,
+      "high": 12.801893881529903,
+      "status": "in_domain",
+      "median": 1.7793382078239521,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "oxide": "SiO2",
+      "truth": 35.85,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.37,
+      "single_shot": 6.512882946025862,
+      "single_status": "in_domain",
+      "aggregate": 6.550374658380645,
+      "low": 0.0,
+      "high": 18.1907817566835,
+      "status": "in_domain",
+      "median": 6.550546013707535,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "oxide": "FeOT",
+      "truth": 6.52,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "oxide": "MgO",
+      "truth": 49.18,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "oxide": "CaO",
+      "truth": 0.08,
+      "single_shot": 1.531676980573382,
+      "single_status": "in_domain",
+      "aggregate": 1.3238727063523146,
+      "low": 0.0,
+      "high": 12.376715007762758,
+      "status": "in_domain",
+      "median": 1.3217174508388954,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "oxide": "SiO2",
+      "truth": 41.6,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.43,
+      "single_shot": 6.758674991184447,
+      "single_status": "in_domain",
+      "aggregate": 6.659024221181263,
+      "low": 0.0,
+      "high": 18.299431319484118,
+      "status": "in_domain",
+      "median": 6.660067330328453,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "oxide": "FeOT",
+      "truth": 6.73,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 2.109151147540887,
+      "low": 0.0,
+      "high": 20.114017859692503,
+      "status": "in_domain",
+      "median": 0.8458181031882308,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "oxide": "MgO",
+      "truth": 2.99,
+      "single_shot": 4.119830311121439,
+      "single_status": "in_domain",
+      "aggregate": 4.693621539929476,
+      "low": 0.0,
+      "high": 23.410059821797056,
+      "status": "in_domain",
+      "median": 4.714723752299145,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "oxide": "CaO",
+      "truth": 1.17,
+      "single_shot": 1.7409324117207838,
+      "single_status": "in_domain",
+      "aggregate": 1.9531550948759977,
+      "low": 0.0,
+      "high": 13.00599739628644,
+      "status": "in_domain",
+      "median": 1.985317439262474,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "oxide": "TiO2",
+      "truth": 0.61,
+      "single_shot": 0.8669800201878152,
+      "single_status": "in_domain",
+      "aggregate": 0.717336906991933,
+      "low": 0.0,
+      "high": 3.5742000199084987,
+      "status": "in_domain",
+      "median": 0.7442384327010134,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "oxide": "SiO2",
+      "truth": 60.72,
+      "single_shot": 61.93219742170936,
+      "single_status": "in_domain",
+      "aggregate": 61.20475094444131,
+      "low": 18.694627842117853,
+      "high": 100.0,
+      "status": "in_domain",
+      "median": 61.879581469103556,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+      "oxide": "Al2O3",
+      "truth": 16.69,
+      "single_shot": 13.773852181257633,
+      "single_status": "in_domain",
+      "aggregate": 15.316323071512597,
+      "low": 3.675915973209742,
+      "high": 26.95673016981545,
+      "status": "in_domain",
+      "median": 15.416746667510017,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "oxide": "FeOT",
+      "truth": 2.27,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "oxide": "MgO",
+      "truth": 5.19,
+      "single_shot": 5.488419345290328,
+      "single_status": "near_boundary",
+      "aggregate": 4.829964880743428,
+      "low": 0.0,
+      "high": 23.546403162611007,
+      "status": "in_domain",
+      "median": 4.82996488074343,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "oxide": "CaO",
+      "truth": 35.67,
+      "single_shot": 37.36383810531818,
+      "single_status": "near_boundary",
+      "aggregate": 36.11726628725296,
+      "low": 25.064423985842517,
+      "high": 47.1701085886634,
+      "status": "near_boundary",
+      "median": 36.11726628725296,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "oxide": "TiO2",
+      "truth": 0.33,
+      "single_shot": 0.5132998277782757,
+      "single_status": "in_domain",
+      "aggregate": 0.5539492344075977,
+      "low": 0.0,
+      "high": 3.410812347324163,
+      "status": "in_domain",
+      "median": 0.5539492344075977,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "oxide": "SiO2",
+      "truth": 15.6,
+      "single_shot": 10.71844233640811,
+      "single_status": "near_boundary",
+      "aggregate": 19.37821055835947,
+      "low": 0.0,
+      "high": 61.888333660682925,
+      "status": "in_domain",
+      "median": 19.378210558359463,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+      "oxide": "Al2O3",
+      "truth": 5.03,
+      "single_shot": 7.213986236067688,
+      "single_status": "in_domain",
+      "aggregate": 7.194140248802469,
+      "low": 0.0,
+      "high": 18.834547347105325,
+      "status": "in_domain",
+      "median": 7.194140248802469,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "oxide": "FeOT",
+      "truth": 2.89,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "oxide": "MgO",
+      "truth": 0.16,
+      "single_shot": 0.5362793198776473,
+      "single_status": "in_domain",
+      "aggregate": 0.5501858153293752,
+      "low": 0.0,
+      "high": 19.266624097196953,
+      "status": "in_domain",
+      "median": 0.5443186769612759,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "oxide": "CaO",
+      "truth": 0.59,
+      "single_shot": 5.9211631426469715,
+      "single_status": "in_domain",
+      "aggregate": 2.0873179127594246,
+      "low": 0.0,
+      "high": 13.140160214169867,
+      "status": "in_domain",
+      "median": 2.077485889998651,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "oxide": "TiO2",
+      "truth": 0.3,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": 0.5324110124166813,
+      "low": 0.0,
+      "high": 3.389274125333247,
+      "status": "in_domain",
+      "median": 0.5330844774800796,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "oxide": "SiO2",
+      "truth": 72.78,
+      "single_shot": 62.08556797719978,
+      "single_status": "in_domain",
+      "aggregate": 68.24667892759616,
+      "low": 25.73655582527271,
+      "high": 100.0,
+      "status": "in_domain",
+      "median": 68.25477408383615,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+      "oxide": "Al2O3",
+      "truth": 12.96,
+      "single_shot": 8.33668096391642,
+      "single_status": "in_domain",
+      "aggregate": 8.262603402333975,
+      "low": 0.0,
+      "high": 19.90301050063683,
+      "status": "in_domain",
+      "median": 8.266967042844641,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "oxide": "FeOT",
+      "truth": 0.19,
+      "single_shot": 1.6992684543653822,
+      "single_status": "in_domain",
+      "aggregate": 3.8941239960695797,
+      "low": 0.0,
+      "high": 21.8989907082212,
+      "status": "in_domain",
+      "median": 4.021094447956485,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "oxide": "MgO",
+      "truth": 21.64,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "oxide": "CaO",
+      "truth": 30.0,
+      "single_shot": 42.67108528044416,
+      "single_status": "near_boundary",
+      "aggregate": 42.00319064021611,
+      "low": 30.950348338805668,
+      "high": 53.056032941626555,
+      "status": "near_boundary",
+      "median": 42.740671858243076,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "oxide": "TiO2",
+      "truth": 0.02,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": 0.735008061391647,
+      "low": 0.0,
+      "high": 3.5918711743082126,
+      "status": "in_domain",
+      "median": 0.868426023865585,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "oxide": "SiO2",
+      "truth": 0.58,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 42.510123102323455,
+      "status": "near_boundary",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.09,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": 6.484035633547832,
+      "low": 0.0,
+      "high": 18.12444273185069,
+      "status": "in_domain",
+      "median": 6.492271616512468,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "oxide": "FeOT",
+      "truth": 0.45,
+      "single_shot": 0.7343322548098465,
+      "single_status": "in_domain",
+      "aggregate": 3.106780911734038,
+      "low": 0.0,
+      "high": 21.111647623885656,
+      "status": "in_domain",
+      "median": 3.2200956428422685,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "oxide": "MgO",
+      "truth": 17.88,
+      "single_shot": 9.327802071111321,
+      "single_status": "in_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "oxide": "CaO",
+      "truth": 35.02,
+      "single_shot": 23.40225496220867,
+      "single_status": "in_domain",
+      "aggregate": 31.52072027761047,
+      "low": 20.467877976200025,
+      "high": 42.573562579020916,
+      "status": "in_domain",
+      "median": 31.625024166555985,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "oxide": "SiO2",
+      "truth": 0.05,
+      "single_shot": 23.738043218335612,
+      "single_status": "in_domain",
+      "aggregate": 10.218715918868973,
+      "low": 0.0,
+      "high": 52.72883902119243,
+      "status": "in_domain",
+      "median": 10.063622038541155,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.24,
+      "single_shot": 6.473735107841673,
+      "single_status": "in_domain",
+      "aggregate": 6.477586412626066,
+      "low": 0.0,
+      "high": 18.117993510928923,
+      "status": "in_domain",
+      "median": 6.47745768247408,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "oxide": "FeOT",
+      "truth": 0.2,
+      "single_shot": 7.8385141756458045,
+      "single_status": "in_domain",
+      "aggregate": 3.745525491254653,
+      "low": 0.0,
+      "high": 21.75039220340627,
+      "status": "in_domain",
+      "median": 3.5596045441552784,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "oxide": "MgO",
+      "truth": 20.37,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "oxide": "CaO",
+      "truth": 32.11,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": 34.70434768557437,
+      "low": 23.651505384163926,
+      "high": 45.75718998698481,
+      "status": "near_boundary",
+      "median": 35.47246106666452,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "oxide": "SiO2",
+      "truth": 0.02,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": 1.165391303166409,
+      "low": 0.0,
+      "high": 43.675514405489864,
+      "status": "in_domain",
+      "median": 0.07839365713602575,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.02,
+      "single_shot": 6.454787481448471,
+      "single_status": "in_domain",
+      "aggregate": 6.488978834335998,
+      "low": 0.0,
+      "high": 18.129385932638854,
+      "status": "in_domain",
+      "median": 6.498218957803525,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "oxide": "FeOT",
+      "truth": 6.87,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "oxide": "MgO",
+      "truth": 3.0,
+      "single_shot": 2.461364141967203,
+      "single_status": "in_domain",
+      "aggregate": 2.7278088530305387,
+      "low": 0.0,
+      "high": 21.444247134898117,
+      "status": "in_domain",
+      "median": 2.7278088530305387,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "oxide": "CaO",
+      "truth": 3.87,
+      "single_shot": 3.703272416106267,
+      "single_status": "in_domain",
+      "aggregate": 4.600951820574462,
+      "low": 0.0,
+      "high": 15.653794121984905,
+      "status": "in_domain",
+      "median": 4.600951820574462,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "oxide": "TiO2",
+      "truth": 0.77,
+      "single_shot": 0.48189533522543604,
+      "single_status": "in_domain",
+      "aggregate": 0.5644085482262748,
+      "low": 0.0,
+      "high": 3.4212716611428404,
+      "status": "in_domain",
+      "median": 0.5644085482262747,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "oxide": "SiO2",
+      "truth": 61.24,
+      "single_shot": 56.79337624244204,
+      "single_status": "in_domain",
+      "aggregate": 57.1059378421593,
+      "low": 14.595814739835845,
+      "high": 99.61606094448275,
+      "status": "in_domain",
+      "median": 57.10593784215931,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+      "oxide": "Al2O3",
+      "truth": 14.16,
+      "single_shot": 7.77931513184468,
+      "single_status": "in_domain",
+      "aggregate": 7.87462864495019,
+      "low": 0.0,
+      "high": 19.515035743253044,
+      "status": "in_domain",
+      "median": 7.87462864495019,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "oxide": "FeOT",
+      "truth": 5.9,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.004866712151617,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "oxide": "MgO",
+      "truth": 2.39,
+      "single_shot": 2.5156084606212756,
+      "single_status": "in_domain",
+      "aggregate": 2.4202254463693094,
+      "low": 0.0,
+      "high": 21.136663728236886,
+      "status": "in_domain",
+      "median": 2.4202254463693094,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "oxide": "CaO",
+      "truth": 5.35,
+      "single_shot": 7.195386853521887,
+      "single_status": "in_domain",
+      "aggregate": 8.227286501856241,
+      "low": 0.0,
+      "high": 19.280128803266685,
+      "status": "in_domain",
+      "median": 8.227286501856241,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "oxide": "SiO2",
+      "truth": 64.89,
+      "single_shot": 53.530382427658616,
+      "single_status": "in_domain",
+      "aggregate": 53.87821180112784,
+      "low": 11.368088698804385,
+      "high": 96.3883349034513,
+      "status": "in_domain",
+      "median": 53.87821180112785,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+      "oxide": "Al2O3",
+      "truth": 10.58,
+      "single_shot": 7.501503875966905,
+      "single_status": "in_domain",
+      "aggregate": 7.599628253990088,
+      "low": 0.0,
+      "high": 19.240035352292942,
+      "status": "in_domain",
+      "median": 7.599628253990088,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:igs29:2013_08_15_195541_ccs",
+      "oxide": "SiO2",
+      "truth": 2.21,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "no_signal",
+      "median": null,
+      "median_status": "no_signal"
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "oxide": "FeOT",
+      "truth": 11.77247293,
+      "single_shot": 15.080230178765959,
+      "single_status": "in_domain",
+      "aggregate": 15.142220531625952,
+      "low": 0.0,
+      "high": 33.14708724377757,
+      "status": "in_domain",
+      "median": 15.142220531625952,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "oxide": "MgO",
+      "truth": 10.40963388,
+      "single_shot": 3.060993185704629,
+      "single_status": "in_domain",
+      "aggregate": 3.125298045224521,
+      "low": 0.0,
+      "high": 21.8417363270921,
+      "status": "in_domain",
+      "median": 3.125298045224521,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "oxide": "CaO",
+      "truth": 7.352602588,
+      "single_shot": 2.86870893964211,
+      "single_status": "in_domain",
+      "aggregate": 2.996172291520165,
+      "low": 0.0,
+      "high": 14.049014592930607,
+      "status": "in_domain",
+      "median": 2.996172291520165,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "oxide": "TiO2",
+      "truth": 2.575376842,
+      "single_shot": 0.6331712159664342,
+      "single_status": "in_domain",
+      "aggregate": 0.7384839735351783,
+      "low": 0.0,
+      "high": 3.595347086451744,
+      "status": "in_domain",
+      "median": 0.7384839735351783,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "oxide": "SiO2",
+      "truth": 44.11561553,
+      "single_shot": 52.092181152994485,
+      "single_status": "in_domain",
+      "aggregate": 52.754616003503614,
+      "low": 10.244492901180159,
+      "high": 95.26473910582706,
+      "status": "in_domain",
+      "median": 52.754616003503614,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+      "oxide": "Al2O3",
+      "truth": 13.58462136,
+      "single_shot": 8.99089035545558,
+      "single_status": "in_domain",
+      "aggregate": 8.8460345096839,
+      "low": 0.0,
+      "high": 20.486441607986755,
+      "status": "in_domain",
+      "median": 8.8460345096839,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "oxide": "FeOT",
+      "truth": 5.27,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 3.1658588659936466,
+      "low": 0.0,
+      "high": 21.170725578145266,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "oxide": "MgO",
+      "truth": 2.46,
+      "single_shot": 3.013580400647882,
+      "single_status": "in_domain",
+      "aggregate": 2.0340726827774964,
+      "low": 0.0,
+      "high": 20.750510964645073,
+      "status": "in_domain",
+      "median": 2.037446137720529,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "oxide": "CaO",
+      "truth": 0.48,
+      "single_shot": 1.5971361681027934,
+      "single_status": "in_domain",
+      "aggregate": 1.4348329436401541,
+      "low": 0.0,
+      "high": 12.487675245050598,
+      "status": "in_domain",
+      "median": 1.430683554656599,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "oxide": "TiO2",
+      "truth": 0.75,
+      "single_shot": 0.8547953662222846,
+      "single_status": "in_domain",
+      "aggregate": 0.5925108267786453,
+      "low": 0.0,
+      "high": 3.449373939695211,
+      "status": "in_domain",
+      "median": 0.5782888299483777,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "oxide": "SiO2",
+      "truth": 65.86,
+      "single_shot": 62.5007870930047,
+      "single_status": "in_domain",
+      "aggregate": 59.9615379656232,
+      "low": 17.451414863299746,
+      "high": 100.0,
+      "status": "in_domain",
+      "median": 61.91072977757805,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+      "oxide": "Al2O3",
+      "truth": 14.7,
+      "single_shot": 12.626331515818434,
+      "single_status": "in_domain",
+      "aggregate": 12.331334764007403,
+      "low": 0.6909276657045478,
+      "high": 23.97174186231026,
+      "status": "in_domain",
+      "median": 12.362138378186142,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "oxide": "FeOT",
+      "truth": 0.02,
+      "single_shot": 5.309458748071739,
+      "single_status": "in_domain",
+      "aggregate": 2.055243776502419,
+      "low": 0.0,
+      "high": 20.060110488654036,
+      "status": "in_domain",
+      "median": 1.8018524893086076,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "oxide": "MgO",
+      "truth": 0.03,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 0.0,
+      "low": 0.0,
+      "high": 18.71643828186758,
+      "status": "in_domain",
+      "median": 0.0,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "oxide": "CaO",
+      "truth": 42.04,
+      "single_shot": 46.16767098284428,
+      "single_status": "near_boundary",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "oxide": "SiO2",
+      "truth": 0.08,
+      "single_shot": 1.5953635431108992,
+      "single_status": "near_boundary",
+      "aggregate": 14.010910936995394,
+      "low": 0.0,
+      "high": 56.52103403931885,
+      "status": "near_boundary",
+      "median": 11.229289953884212,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.02,
+      "single_shot": 6.605111795584784,
+      "single_status": "in_domain",
+      "aggregate": 6.574901870977704,
+      "low": 0.0,
+      "high": 18.21530896928056,
+      "status": "in_domain",
+      "median": 6.617042493242257,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "oxide": "FeOT",
+      "truth": 8.19,
+      "single_shot": 10.072551455818786,
+      "single_status": "in_domain",
+      "aggregate": 8.210185867109248,
+      "low": 0.0,
+      "high": 26.215052579260863,
+      "status": "in_domain",
+      "median": 8.285033174950637,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "oxide": "MgO",
+      "truth": 10.4,
+      "single_shot": 5.082040100090384,
+      "single_status": "in_domain",
+      "aggregate": 5.111670278774361,
+      "low": 0.0,
+      "high": 23.82810856064194,
+      "status": "in_domain",
+      "median": 5.201923340403149,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "oxide": "CaO",
+      "truth": 0.01,
+      "single_shot": 1.3364837165728978,
+      "single_status": "in_domain",
+      "aggregate": 1.3358134144810365,
+      "low": 0.0,
+      "high": 12.38865571589148,
+      "status": "in_domain",
+      "median": 1.3385685978894337,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "oxide": "TiO2",
+      "truth": 0.61,
+      "single_shot": 0.5926316882358181,
+      "single_status": "in_domain",
+      "aggregate": 0.6433248950154427,
+      "low": 0.0,
+      "high": 3.5001880079320085,
+      "status": "in_domain",
+      "median": 0.6512286352704609,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "oxide": "SiO2",
+      "truth": 56.0,
+      "single_shot": 55.70919743268208,
+      "single_status": "in_domain",
+      "aggregate": 58.2004131638346,
+      "low": 15.690290061511142,
+      "high": 100.0,
+      "status": "in_domain",
+      "median": 58.28235279647207,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+      "oxide": "Al2O3",
+      "truth": 21.6,
+      "single_shot": 11.448306112744962,
+      "single_status": "in_domain",
+      "aggregate": 11.792944601499938,
+      "low": 0.1525375031970828,
+      "high": 23.43335169980279,
+      "status": "in_domain",
+      "median": 11.89437077886414,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "oxide": "FeOT",
+      "truth": 4.81,
+      "single_shot": 19.104029682457465,
+      "single_status": "in_domain",
+      "aggregate": 16.261531734083164,
+      "low": 0.0,
+      "high": 34.26639844623478,
+      "status": "in_domain",
+      "median": 16.261531734083164,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "oxide": "MgO",
+      "truth": 0.58,
+      "single_shot": 0.709920208841377,
+      "single_status": "in_domain",
+      "aggregate": 0.5041671661642039,
+      "low": 0.0,
+      "high": 19.220605448031783,
+      "status": "in_domain",
+      "median": 0.5041671661642039,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "oxide": "CaO",
+      "truth": 0.1,
+      "single_shot": 1.2475733650284435,
+      "single_status": "in_domain",
+      "aggregate": 1.3703570126555609,
+      "low": 0.0,
+      "high": 12.423199314066004,
+      "status": "in_domain",
+      "median": 1.3703570126555609,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "oxide": "TiO2",
+      "truth": 0.13,
+      "single_shot": 0.550157365341652,
+      "single_status": "in_domain",
+      "aggregate": 0.5494039747013492,
+      "low": 0.0,
+      "high": 3.406267087617915,
+      "status": "in_domain",
+      "median": 0.5494039747013492,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "oxide": "SiO2",
+      "truth": 80.9,
+      "single_shot": 56.27558877110107,
+      "single_status": "in_domain",
+      "aggregate": 57.13868479227593,
+      "low": 14.628561689952477,
+      "high": 99.64880789459939,
+      "status": "in_domain",
+      "median": 57.13868479227593,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+      "oxide": "Al2O3",
+      "truth": 12.6,
+      "single_shot": 11.382684114164093,
+      "single_status": "in_domain",
+      "aggregate": 9.972514041031445,
+      "low": 0.0,
+      "high": 21.6129211393343,
+      "status": "in_domain",
+      "median": 9.972514041031445,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "oxide": "FeOT",
+      "truth": 1.08,
+      "single_shot": 0.0,
+      "single_status": "in_domain",
+      "aggregate": 3.1314634669478423,
+      "low": 0.0,
+      "high": 21.13633017909946,
+      "status": "in_domain",
+      "median": 3.964796807810231,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "oxide": "MgO",
+      "truth": 2.1,
+      "single_shot": 6.124293981127325,
+      "single_status": "in_domain",
+      "aggregate": 4.740751280434948,
+      "low": 0.0,
+      "high": 23.457189562302524,
+      "status": "in_domain",
+      "median": 4.7741169514896775,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "oxide": "CaO",
+      "truth": 0.02,
+      "single_shot": 1.4729107608522973,
+      "single_status": "in_domain",
+      "aggregate": 1.3618280491783112,
+      "low": 0.0,
+      "high": 12.414670350588754,
+      "status": "in_domain",
+      "median": 1.3632580247361452,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "oxide": "TiO2",
+      "truth": 0.03,
+      "single_shot": 1.1872853016806302,
+      "single_status": "in_domain",
+      "aggregate": 0.8706481603149615,
+      "low": 0.0,
+      "high": 3.727511273231527,
+      "status": "in_domain",
+      "median": 0.8690456574803334,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "oxide": "SiO2",
+      "truth": 84.9,
+      "single_shot": 78.07128244742138,
+      "single_status": "in_domain",
+      "aggregate": 68.25345442818167,
+      "low": 25.743331325858215,
+      "high": 100.0,
+      "status": "in_domain",
+      "median": 67.84999375323221,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+      "oxide": "Al2O3",
+      "truth": 11.6,
+      "single_shot": 24.3811725612738,
+      "single_status": "near_boundary",
+      "aggregate": 17.326252196326216,
+      "low": 5.685845098023361,
+      "high": 28.96665929462907,
+      "status": "in_domain",
+      "median": 16.923473017865525,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "oxide": "FeOT",
+      "truth": 1.8,
+      "single_shot": 1.3229386595942905,
+      "single_status": "near_boundary",
+      "aggregate": 0.5612106919111322,
+      "low": 0.0,
+      "high": 18.56607740406275,
+      "status": "near_boundary",
+      "median": 0.4649286258852783,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "oxide": "MgO",
+      "truth": 3.5,
+      "single_shot": 2.399556863762994,
+      "single_status": "in_domain",
+      "aggregate": 4.009194112945075,
+      "low": 0.0,
+      "high": 22.725632394812653,
+      "status": "in_domain",
+      "median": 4.084280345050694,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "oxide": "CaO",
+      "truth": 14.73,
+      "single_shot": 8.067505531570857,
+      "single_status": "in_domain",
+      "aggregate": 12.469914194397681,
+      "low": 1.417071892987238,
+      "high": 23.522756495808125,
+      "status": "in_domain",
+      "median": 12.814602098666331,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "oxide": "TiO2",
+      "truth": 0.1,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "no_signal",
+      "median": null,
+      "median_status": "no_signal"
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "oxide": "SiO2",
+      "truth": 14.07,
+      "single_shot": 44.67745139924646,
+      "single_status": "in_domain",
+      "aggregate": 40.77067730999984,
+      "low": 0.0,
+      "high": 83.28080041232329,
+      "status": "in_domain",
+      "median": 40.52973521791847,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+      "oxide": "Al2O3",
+      "truth": 1.68,
+      "single_shot": 6.527342236396301,
+      "single_status": "in_domain",
+      "aggregate": 6.581818759583191,
+      "low": 0.0,
+      "high": 18.222225857886045,
+      "status": "in_domain",
+      "median": 6.581758599653602,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "oxide": "FeOT",
+      "truth": 2.66,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "oxide": "MgO",
+      "truth": 3.82,
+      "single_shot": 5.625128787654095,
+      "single_status": "in_domain",
+      "aggregate": 4.492498302481375,
+      "low": 0.0,
+      "high": 23.208936584348955,
+      "status": "in_domain",
+      "median": 4.500748234832523,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "oxide": "CaO",
+      "truth": 19.78,
+      "single_shot": 20.540042191049157,
+      "single_status": "in_domain",
+      "aggregate": 18.055028767482753,
+      "low": 7.00218646607231,
+      "high": 29.107871068893196,
+      "status": "in_domain",
+      "median": 18.14934885082557,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "oxide": "TiO2",
+      "truth": 0.15,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "no_signal",
+      "median": null,
+      "median_status": "no_signal"
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "oxide": "SiO2",
+      "truth": 15.82,
+      "single_shot": 30.55639308457285,
+      "single_status": "near_boundary",
+      "aggregate": 35.04820422967498,
+      "low": 0.0,
+      "high": 77.55832733199844,
+      "status": "in_domain",
+      "median": 34.873465566226535,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+      "oxide": "Al2O3",
+      "truth": 2.49,
+      "single_shot": 6.927089959341967,
+      "single_status": "in_domain",
+      "aggregate": 6.8181020943422785,
+      "low": 0.0,
+      "high": 18.458509192645135,
+      "status": "in_domain",
+      "median": 6.8139634517290055,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "oxide": "FeOT",
+      "truth": 5.84,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "oxide": "MgO",
+      "truth": 0.22,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": 2.0202655745766087,
+      "low": 0.0,
+      "high": 20.736703856444187,
+      "status": "near_boundary",
+      "median": 2.0202655745766087,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "oxide": "CaO",
+      "truth": 0.09,
+      "single_shot": 2.000776288693255,
+      "single_status": "in_domain",
+      "aggregate": 1.8901360053473542,
+      "low": 0.0,
+      "high": 12.942978306757798,
+      "status": "in_domain",
+      "median": 1.8901360053473542,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "oxide": "TiO2",
+      "truth": 0.18,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "no_signal",
+      "median": null,
+      "median_status": "no_signal"
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "oxide": "SiO2",
+      "truth": 11.34,
+      "single_shot": 57.50720078501607,
+      "single_status": "near_boundary",
+      "aggregate": 56.993852210772936,
+      "low": 14.48372910844948,
+      "high": 99.50397531309639,
+      "status": "near_boundary",
+      "median": 56.993852210772936,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+      "oxide": "Al2O3",
+      "truth": 4.44,
+      "single_shot": 6.8268346036856125,
+      "single_status": "in_domain",
+      "aggregate": 6.848571084698251,
+      "low": 0.0,
+      "high": 18.488978183001105,
+      "status": "in_domain",
+      "median": 6.848571084698251,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "oxide": "FeOT",
+      "truth": 14.77,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "oxide": "MgO",
+      "truth": 0.76,
+      "single_shot": 2.1289725316813763,
+      "single_status": "near_boundary",
+      "aggregate": 2.15770939651855,
+      "low": 0.0,
+      "high": 20.87414767838613,
+      "status": "near_boundary",
+      "median": 2.15770939651855,
+      "median_status": "near_boundary"
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "oxide": "CaO",
+      "truth": 4.7,
+      "single_shot": 3.87854086713339,
+      "single_status": "in_domain",
+      "aggregate": 3.952713883989124,
+      "low": 0.0,
+      "high": 15.005556185399566,
+      "status": "in_domain",
+      "median": 3.952713883989124,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "oxide": "SiO2",
+      "truth": 5.04,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.3,
+      "single_shot": 6.468717385924361,
+      "single_status": "in_domain",
+      "aggregate": 6.451775439858808,
+      "low": 0.0,
+      "high": 18.092182538161662,
+      "status": "in_domain",
+      "median": 6.451775439858808,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "oxide": "FeOT",
+      "truth": 5.49,
+      "single_shot": null,
+      "single_status": "out_of_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "out_of_domain",
+      "median": null,
+      "median_status": "out_of_domain"
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "oxide": "MgO",
+      "truth": 3.03,
+      "single_shot": 2.3623356350143725,
+      "single_status": "in_domain",
+      "aggregate": 2.1912765219630943,
+      "low": 0.0,
+      "high": 20.90771480383067,
+      "status": "in_domain",
+      "median": 2.1912765219630943,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "oxide": "CaO",
+      "truth": 14.4,
+      "single_shot": 4.6555600203457175,
+      "single_status": "in_domain",
+      "aggregate": 4.707594953529357,
+      "low": 0.0,
+      "high": 15.7604372549398,
+      "status": "in_domain",
+      "median": 4.707594953529357,
+      "median_status": "in_domain"
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "oxide": "SiO2",
+      "truth": 4.69,
+      "single_shot": null,
+      "single_status": "no_signal",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "no_signal",
+      "median": null,
+      "median_status": "no_signal"
+    },
+    {
+      "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+      "oxide": "Al2O3",
+      "truth": 0.24,
+      "single_shot": 6.4516736786904785,
+      "single_status": "in_domain",
+      "aggregate": null,
+      "low": null,
+      "high": null,
+      "status": "no_signal",
+      "median": null,
+      "median_status": "no_signal"
+    }
+  ]
+}

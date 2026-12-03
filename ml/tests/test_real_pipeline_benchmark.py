@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+from collections import Counter
 
 import pytest
 from spectralab_ml.config import repository_root
@@ -63,6 +64,51 @@ def test_group_disjoint_development_evidence():
     paired = [r for r in comparison["predictions"] if r["v2"] is not None and r["v3"] is not None]
     for version in ("v2", "v3"):
         assert comparison["paired"][version] == metrics(paired, version)
+
+
+def test_shot_aggregation_comparison_uses_matched_measurements():
+    results = repository_root() / "reports/chemcam_assay_v3"
+    report = json.loads((results / "shot_aggregation_comparison.json").read_bytes())
+    manifest = json.loads((results / "manifest.json").read_bytes())["inputs"]
+    evaluation = {row["measurement_id"]: row for row in manifest if row["split"] == "evaluation"}
+    assert report["model_sha256"] == digest(CALIBRATION_FILE)
+    assert set(report["qc_by_measurement"]) == evaluation.keys()
+    assert {row["measurement_id"] for row in report["predictions"]} == evaluation.keys()
+
+    rejected = []
+    for ident, qc in report["qc_by_measurement"].items():
+        accepted = evaluation[ident]["accepted_shot_numbers"]
+        rejected_numbers = [shot["shot_number"] for shot in qc["rejected"]]
+        assert sorted(accepted + rejected_numbers) == list(range(6, 6 + qc["retained_shots"]))
+        rejected.extend(qc["rejected"])
+    assert report["rejected_shots"] == len(rejected)
+    assert report["rejection_reasons"] == Counter(
+        reason for shot in rejected for reason in shot["reasons"]
+    )
+
+    variants = ("single_shot", "median", "aggregate")
+    for oxide, comparison in report["oxide_metrics"].items():
+        rows = [row for row in report["predictions"] if row["oxide"] == oxide]
+        paired = [row for row in rows if all(row[key] is not None for key in variants)]
+        assert comparison["all"] == {key: metrics(rows, key) for key in variants}
+        assert comparison["paired"] == {key: metrics(paired, key) for key in variants}
+
+
+def test_split_groups_include_byte_identical_measurements():
+    records = [
+        {
+            "measurement_id": f"measurement-{idx}",
+            "physical_sample_id": f"sample-{idx}",
+            "family_id": f"family-{idx}",
+            "session_id": f"session-{idx}",
+            "composition_row": {"Sample Name": f"sample-{idx}"},
+            "input_sha256": "a" * 64,
+        }
+        for idx in range(2)
+    ]
+    assert [set(group) for group in connected_groups(records)] == [
+        {"measurement-0", "measurement-1"}
+    ]
 
 
 def test_mae_excludes_unavailable_predictions():
