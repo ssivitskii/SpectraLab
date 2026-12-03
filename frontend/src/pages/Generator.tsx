@@ -90,7 +90,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
     queryFn: ({ signal }) => api.elements({ signal }),
   });
   const [selected, setSelected] = useState<string[]>([]),
-    [weights, setWeights] = useState<Record<string, number>>({}),
+    [weights, setWeights] = useState<Record<string, number | "">>({}),
     [clean, setClean] = useState(false);
   const [params, setParams] = useState<Params>(
     () =>
@@ -197,7 +197,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
       lorentzian_fwhm_nm:
         physics.profile === "gaussian" ? 0 : physics.lorentzian_fwhm_nm,
       elements: selected,
-      component_weights: selected.map((name) => weights[name] ?? 1),
+      component_weights: selected.map((name) => Number(weights[name] ?? 1)),
       snr_db:
         clean || physics.noise_model === "poisson_read" ? null : params.snr_db,
     } as GenerateInput;
@@ -260,7 +260,10 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
                   step="any"
                   value={weights[element] ?? 1}
                   onChange={(e) =>
-                    setWeights({ ...weights, [element]: Number(e.target.value) })
+                    setWeights({
+                      ...weights,
+                      [element]: e.target.value === "" ? "" : Number(e.target.value),
+                    })
                   }
                   required
                 />
@@ -493,7 +496,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
             <div className="actions">
               <button
                 type="button"
-                disabled={!selected.length}
+                disabled={!selected.length || selected.some((element) => weights[element] === "")}
                 onClick={() => {
                   try {
                     const value: Preset = {
@@ -502,7 +505,9 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
                       profile: profileKey,
                       parameters: params,
                       selected,
-                      weights,
+                      weights: Object.fromEntries(
+                        Object.entries(weights).filter((entry): entry is [string, number] => entry[1] !== ""),
+                      ),
                       clean,
                     };
                     localStorage.setItem(presetKey, JSON.stringify(value));

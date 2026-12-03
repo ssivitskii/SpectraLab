@@ -135,6 +135,20 @@ it("generator preserves truth separately and exposes analysis link", async () =>
     screen.getByRole("link", { name: /Передать на анализ/ }),
   ).toHaveAttribute("href", `/analysis?spectrum=${spectrum.spectrum_id}`);
 });
+it("lets users replace element weights without inserting a zero", async () => {
+  const call = vi.spyOn(api, "generate").mockResolvedValue(spectrum);
+  const user = userEvent.setup();
+  wrap(<Generator />, "/generator");
+  await user.click(await screen.findByRole("button", { name: "H · стадия 1" }));
+  const weight = screen.getByRole("spinbutton", { name: "Вклад H" });
+  await user.clear(weight);
+  expect(weight).toHaveValue(null);
+  await user.type(weight, "2.5");
+  expect(weight).toHaveValue(2.5);
+  await user.click(screen.getByRole("button", { name: "Сгенерировать спектр" }));
+  await waitFor(() => expect(call).toHaveBeenCalled());
+  expect(call.mock.calls[0][0].component_weights).toEqual([2.5]);
+});
 it("experiments empty state shows command, no invented charts", async () => {
   vi.spyOn(api, "experiments").mockResolvedValue([]);
   wrap(<Experiments />, "/experiments");
