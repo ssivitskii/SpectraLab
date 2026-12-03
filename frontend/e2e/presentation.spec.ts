@@ -38,8 +38,12 @@ test("the projector shows the selected measured peak, then returns focus without
   await page.screenshot({path: info.outputPath("spectralab-sodium.png")});
   await stage.getByRole("button", { name: "Весь спектр" }).click();
   await expect.poll(async () => (await range())[0]).toBeLessThan(400);
-  await expect(stage.getByText("builtin-nnls", {exact: true})).toBeInViewport({ ratio: 1 });
+  const method = stage.getByRole("link", { name: "Как работает метод builtin-nnls" });
+  await expect(method).toBeInViewport({ ratio: 1 });
   await page.screenshot({path: info.outputPath("spectralab-overview.png")});
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await expect(method).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await stage.getByRole("button", { name: "Изучить линии Fe" }).click();
   const lines = stage.getByRole("combobox", { name: "Выбрать линию Fe" });
   await expect.poll(() => lines.locator("option").count()).toBeGreaterThan(1);
@@ -61,7 +65,7 @@ test("the projector shows the selected measured peak, then returns focus without
   expect((await restored).ok()).toBe(true);
   await expect(stage.getByLabel("Краткий результат распознавания").locator("strong")).toHaveText(["H", "Na", "Fe"]);
   await expect(stage.getByLabel("Пик Fe", { exact: true }).locator("dd").first()).toHaveText(selectedReference);
-  await stage.getByRole("link", {name: "Как работает метод builtin-nnls"}).click();
+  await method.click();
   await expect(page.getByRole("heading", {name: "Как работает анализ"})).toBeInViewport();
   await page.getByRole("link", {name: "Вернуться к анализу"}).click();
   await expect(stage.getByLabel("Пик Fe", { exact: true }).locator("dd").first()).toHaveText(selectedReference);
@@ -79,6 +83,7 @@ test("mobile presentation keeps the controls and sample within the viewport", as
   const stage = page.getByRole("dialog");
   await expect(stage.getByLabel("Пик H", { exact: true })).toBeVisible();
   await expect(stage.getByRole("button", { name: "Выйти из показа" })).toBeInViewport();
+  await expect(stage.getByRole("link", { name: "Как работает метод builtin-nnls" })).toBeInViewport({ ratio: 1 });
   expect(await stage.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   await stage.getByRole("button", { name: "Выйти из показа" }).click();
   await page.getByRole("link", { name: "Оценки и пороги" }).click();

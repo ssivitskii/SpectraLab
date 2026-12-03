@@ -6,7 +6,12 @@ dialog.spectrum-presentation {
   color: var(--ink); background: var(--canvas); color-scheme: dark;
 }
 body:has(.spectrum-presentation[open]) { overflow: hidden; }
-.presentation-frame { max-width: 1780px; margin-inline: auto; padding: 0 clamp(16px, 4vw, 72px) 18px; }
+.presentation-frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%; max-width: 1780px;
+  margin-inline: auto; padding: 0 clamp(16px, 4vw, 72px) 18px;
+}
 .presentation-bar, .presentation-heading, .presentation-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px 24px;
 }
@@ -21,7 +26,7 @@ button.presentation-exit { min-height: 44px; padding: 7px 12px; background: tran
 .presentation-readings > div { padding-left: 16px; border-left: 1px solid var(--border-strong); }
 .presentation-readings dt { font-size: .92rem; color: var(--muted); }
 .presentation-readings dd { margin: 3px 0 0; font-size: clamp(21px, 2.2vw, 36px); letter-spacing: -.035em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.presentation-instrument { min-width: 0; }
+.presentation-instrument { min-width: 0; overflow: auto; overscroll-behavior: contain; }
 .presentation-recognize { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
 .presentation-footer { justify-content: flex-start; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
 .presentation-footer b { margin-inline-start: 4px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
