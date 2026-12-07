@@ -56,3 +56,19 @@ it("restores the tab from the URL and the library link opens the library tab", a
   await user.click(screen.getByRole("link", { name: /История спектров/ }));
   expect(screen.getByRole("tab", { name: "Библиотека" })).toHaveAttribute("aria-selected", "true");
 });
+
+
+it("warns that the recognizers are synthetic only for measured spectra", async () => {
+  vi.spyOn(api, "spectrum").mockResolvedValue({ ...spectrum, origin: "uploaded" });
+  mount();
+  const note = await screen.findByRole("note");
+  expect(note).toHaveTextContent("обучены на синтетике");
+  expect(screen.getByRole("link", { name: "раздел «Измерения»" })).toHaveAttribute("href", "/measured");
+});
+
+it("does not show the measured-spectrum warning for generated spectra", async () => {
+  vi.spyOn(api, "spectrum").mockResolvedValue({ ...spectrum, origin: "generated" });
+  mount();
+  await screen.findByRole("tab", { name: "Результат" });
+  expect(screen.queryByText(/обучены на синтетике/)).not.toBeInTheDocument();
+});

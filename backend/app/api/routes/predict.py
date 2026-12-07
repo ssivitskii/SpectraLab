@@ -17,6 +17,13 @@ from app.services.exports import export_record
 
 router = APIRouter(tags=["prediction"])
 
+# Measured in docs/chemcam_cv_benchmark.md on 127 real ChemCam standards.
+MEASURED_SPECTRUM_WARNING = (
+    "Спектр не из генератора, а модели распознавания обучены на синтетике. На реальных "
+    "спектрах ChemCam при штатных порогах они почти не находят Mg и Fe и могут давать "
+    "ложные срабатывания. Для измерений используйте раздел «Измерения» с приборным профилем."
+)
+
 
 @router.post("/predict", response_model=PredictionResponse)
 def predict(
@@ -54,8 +61,11 @@ def predict(
                 "details": {"model_id": request.model_id},
             },
         ) from exc
+    payload = result.to_dict()
+    if stored.get("origin") != "generated":
+        payload["warnings"] = [*payload["warnings"], MEASURED_SPECTRUM_WARNING]
     return services.predictions.save(
-        {**result.to_dict(), "reference_metadata": services.catalog.metadata}, stored
+        {**payload, "reference_metadata": services.catalog.metadata}, stored
     )
 
 

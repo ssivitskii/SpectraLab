@@ -176,6 +176,10 @@ Metadata: необязательные `sample_id`, `instrument_id`, `session_id
 версию схемы/модели, источник, оценки, `score_kind`, `calibrated`, per-class thresholds,
 detected elements, предупреждения, время и диагностические reference lines.
 `GET /predictions/{prediction_id}` восстанавливает сохранённый результат.
+Если спектр не из генератора (загруженный CSV или массивы), в предупреждения
+добавляется пометка, что модели обучены на синтетике: на 127 реальных спектрах
+ChemCam при штатных порогах они почти не находят Mg и Fe
+([бенчмарк](chemcam_cv_benchmark.md)). Для измерений предназначен `/measured`.
 
 NNLS score `nnls_coefficient_times_fit_quality` не является вероятностью.
 Ближайшая reference line — диагностика, не доказательство причины ML-решения.

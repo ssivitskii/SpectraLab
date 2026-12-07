@@ -94,6 +94,33 @@ def test_predict_contract_errors(client):
     )
 
 
+def test_measured_spectra_warn_that_models_are_synthetic(client):
+    generated = generate(client)
+    uploaded = client.post(
+        "/api/v1/spectra/upload",
+        data={"units": "nm", "wavelength_medium": "vacuum"},
+        files={"file": ("input.csv", "wavelength_nm,intensity\n350,1\n800,2\n", "text/csv")},
+    ).json()
+    arrays = {
+        "input_type": "arrays",
+        "wavelength_nm": [350, 800],
+        "intensity": [1, 2],
+        "units": "nm",
+        "wavelength_medium": "vacuum",
+        "model_id": "builtin-nnls",
+    }
+    cases = [
+        ({"input_type": "spectrum_id", "spectrum_id": generated["spectrum_id"]}, False),
+        ({"input_type": "spectrum_id", "spectrum_id": uploaded["spectrum_id"]}, True),
+        (arrays, True),
+    ]
+    for request, expected in cases:
+        response = client.post("/api/v1/predict", json={"model_id": "builtin-nnls", **request})
+        assert response.status_code == 200, response.text
+        warnings = response.json()["warnings"]
+        assert any("не из генератора" in warning for warning in warnings) is expected
+
+
 def test_upload_unknown_snr_and_rejection(client):
     file = "wavelength_nm,intensity\n350,1\n800,2\n"
     uploaded = client.post(

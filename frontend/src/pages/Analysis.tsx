@@ -391,6 +391,16 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
             <Loading>Загрузка спектра…</Loading>
           ) : spectrum.data ? (
             <>
+              {spectrum.data.origin === "uploaded" && (
+                <p className="notice measured-model-notice" role="note">
+                  <Icon name="info" size={18} />
+                  <span>
+                    Модели распознавания на этом экране обучены на синтетике. На реальных спектрах
+                    ChemCam они почти не находят Mg и Fe и могут ошибаться. Для измерений
+                    используйте <Link to="/measured">раздел «Измерения»</Link> с приборным профилем.
+                  </span>
+                </p>
+              )}
               <SpectrumChart
                 key={id}
                 spectrum={spectrum.data}
