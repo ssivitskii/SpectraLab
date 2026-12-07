@@ -79,6 +79,24 @@ def parse_and_validate_csv(
     return wave, intensity, checksum
 
 
+def resolve_profile_for_instrument(
+    services: Services, profile_id: str, instrument_id: str
+) -> tuple[Any, dict[str, Any], str]:
+    """Resolve a trusted profile and refuse measurements from any other instrument."""
+    model, profile, profile_sha = services.instrument_profiles.resolve_profile(profile_id)
+    expected_inst = (
+        profile.get("provenance", {}).get("instrument_id")
+        or profile.get("instrument_id")
+        or "chemcam-lanl-testbed"
+    )
+    if instrument_id != expected_inst:
+        raise ValueError(
+            f"Measurement instrument differs from profile: expected '{expected_inst}', "
+            f"got '{instrument_id}'"
+        )
+    return model, profile, profile_sha
+
+
 def _execute_measured_sync(
     services: Services,
     profile_id: str,
@@ -127,18 +145,7 @@ def _execute_measured_sync(
     if not inst_id or not isinstance(inst_id, str) or len(inst_id) > 128 or not inst_id.strip():
         raise ValueError("Explicit instrument_id is required; cannot be inferred from profile")
 
-    # Validate profile in trusted registry
-    model, profile, profile_sha = services.instrument_profiles.resolve_profile(profile_id)
-    expected_inst = (
-        profile.get("provenance", {}).get("instrument_id")
-        or profile.get("instrument_id")
-        or "chemcam-lanl-testbed"
-    )
-    if inst_id != expected_inst:
-        raise ValueError(
-            f"Measurement instrument differs from profile: expected '{expected_inst}', "
-            f"got '{inst_id}'"
-        )
+    model, profile, profile_sha = resolve_profile_for_instrument(services, profile_id, inst_id)
 
     meas_id = (
         measurement_id or metadata_dict.get("measurement_id") or f"meas_{uuid.uuid4().hex[:12]}"
@@ -218,8 +225,40 @@ def _execute_measured_sync(
 
     # Parse and validate CSV data
     wave, intensity, input_sha = parse_and_validate_csv(raw_bytes, ml_metadata.get("input_sha256"))
+    input_provenance = {
+        "input_sha256": input_sha,
+        "raw_csv_sha256": input_sha,
+        "input_points": len(wave),
+        "format": "csv",
+    }
+    return predict_and_save(
+        services,
+        profile_id,
+        (model, profile, profile_sha),
+        wave,
+        intensity,
+        ml_metadata,
+        input_provenance,
+        raw_bytes,
+        public_metadata={**metadata_dict, **ml_metadata},
+    )
 
-    # Execute measured inference
+
+def predict_and_save(
+    services: Services,
+    profile_id: str,
+    resolved: tuple[Any, dict[str, Any], str],
+    wave: np.ndarray,
+    intensity: np.ndarray,
+    ml_metadata: dict[str, Any],
+    input_provenance: dict[str, Any],
+    raw_bytes: bytes,
+    *,
+    public_metadata: dict[str, Any],
+    record_id: str | None = None,
+) -> dict[str, Any]:
+    """Run a resolved instrument profile on vacuum-checked arrays and store the record."""
+    model, profile, profile_sha = resolved
     result = predict_line_arrays(model, profile, wave, intensity, ml_metadata)
     result["profile_sha256"] = profile_sha
     result["profile_id"] = profile_id
@@ -230,10 +269,7 @@ def _execute_measured_sync(
     result["detected_elements"] = detected_elements
 
     input_provenance = {
-        "input_sha256": input_sha,
-        "raw_csv_sha256": input_sha,
-        "input_points": len(wave),
-        "format": "csv",
+        **input_provenance,
         "metadata_sha256": hashlib.sha256(
             json.dumps(ml_metadata, sort_keys=True).encode("utf-8")
         ).hexdigest(),
@@ -242,13 +278,12 @@ def _execute_measured_sync(
     result["physical_sample_id"] = ml_metadata.get("physical_sample_id")
     result["family_id"] = ml_metadata.get("family_id")
     result["session_id"] = ml_metadata.get("session_id")
-    result["measurement_metadata"] = public_record({**metadata_dict, **ml_metadata})
+    result["measurement_metadata"] = public_record(public_metadata)
 
     # Save to storage (CSV first, JSON second under directory lock)
-    stored = services.measured_predictions.save(
-        result, profile_id, input_provenance, raw_csv_bytes=raw_bytes
+    return services.measured_predictions.save(
+        result, profile_id, input_provenance, raw_csv_bytes=raw_bytes, record_id=record_id
     )
-    return stored
 
 
 @router.get("/instrument-profiles", response_model=list[InstrumentProfileInfo])

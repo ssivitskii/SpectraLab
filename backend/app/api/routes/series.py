@@ -1,21 +1,28 @@
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
+import tempfile
+from pathlib import Path
 from typing import Annotated, Any
 
 import anyio.to_thread
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError as PydanticValidationError
+from spectralab_ml.data.chemcam_measurements import read_chemcam_ccs
 from spectralab_ml.data.shot_series import ShotSeriesPolicy
 
 from app.api.dependencies import get_services
+from app.api.routes.measured import predict_and_save, resolve_profile_for_instrument
 from app.schemas.api import (
+    MeasuredPredictionResponse,
     SeriesAnalysisFormRequest,
     SeriesAnalysisRequestJson,
     SeriesAnalysisResponse,
     SeriesListResponse,
+    SeriesProfileRequest,
 )
 from app.services.container import Services
 from app.services.series import MAX_SERIES_CSV_BYTES, analyze_shot_series_service
@@ -198,3 +205,87 @@ async def delete_series(
             },
         )
     return {"success": True, "series_id": series_id}
+
+
+def _specified(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip()) and not value.startswith("unspecified-")
+
+
+def predict_series_profile(
+    services: Services, series_id: str, profile_id: str, instrument_id: str
+) -> dict[str, Any]:
+    """Run an instrument profile on the series' original CCS file.
+
+    The profile is applied to the mean of shots 6..N, the aggregation it was trained
+    on, not to the QC median shown for the series.
+    """
+    receipt = services.series.get(series_id)
+    measurement = receipt.get("measurement", {})
+    recorded = measurement.get("instrument_id")
+    if _specified(recorded) and recorded != instrument_id:
+        raise ValueError(
+            f"The series was recorded for instrument '{recorded}', not '{instrument_id}'"
+        )
+    resolved = resolve_profile_for_instrument(services, profile_id, instrument_id)
+
+    raw = services.series.get_file(series_id, "raw_input.csv")
+    input_sha = hashlib.sha256(raw).hexdigest()
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "input.csv"
+        path.write_bytes(raw)
+        wave, intensity, aggregation = read_chemcam_ccs(path, input_sha)
+
+    axis = measurement.get("axis", {})
+    ml_metadata: dict[str, Any] = {
+        "schema_version": 1,
+        "instrument_id": instrument_id,
+        "measurement_id": measurement.get("measurement_id")
+        if _specified(measurement.get("measurement_id"))
+        else f"series-{series_id}",
+        "axis": {
+            "units": axis.get("units", "nm"),
+            "medium": axis.get("medium", "vacuum"),
+            "source": axis.get("source") or "Uploaded shot series",
+            "source_sha256": axis.get("source_sha256") or input_sha,
+        },
+        "input_sha256": input_sha,
+    }
+    for key in ("physical_sample_id", "family_id", "session_id"):
+        if _specified(measurement.get(key)):
+            ml_metadata[key] = measurement[key]
+
+    profile_sha = resolved[2]
+    record_id = hashlib.sha256(
+        json.dumps([series_id, profile_id, profile_sha, instrument_id]).encode("utf-8")
+    ).hexdigest()[:32]
+    provenance = {
+        "input_sha256": input_sha,
+        "raw_csv_sha256": input_sha,
+        "input_points": len(wave),
+        "format": "chemcam-ccs",
+        "aggregation": aggregation,
+        "series_id": series_id,
+    }
+    return predict_and_save(
+        services,
+        profile_id,
+        resolved,
+        wave,
+        intensity,
+        ml_metadata,
+        provenance,
+        raw,
+        public_metadata=ml_metadata,
+        record_id=record_id,
+    )
+
+
+@router.post("/{series_id}/measured-profile", response_model=MeasuredPredictionResponse)
+async def series_measured_profile(
+    series_id: str,
+    body: SeriesProfileRequest,
+    services: Annotated[Services, Depends(get_services)],
+) -> dict[str, Any]:
+    return await anyio.to_thread.run_sync(
+        predict_series_profile, services, series_id, body.profile_id, body.instrument_id
+    )

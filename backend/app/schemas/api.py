@@ -801,6 +801,15 @@ class SeriesListResponse(BaseModel):
     total: int
 
 
+class SeriesProfileRequest(StrictModel):
+    profile_id: str = Field(default="calcium-v4", min_length=1, max_length=128)
+    instrument_id: str = Field(
+        min_length=1,
+        max_length=128,
+        description="Instrument the series was recorded on, confirmed by the user",
+    )
+
+
 class SeriesAnalysisRequestJson(StrictModel):
     csv_content: str = Field(..., description="CSV content of the shot series")
     metadata: dict[str, Any] | None = None

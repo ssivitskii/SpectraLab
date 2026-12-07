@@ -353,6 +353,7 @@ CLI выполняет пакет через worker subprocess или ждёт �
 | POST | `/measured-predictions` | анализ измеренного спектра через выбранный профиль (multipart или JSON) |
 | GET | `/measured-predictions/{id}` | сохранённый результат анализа со снимком provenance |
 | GET | `/measured-predictions/{id}/export?format=json\|csv\|zip` | экспорт анализа в JSON, CSV или ZIP-архив |
+| POST | `/series/{series_id}/measured-profile` | профиль по исходному CCS сохранённой серии; тело `{"instrument_id", "profile_id"}` |
 
 ### Метаданные и требования приборного профиля
 
