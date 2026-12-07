@@ -6,35 +6,15 @@ import {
   computeFileSha256,
   validateMeasuredCsv,
   type InstrumentProfileInfo,
-  type MeasuredPredictionElement,
   type MeasuredPredictionResponse,
   type ParsedMeasuredCsv,
   type Spectrum,
 } from "../api/client";
 import { SpectrumChart } from "../components/Chart";
+import { MeasuredElementTable } from "../components/MeasuredElementTable";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { EmissionGlyph } from "../components/EmissionGlyph";
-
-const REASON_EXPLANATIONS: Record<string, string> = {
-  unsupported_by_profile:
-    "Элемент не входит в набор определяемых данным приборным профилем",
-  low_snr:
-    "Низкое отношение сигнал/шум аналитических линий (недостаточно для надёжного подтверждения)",
-  coverage_gap:
-    "Пропуск или неполное спектральное покрытие в области аналитических линий элемента",
-  line_not_detected:
-    "Характерные спектральные линии не зафиксированы выше уровня фонового шума",
-  threshold_not_met:
-    "Отклик модели ниже установленного порога обнаружения",
-  out_of_bounds:
-    "Длина волны находится вне калиброванного диапазона профиля",
-};
-
-function formatReason(reason: string | null | undefined): string {
-  if (!reason) return "Причина не указана";
-  return REASON_EXPLANATIONS[reason] ?? `Ограничение: ${reason}`;
-}
 
 export function Measured() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -413,7 +393,7 @@ export function Measured() {
             {exportMutation.error && <ErrorNotice error={exportMutation.error} />}
             <dl className="measured-summary"><div><dt>Приборный профиль</dt><dd>{activePrediction.profile_id}</dd></div><div><dt>Обнаружены</dt><dd className="status-success">{activePrediction.detected_elements.length ? activePrediction.detected_elements.join(", ") : "Не обнаружены"}</dd></div><div><dt>Преобразование оси</dt><dd>{activePrediction.wavelength_conversion ? `${activePrediction.wavelength_conversion.from} → ${activePrediction.wavelength_conversion.to}` : "Без пересчёта (вакуум)"}</dd></div><div><dt>Режим</dt><dd>{activePrediction.calibrated ? "Калиброванный отклик" : "Исследовательский"}</dd></div></dl>
             <section className="measured-element-section"><h3>Оценки присутствия элементов</h3><p className="muted">Score — отклик модели, а не вероятность. «Не определено» означает отказ от классификации, а не отсутствие элемента.</p>
-              <div className="table-scroll" tabIndex={0} aria-label="Таблица оценок элементов"><table className="table-compact measured-element-table"><thead><tr><th scope="col">Элемент</th><th scope="col">Статус профиля</th><th scope="col">Обнаружение</th><th scope="col">Score</th><th scope="col">Порог</th><th scope="col">Line SNR</th><th scope="col">Диагностика и причина</th></tr></thead><tbody>{activePrediction.predictions.map((item: MeasuredPredictionElement) => <tr key={item.element}><th scope="row">{item.element}</th><td><span className={`badge ${item.status === "evaluated" ? "badge-info" : "badge-warning"}`}>{item.status === "evaluated" ? "Оценен" : "Не поддерживается"}</span></td><td><span className={`badge ${item.status === "evaluated" && item.accepted && item.detected === true ? "badge-success" : item.status === "evaluated" && item.accepted && item.detected === false ? "badge-neutral" : "badge-warning"}`}>{item.status === "evaluated" && item.accepted && item.detected === true ? "Обнаружен" : item.status === "evaluated" && item.accepted && item.detected === false ? "Не обнаружен" : "Не определено"}</span></td><td className="mono">{item.score?.toFixed(4) ?? "—"}</td><td className="mono">{item.threshold?.toFixed(4) ?? "—"}</td><td className="mono">{item.line_snr?.toFixed(2) ?? "—"}</td><td>{formatReason(item.reason)}{item.reason && <small><code>код: {item.reason}</code></small>}</td></tr>)}</tbody></table></div>
+              <MeasuredElementTable predictions={activePrediction.predictions} />
             </section>
             {previewSpectrum && lastSubmittedFingerprint && !isInputsModifiedAfterAnalysis ? <section className="measured-chart-section"><h3>Спектральный график загруженного измерения</h3><SpectrumChart spectrum={previewSpectrum} units="nm" medium={medium || "vacuum"} /></section> : <div className="notice" role="note"><Icon name="file" /><div><strong>Исходный спектр</strong><p>Точки сохранённого расчёта доступны в <code>input.csv</code> ZIP-экспорта. График текущего черновика не подменяет сохранённый результат.</p></div></div>}
             <details className="measured-provenance"><summary>Происхождение данных и контрольные суммы</summary><dl className="status-facts"><div><dt>Хеш входного CSV (SHA-256)</dt><dd><code>{String(activePrediction.input_provenance?.input_sha256 ?? "—")}</code></dd></div><div><dt>Число точек спектра</dt><dd>{String(activePrediction.input_provenance?.input_points ?? "—")}</dd></div><div><dt>Хеш метаданных (SHA-256)</dt><dd><code>{String(activePrediction.input_provenance?.metadata_sha256 ?? "—")}</code></dd></div><div><dt>Источник калибровки шкалы</dt><dd>{String(activePrediction.input_axis?.source ?? "—")}</dd></div><div><dt>Хеш источника калибровки</dt><dd><code>{String(activePrediction.input_axis?.source_sha256 ?? "—")}</code></dd></div></dl></details>

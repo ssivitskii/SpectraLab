@@ -64,6 +64,7 @@ it("warns that the recognizers are synthetic only for measured spectra", async (
   const note = await screen.findByRole("note");
   expect(note).toHaveTextContent("обучены на синтетике");
   expect(screen.getByRole("link", { name: "раздел «Измерения»" })).toHaveAttribute("href", "/measured");
+  expect(screen.getByRole("link", { name: "«Сериях»" })).toHaveAttribute("href", "/series");
 });
 
 it("does not show the measured-spectrum warning for generated spectra", async () => {

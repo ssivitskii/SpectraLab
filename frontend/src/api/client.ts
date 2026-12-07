@@ -382,6 +382,16 @@ export const api = {
     );
     saveBlob(filename, blob);
   },
+  seriesMeasuredProfile: (
+    series_id: string,
+    body: components["schemas"]["SeriesProfileRequest"],
+    options?: RequestOptions,
+  ) =>
+    request<MeasuredPredictionResponse>(
+      `/series/${encodeURIComponent(series_id)}/measured-profile`,
+      json(body),
+      options,
+    ),
   deleteSeries: (series_id: string, options?: RequestOptions) =>
     request<{ success: boolean; series_id: string }>(
       `/series/${encodeURIComponent(series_id)}`,

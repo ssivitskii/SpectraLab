@@ -12,6 +12,7 @@ import {
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { SeriesChart } from "../components/SeriesChart";
+import { SeriesProfileCard } from "../components/SeriesProfileCard";
 import "./ShotSeries.css";
 import { HoldToConfirmButton } from "../components/HoldToConfirmButton";
 import { EmissionGlyph } from "../components/EmissionGlyph";
@@ -501,6 +502,9 @@ export function ShotSeries() {
                   activeShotNumber={activeShotNumber}
                 />
               </div>
+
+              <SeriesProfileCard key={`profile-${activeSeries.series_id}`} seriesId={activeSeries.series_id}
+                recordedInstrument={typeof activeSeries.measurement?.instrument_id === "string" ? activeSeries.measurement.instrument_id : undefined} />
 
               {/* Физическая диагностика плазмы по агрегированному спектру */}
               {activeSeries.aggregate && activeSeries.aggregate.length >= 10 && (

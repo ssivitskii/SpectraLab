@@ -146,3 +146,9 @@ button.pill:hover { color: var(--ink); border-color: var(--border-strong); backg
 .route-error h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--danger); }
 .route-error p { margin: 0; }
 .route-error code { overflow-wrap: anywhere; }
+
+/* Instrument profile recognition inside a shot series */
+.series-profile { display: grid; gap: 14px; }
+.series-profile p { margin: 0; }
+.series-profile-run { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.series-profile .measured-summary { padding-bottom: 14px; margin-bottom: 0; }
