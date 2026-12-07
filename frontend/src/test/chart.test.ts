@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { displaySeries, spikeCeiling } from "../components/plotData";
+import { photonChartLayout } from "../components/chartTheme";
 describe("display-only envelope", () => {
   it("retains endpoints, peaks and troughs without modifying prediction arrays", () => {
     const x = Array.from({ length: 100000 }, (_, i) => i);
@@ -37,5 +38,20 @@ describe("spike ceiling", () => {
     expect(spikeCeiling([5e9, 5e9, 10])).toBeUndefined();
     expect(spikeCeiling([])).toBeUndefined();
     expect(spikeCeiling([1e9, 0, -5])).toBeUndefined();
+  });
+});
+
+describe("chart legend placement", () => {
+  it("moves the legend below the axis on a narrow chart, clear of the tool buttons", () => {
+    const narrow = photonChartLayout({}, { narrow: true });
+    expect(narrow.legend).toMatchObject({ y: 0, yref: "container", yanchor: "bottom" });
+    expect(narrow.height).toBeGreaterThan(photonChartLayout({}).height as number);
+  });
+
+  it("keeps the top legend on wide charts and a caller's own placement everywhere", () => {
+    expect(photonChartLayout({}).legend).toMatchObject({ y: 1.08, yanchor: "bottom" });
+    const placed = photonChartLayout({ legend: { y: -0.25 } }, { narrow: true });
+    expect(placed.legend?.y).toBe(-0.25);
+    expect(placed.legend?.yref).toBeUndefined();
   });
 });

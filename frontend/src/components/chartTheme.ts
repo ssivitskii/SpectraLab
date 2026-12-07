@@ -45,7 +45,13 @@ function themedAxis(axis: Partial<LayoutAxis> = {}): Partial<LayoutAxis> {
 }
 
 /** Preserve data/interaction overrides while keeping every Cartesian axis legible. */
-export function photonChartLayout(layout: Partial<Layout>): Partial<Layout> {
+export function photonChartLayout(
+  layout: Partial<Layout>,
+  { narrow = false }: { narrow?: boolean } = {},
+): Partial<Layout> {
+  // On a phone the modebar spans the top edge, so the legend goes below the axis,
+  // unless the caller placed the legend itself; extra height keeps the plot area.
+  const bottomLegend = narrow && layout.legend?.y === undefined;
   const axes = Object.fromEntries(
     [
       ...new Set([
@@ -60,7 +66,7 @@ export function photonChartLayout(layout: Partial<Layout>): Partial<Layout> {
   );
   return {
     autosize: true,
-    height: 350,
+    height: bottomLegend ? 410 : 350,
     hovermode: "closest",
     ...layout,
     paper_bgcolor: "rgba(0,0,0,0)",
@@ -71,7 +77,7 @@ export function photonChartLayout(layout: Partial<Layout>): Partial<Layout> {
       chartColors.reference,
       chartColors.active,
     ],
-    margin: { l: 64, r: 24, t: 44, b: 56, ...layout.margin },
+    margin: { l: 64, r: 24, t: bottomLegend ? 36 : 44, b: 56, ...layout.margin },
     font: {
       size: 12,
       ...layout.font,
@@ -85,8 +91,10 @@ export function photonChartLayout(layout: Partial<Layout>): Partial<Layout> {
     legend: {
       orientation: "h",
       x: 0,
-      y: 1.08,
-      yanchor: "bottom",
+      xanchor: "left",
+      ...(bottomLegend
+        ? { y: 0, yref: "container" as const, yanchor: "bottom" as const }
+        : { y: 1.08, yanchor: "bottom" as const }),
       ...layout.legend,
       bgcolor: "rgba(0,0,0,0)",
       bordercolor: chartColors.grid,

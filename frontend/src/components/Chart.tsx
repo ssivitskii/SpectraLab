@@ -31,6 +31,10 @@ const visibleBand: NonNullable<Layout["shapes"]> = Array.from(
   },
 );
 const wavelengthFormat = new Intl.NumberFormat("ru", { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+/** Below this width the top legend collides with Plotly's tool buttons. */
+const NARROW_CHART_PX = 520;
+const isNarrowChart = (width: number) => width > 0 && width < NARROW_CHART_PX;
+
 export function Chart({
   data,
   layout = emptyLayout,
@@ -51,6 +55,7 @@ export function Chart({
   const ref = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [engine, setEngine] = useState<typeof import("plotly.js") | null>(null);
+  const [narrow, setNarrow] = useState(false);
   const hover = useRef(onHover);
   const relayout = useRef(onRelayout);
   hover.current = onHover;
@@ -73,7 +78,9 @@ export function Chart({
             "Не удалось загрузить график. Данные доступны в таблице и экспорте.",
           );
       });
+    setNarrow(isNarrowChart(node.clientWidth));
     const observer = new ResizeObserver(() => {
+      setNarrow(isNarrowChart(node.clientWidth));
       if (loaded && node.classList.contains("js-plotly-plot"))
         void Promise.resolve(loaded.Plots.resize(node)).catch(() => {});
     });
@@ -89,7 +96,7 @@ export function Chart({
     if (!node || !engine) return;
     let cancelled = false;
     void engine
-      .react(node, data, photonChartLayout(layout), {
+      .react(node, data, photonChartLayout(layout, { narrow }), {
         responsive: true,
         displaylogo: false,
         scrollZoom: true,
@@ -126,7 +133,7 @@ export function Chart({
     return () => {
       cancelled = true;
     };
-  }, [data, layout, engine]);
+  }, [data, layout, engine, narrow]);
   const track = (clientX: number, clientY: number) => {
     const node = ref.current as (HTMLDivElement & { _fullLayout?: PlotGeometry }) | null;
     const xaxis = node?._fullLayout?.xaxis, yaxis = node?._fullLayout?.yaxis;
