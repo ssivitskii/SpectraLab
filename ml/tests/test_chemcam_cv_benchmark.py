@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from spectralab_ml.evaluation import chemcam_cv_benchmark as bench
+from spectralab_ml.preprocessing import spectrometer_norm as norm
 
 
 def three_ranges():
@@ -12,7 +13,7 @@ def three_ranges():
 
 def test_segments_split_at_spectrometer_gaps():
     wave = three_ranges()
-    parts = bench.segments(wave)
+    parts = norm.segments(wave)
     assert [(round(wave[p][0]), round(wave[p][-1])) for p in parts] == [
         (240, 342),
         (382, 469),
@@ -23,15 +24,15 @@ def test_segments_split_at_spectrometer_gaps():
 def test_norm3_normalises_each_range_separately():
     wave = three_ranges()
     intensity = np.where(wave < 350, 2.0, np.where(wave < 470, 10.0, 0.5))
-    normalised = bench.norm3(wave, intensity)
-    for part in bench.segments(wave):
+    normalised = norm.norm3(wave, intensity)
+    for part in norm.segments(wave):
         assert normalised[part].sum() == pytest.approx(1.0)
 
 
 def test_resample_never_bridges_a_gap():
     wave = three_ranges()
     reference = np.array([300.0, 360.0, 400.0])  # 360 nm lies in the UV-VIO gap
-    out = bench.resample(reference, wave, np.ones_like(wave))
+    out = norm.resample(reference, wave, np.ones_like(wave))
     assert out[0] == 1.0 and np.isnan(out[1]) and out[2] == 1.0
 
 
@@ -85,7 +86,7 @@ def synthetic_rows(n=60, seed=1):
                 "truth": {"CaO": content},
                 "wave": wave,
                 "aggregate": spectrum,
-                "features": bench.norm3(wave, spectrum),
+                "features": norm.norm3(wave, spectrum),
                 "lines": {sp: np.array([spectrum[LINE]]) for sp in bench.SPECIES_LINES},
             }
         )
@@ -95,7 +96,7 @@ def synthetic_rows(n=60, seed=1):
         row["labels"]["CaO"] = 0
         row["aggregate"] = row["aggregate"].copy()
         row["aggregate"][BAND] = 1.0 + 0.05
-        row["features"] = bench.norm3(wave, row["aggregate"])
+        row["features"] = norm.norm3(wave, row["aggregate"])
         row["lines"] = {sp: np.array([row["aggregate"][LINE]]) for sp in bench.SPECIES_LINES}
     return rows
 

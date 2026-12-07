@@ -21,7 +21,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +43,7 @@ from spectralab_ml.evaluation.real_pipeline_benchmark import (
     write_json,
 )
 from spectralab_ml.models.quantitative import SPECIES_LINES, extract_species_line_features
+from spectralab_ml.preprocessing.spectrometer_norm import norm3, resample
 
 SEED = 20261207
 OUTER_FOLDS = 5
@@ -54,38 +54,6 @@ ASSAY_OXIDES = ("SiO2", "TiO2", "Al2O3", "FeOT", "MgO", "CaO", "Na2O", "K2O")
 PLS_COMPONENTS = tuple(range(1, 16))
 LOGISTIC_C = (1e-3, 1e-2, 1e-1, 1.0)
 SHIPPED_MODELS = ("builtin-nnls", "baseline-nnls", "logistic-ovr", "random-forest")
-
-
-# --------------------------------------------------------------------------- spectra
-
-
-def segments(wave: np.ndarray, gap_factor: float = 5.0) -> list[slice]:
-    """Contiguous spectrometer ranges, split where the step exceeds gap_factor x median."""
-    steps = np.diff(wave)
-    if not len(steps):
-        return [slice(0, len(wave))]
-    cuts = np.flatnonzero(steps > gap_factor * np.median(steps)) + 1
-    bounds = [0, *cuts.tolist(), len(wave)]
-    return [slice(a, b) for a, b in pairwise(bounds)]
-
-
-def norm3(wave: np.ndarray, intensity: np.ndarray) -> np.ndarray:
-    """Divide each spectrometer range by its total positive emission (ChemCam-style norm)."""
-    result = np.asarray(intensity, float).copy()
-    for part in segments(wave):
-        total = np.clip(result[part], 0, None).sum()
-        result[part] = result[part] / total if total > 0 else 0.0
-    return result
-
-
-def resample(reference: np.ndarray, wave: np.ndarray, intensity: np.ndarray) -> np.ndarray:
-    """Interpolate onto the reference axis inside each own segment; never bridge gaps."""
-    out = np.full(len(reference), np.nan)
-    for part in segments(wave):
-        w, y = wave[part], intensity[part]
-        inside = (reference >= w[0]) & (reference <= w[-1])
-        out[inside] = np.interp(reference[inside], w, y)
-    return out
 
 
 # --------------------------------------------------------------------------- statistics
