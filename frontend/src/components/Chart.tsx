@@ -248,7 +248,7 @@ export function SpectrumChart({
     setActive(index);
   }
 
-  const { data, ceiling, yRange } = useMemo(() => {
+  const { data, yRange } = useMemo(() => {
     // At peak scale draw the original local samples, including the measured maximum.
     let start = 0;
     let end = spectrum.wavelength_nm.length;
@@ -341,7 +341,7 @@ export function SpectrumChart({
         hovertemplate: "%{x:.4f} · %{customdata:.3s}<extra>Отсчёт выше шкалы</extra>",
       });
     }
-    return { data: result, ceiling, yRange };
+    return { data: result, yRange };
   }, [spectrum, clean, references, lines, groups, element, focus, zoom, presentation]);
   const layout = useMemo<Partial<Layout>>(
     () => ({
