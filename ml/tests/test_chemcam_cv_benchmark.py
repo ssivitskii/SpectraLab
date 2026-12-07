@@ -29,6 +29,18 @@ def test_norm3_normalises_each_range_separately():
         assert normalised[part].sum() == pytest.approx(1.0)
 
 
+def test_norm3_ignores_the_chemcam_edge_artifact():
+    wave = np.concatenate([[240.811, 240.865], np.arange(240.918, 341.0, 0.054), [382.0, 383.0]])
+    clean = np.ones_like(wave)
+    spiked = clean.copy()
+    spiked[:2] = [6e15, 3e12]  # the shape of the real artifact, ~1000x every line
+    expected = norm.norm3(wave, clean, norm.CHEMCAM_EDGE_ARTIFACT_NM)
+    result = norm.norm3(wave, spiked, norm.CHEMCAM_EDGE_ARTIFACT_NM)
+    assert result == pytest.approx(expected)
+    assert result[:2].tolist() == [0.0, 0.0]
+    assert result[2] == pytest.approx(1 / (len(wave) - 4))  # the next real pixel is kept
+
+
 def test_resample_never_bridges_a_gap():
     wave = three_ranges()
     reference = np.array([300.0, 360.0, 400.0])  # 360 nm lies in the UV-VIO gap

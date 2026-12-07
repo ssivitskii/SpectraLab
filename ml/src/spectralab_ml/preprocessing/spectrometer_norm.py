@@ -17,9 +17,32 @@ def segments(wave: np.ndarray, gap_factor: float = 5.0) -> list[slice]:
     return [slice(a, b) for a, b in pairwise(bounds)]
 
 
-def norm3(wave: np.ndarray, intensity: np.ndarray) -> np.ndarray:
-    """Divide each spectrometer range by its total positive emission (ChemCam-style norm)."""
+# The first two UV pixels of ChemCam CCS spectra (240.811 and 240.865 nm) are a detector-edge
+# artifact: in all 127 development spectra the first is 71-6700x the 99.5th percentile of its
+# range (46-97% of the range total) and the second follows it (log correlation 0.97), whatever
+# the composition. Bounds sit between samples so neighbouring real pixels are kept.
+CHEMCAM_EDGE_ARTIFACT_NM: tuple[tuple[float, float], ...] = ((240.80, 240.89),)
+
+
+def excluded(wave: np.ndarray, bands: tuple[tuple[float, float], ...]) -> np.ndarray:
+    """Boolean mask of samples inside any of the excluded wavelength bands."""
+    mask = np.zeros(len(wave), bool)
+    for low, high in bands:
+        mask |= (wave >= low) & (wave <= high)
+    return mask
+
+
+def norm3(
+    wave: np.ndarray,
+    intensity: np.ndarray,
+    exclude: tuple[tuple[float, float], ...] = (),
+) -> np.ndarray:
+    """Divide each spectrometer range by its total positive emission (ChemCam-style norm).
+
+    Samples inside ``exclude`` bands are zeroed and left out of the range totals.
+    """
     result = np.asarray(intensity, float).copy()
+    result[excluded(np.asarray(wave, float), exclude)] = 0.0
     for part in segments(wave):
         total = np.clip(result[part], 0, None).sum()
         result[part] = result[part] / total if total > 0 else 0.0

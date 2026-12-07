@@ -43,7 +43,7 @@ from spectralab_ml.evaluation.real_pipeline_benchmark import (
     write_json,
 )
 from spectralab_ml.models.quantitative import SPECIES_LINES, extract_species_line_features
-from spectralab_ml.preprocessing.spectrometer_norm import norm3, resample
+from spectralab_ml.preprocessing.spectrometer_norm import CHEMCAM_EDGE_ARTIFACT_NM, norm3, resample
 
 SEED = 20261207
 OUTER_FOLDS = 5
@@ -216,7 +216,7 @@ def load_standards(root: Path) -> tuple[list[dict], np.ndarray, list[dict]]:
     for r in usable:
         same = len(r["wave"]) == len(axis) and np.allclose(r["wave"], axis)
         resampled = r["aggregate"] if same else resample(axis, r["wave"], r["aggregate"])
-        r["features"] = norm3(axis, resampled)
+        r["features"] = norm3(axis, resampled, CHEMCAM_EDGE_ARTIFACT_NM)
         r["lines"] = {
             sp: extract_species_line_features(r["wave"], r["aggregate"], sp, unavailable=np.nan)
             for sp in SPECIES_LINES
@@ -405,7 +405,10 @@ def run(root: Path | None = None, output_dir: Path | None = None) -> dict:
         "groups": len(groups),
         "skipped": skipped,
         "spectral_points": len(axis),
-        "representation": "median of accepted shots 6..N, norm3 per spectrometer range",
+        "representation": (
+            "median of accepted shots 6..N, norm3 per spectrometer range; the ChemCam "
+            "edge-artifact pixels 240.811 and 240.865 nm are zeroed and left out of totals"
+        ),
         "detection": detection,
         "assay": assay,
     }
