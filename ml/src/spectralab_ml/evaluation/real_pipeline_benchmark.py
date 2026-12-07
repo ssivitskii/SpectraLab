@@ -76,6 +76,8 @@ def assign_splits(records: list[dict]) -> dict[str, str]:
 
 
 CHEMISTRY = "data/raw/chemcam_external/ccam_calibration_compositions.csv"
+# Fields added for the v4 PLS representation; the v3 line artifact keeps its schema.
+V4_ONLY_FIELDS = {"representation", "axis", "rotations", "loadings", "q_star"}
 
 
 def load_development(root: Path) -> tuple[Path, dict, str, list[dict], list[dict], list[dict]]:
@@ -301,6 +303,7 @@ class RealPipelineBenchmark:
                 sp: {
                     k: v.tolist() if isinstance(v, np.ndarray) else v
                     for k, v in asdict(cal).items()
+                    if k not in V4_ONLY_FIELDS
                 }
                 for sp, cal in calibrations.items()
             },

@@ -1,0 +1,981 @@
+{
+  "scope": "measured_development",
+  "not_independent_final": true,
+  "selection_caveat": "PLS for SiO2, Al2O3 and MgO was chosen by grouped CV over all 127 development standards, including the evaluation split; this comparison confirms, it does not independently test that choice.",
+  "instrument": "chemcam-lanl-testbed",
+  "split_seed": 20261129,
+  "split_counts": {
+    "fit": 65,
+    "calibration": 39,
+    "evaluation": 23
+  },
+  "artifact_sha256": "35d21cc9c2d4fa6c1cd13fa7844981dce5a30ce5a77c624d3abea0f840e404c4",
+  "v3_calibration_sha256": "2fae9979a5a31a2dcb40177ab25c0c661a18be23f4f06000fb921c04bee50b69",
+  "pls_species": [
+    "SiO2",
+    "Al2O3",
+    "MgO"
+  ],
+  "unchanged_line_species": [
+    "FeOT",
+    "CaO",
+    "TiO2"
+  ],
+  "domain_rule": "out_of_domain if T2 > 1.8 h* or Q > 1.8 q*; h*, q* = 95th percentile of out-of-fold (grouped, inside fit) T2 and Q",
+  "fitting": {
+    "SiO2": {
+      "components": 5,
+      "fit": 65,
+      "calibration": 38,
+      "calibration_statuses": {
+        "in_domain": 38
+      },
+      "conformal_residuals": 38,
+      "h_star": 13.365288216056653,
+      "q_star": 0.0017772161710302534
+    },
+    "Al2O3": {
+      "components": 13,
+      "fit": 65,
+      "calibration": 38,
+      "calibration_statuses": {
+        "in_domain": 38
+      },
+      "conformal_residuals": 38,
+      "h_star": 86.32791174068589,
+      "q_star": 0.0012349128852715214
+    },
+    "MgO": {
+      "components": 8,
+      "fit": 64,
+      "calibration": 38,
+      "calibration_statuses": {
+        "in_domain": 37,
+        "near_boundary": 1
+      },
+      "conformal_residuals": 38,
+      "h_star": 30.079672209683444,
+      "q_star": 0.0013092411582180338
+    }
+  },
+  "evaluation": {
+    "SiO2": {
+      "v3": {
+        "eligible": 23,
+        "reported": 18,
+        "mae": 11.152082534573472,
+        "rmse": 15.986897339010234,
+        "bias": 3.5068204709395863,
+        "coverage_95": 0.9444444444444444,
+        "mean_width_95": 73.60934607128615
+      },
+      "v4": {
+        "eligible": 23,
+        "reported": 19,
+        "mae": 7.656257490950555,
+        "rmse": 10.802949105948757,
+        "bias": -1.831629579980153,
+        "coverage_95": 1.0,
+        "mean_width_95": 65.74740166875522
+      },
+      "paired": {
+        "v3": {
+          "eligible": 17,
+          "reported": 17,
+          "mae": 10.98862204031336,
+          "rmse": 16.099663273735676,
+          "bias": 2.8936386788186566
+        },
+        "v4": {
+          "eligible": 17,
+          "reported": 17,
+          "mae": 7.248404253940073,
+          "rmse": 10.200135199417943,
+          "bias": -3.355704825335425
+        }
+      },
+      "predictions": [
+        {
+          "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+          "truth": 59.3,
+          "v3_value": 57.058135670330934,
+          "v3_low": 14.54801256800748,
+          "v3_high": 99.56825877265439,
+          "v3_status": "in_domain",
+          "v4_value": 45.54199229725584,
+          "v4_low": 5.543084639617575,
+          "v4_high": 85.5408999548941,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+          "truth": 35.85,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": null,
+          "v4_low": null,
+          "v4_high": null,
+          "v4_status": "out_of_domain"
+        },
+        {
+          "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+          "truth": 41.6,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": 42.6930327450194,
+          "v4_low": 2.6941250873811384,
+          "v4_high": 82.69194040265766,
+          "v4_status": "near_boundary"
+        },
+        {
+          "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+          "truth": 60.72,
+          "v3_value": 61.20475094444131,
+          "v3_low": 18.694627842117853,
+          "v3_high": 100.0,
+          "v3_status": "in_domain",
+          "v4_value": 57.282320318008466,
+          "v4_low": 17.283412660370203,
+          "v4_high": 97.28122797564673,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+          "truth": 15.6,
+          "v3_value": 19.37821055835947,
+          "v3_low": 0.0,
+          "v3_high": 61.888333660682925,
+          "v3_status": "in_domain",
+          "v4_value": 9.274598331692971,
+          "v4_low": 0.0,
+          "v4_high": 49.273505989331234,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+          "truth": 72.78,
+          "v3_value": 68.24667892759616,
+          "v3_low": 25.73655582527271,
+          "v3_high": 100.0,
+          "v3_status": "in_domain",
+          "v4_value": 66.68329073192385,
+          "v4_low": 26.684383074285584,
+          "v4_high": 100.0,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+          "truth": 0.58,
+          "v3_value": 0.0,
+          "v3_low": 0.0,
+          "v3_high": 42.510123102323455,
+          "v3_status": "near_boundary",
+          "v4_value": 0.0,
+          "v4_low": 0.0,
+          "v4_high": 39.99890765763826,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+          "truth": 0.05,
+          "v3_value": 10.218715918868973,
+          "v3_low": 0.0,
+          "v3_high": 52.72883902119243,
+          "v3_status": "in_domain",
+          "v4_value": 3.775698991298025,
+          "v4_low": 0.0,
+          "v4_high": 43.774606648936285,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+          "truth": 0.02,
+          "v3_value": 1.165391303166409,
+          "v3_low": 0.0,
+          "v3_high": 43.675514405489864,
+          "v3_status": "in_domain",
+          "v4_value": 1.4335761654181347,
+          "v4_low": 0.0,
+          "v4_high": 41.4324838230564,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+          "truth": 61.24,
+          "v3_value": 57.1059378421593,
+          "v3_low": 14.595814739835845,
+          "v3_high": 99.61606094448275,
+          "v3_status": "in_domain",
+          "v4_value": 46.23964245098852,
+          "v4_low": 6.240734793350256,
+          "v4_high": 86.23855010862678,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+          "truth": 64.89,
+          "v3_value": 53.87821180112784,
+          "v3_low": 11.368088698804385,
+          "v3_high": 96.3883349034513,
+          "v3_status": "in_domain",
+          "v4_value": 40.971085325559876,
+          "v4_low": 0.9721776679216134,
+          "v4_high": 80.96999298319814,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:igs29:2013_08_15_195541_ccs",
+          "truth": 2.21,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "no_signal",
+          "v4_value": null,
+          "v4_low": null,
+          "v4_high": null,
+          "v4_status": "no_signal"
+        },
+        {
+          "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+          "truth": 44.11561553,
+          "v3_value": 52.754616003503614,
+          "v3_low": 10.244492901180159,
+          "v3_high": 95.26473910582706,
+          "v3_status": "in_domain",
+          "v4_value": 42.45526564309258,
+          "v4_low": 2.456357985454318,
+          "v4_high": 82.45417330073084,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+          "truth": 65.86,
+          "v3_value": 59.9615379656232,
+          "v3_low": 17.451414863299746,
+          "v3_high": 100.0,
+          "v3_status": "in_domain",
+          "v4_value": 56.79310092532803,
+          "v4_low": 16.794193267689764,
+          "v4_high": 96.79200858296629,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+          "truth": 0.08,
+          "v3_value": 14.010910936995394,
+          "v3_low": 0.0,
+          "v3_high": 56.52103403931885,
+          "v3_status": "near_boundary",
+          "v4_value": null,
+          "v4_low": null,
+          "v4_high": null,
+          "v4_status": "out_of_domain"
+        },
+        {
+          "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+          "truth": 56.0,
+          "v3_value": 58.2004131638346,
+          "v3_low": 15.690290061511142,
+          "v3_high": 100.0,
+          "v3_status": "in_domain",
+          "v4_value": 60.85663965420708,
+          "v4_low": 20.857731996568816,
+          "v4_high": 100.0,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+          "truth": 80.9,
+          "v3_value": 57.13868479227593,
+          "v3_low": 14.628561689952477,
+          "v3_high": 99.64880789459939,
+          "v3_status": "in_domain",
+          "v4_value": 79.04959284439448,
+          "v4_low": 39.05068518675622,
+          "v4_high": 100.0,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+          "truth": 84.9,
+          "v3_value": 68.25345442818167,
+          "v3_low": 25.743331325858215,
+          "v3_high": 100.0,
+          "v3_status": "in_domain",
+          "v4_value": 82.82006736815973,
+          "v4_low": 42.821159710521464,
+          "v4_high": 100.0,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+          "truth": 14.07,
+          "v3_value": 40.77067730999984,
+          "v3_low": 0.0,
+          "v3_high": 83.28080041232329,
+          "v3_status": "in_domain",
+          "v4_value": 12.804859413381472,
+          "v4_low": 0.0,
+          "v4_high": 52.803767071019735,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+          "truth": 15.82,
+          "v3_value": 35.04820422967498,
+          "v3_low": 0.0,
+          "v3_high": 77.55832733199844,
+          "v3_status": "in_domain",
+          "v4_value": 10.72487270637248,
+          "v4_low": 0.0,
+          "v4_high": 50.72378036401074,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+          "truth": 11.34,
+          "v3_value": 56.993852210772936,
+          "v3_low": 14.48372910844948,
+          "v3_high": 99.50397531309639,
+          "v3_status": "near_boundary",
+          "v4_value": 34.432030332216264,
+          "v4_low": 0.0,
+          "v4_high": 74.43093798985453,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+          "truth": 5.04,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": 26.192987266059916,
+          "v4_low": 0.0,
+          "v4_high": 66.19189492369819,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+          "truth": 4.69,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "no_signal",
+          "v4_value": null,
+          "v4_low": null,
+          "v4_high": null,
+          "v4_status": "no_signal"
+        }
+      ]
+    },
+    "Al2O3": {
+      "v3": {
+        "eligible": 22,
+        "reported": 21,
+        "mae": 5.149430247279674,
+        "rmse": 5.603927726933135,
+        "bias": 0.9215756055451576,
+        "coverage_95": 1.0,
+        "mean_width_95": 19.71862056669874
+      },
+      "v4": {
+        "eligible": 22,
+        "reported": 21,
+        "mae": 2.2854728590126063,
+        "rmse": 2.8382754176093385,
+        "bias": 2.067334323734937,
+        "coverage_95": 1.0,
+        "mean_width_95": 17.156508212728323
+      },
+      "paired": {
+        "v3": {
+          "eligible": 21,
+          "reported": 21,
+          "mae": 5.149430247279674,
+          "rmse": 5.603927726933135,
+          "bias": 0.9215756055451576
+        },
+        "v4": {
+          "eligible": 21,
+          "reported": 21,
+          "mae": 2.2854728590126063,
+          "rmse": 2.8382754176093385,
+          "bias": 2.067334323734937
+        }
+      },
+      "predictions": [
+        {
+          "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+          "truth": 16.91,
+          "v3_value": 7.396136332778056,
+          "v3_low": 0.0,
+          "v3_high": 19.03654343108091,
+          "v3_status": "in_domain",
+          "v4_value": 20.01211189026396,
+          "v4_low": 9.6733675521434,
+          "v4_high": 30.35085622838452,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+          "truth": 0.37,
+          "v3_value": 6.550374658380645,
+          "v3_low": 0.0,
+          "v3_high": 18.1907817566835,
+          "v3_status": "in_domain",
+          "v4_value": 5.688943000228642,
+          "v4_low": 0.0,
+          "v4_high": 16.027687338349203,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+          "truth": 0.43,
+          "v3_value": 6.659024221181263,
+          "v3_low": 0.0,
+          "v3_high": 18.299431319484118,
+          "v3_status": "in_domain",
+          "v4_value": 2.629641687292363,
+          "v4_low": 0.0,
+          "v4_high": 12.968386025412922,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+          "truth": 16.69,
+          "v3_value": 15.316323071512597,
+          "v3_low": 3.675915973209742,
+          "v3_high": 26.95673016981545,
+          "v3_status": "in_domain",
+          "v4_value": 18.75119761888586,
+          "v4_low": 8.412453280765302,
+          "v4_high": 29.08994195700642,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+          "truth": 5.03,
+          "v3_value": 7.194140248802469,
+          "v3_low": 0.0,
+          "v3_high": 18.834547347105325,
+          "v3_status": "in_domain",
+          "v4_value": 6.1640481721010385,
+          "v4_low": 0.0,
+          "v4_high": 16.502792510221596,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+          "truth": 12.96,
+          "v3_value": 8.262603402333975,
+          "v3_low": 0.0,
+          "v3_high": 19.90301050063683,
+          "v3_status": "in_domain",
+          "v4_value": 16.76924296884085,
+          "v4_low": 6.43049863072029,
+          "v4_high": 27.10798730696141,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+          "truth": 0.09,
+          "v3_value": 6.484035633547832,
+          "v3_low": 0.0,
+          "v3_high": 18.12444273185069,
+          "v3_status": "in_domain",
+          "v4_value": 0.05515809562095697,
+          "v4_low": 0.0,
+          "v4_high": 10.393902433741516,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+          "truth": 0.24,
+          "v3_value": 6.477586412626066,
+          "v3_low": 0.0,
+          "v3_high": 18.117993510928923,
+          "v3_status": "in_domain",
+          "v4_value": 1.2197249504187297,
+          "v4_low": 0.0,
+          "v4_high": 11.558469288539289,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+          "truth": 0.02,
+          "v3_value": 6.488978834335998,
+          "v3_low": 0.0,
+          "v3_high": 18.129385932638854,
+          "v3_status": "in_domain",
+          "v4_value": 0.4032012479081022,
+          "v4_low": 0.0,
+          "v4_high": 10.741945586028661,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+          "truth": 14.16,
+          "v3_value": 7.87462864495019,
+          "v3_low": 0.0,
+          "v3_high": 19.515035743253044,
+          "v3_status": "in_domain",
+          "v4_value": 16.280940938045802,
+          "v4_low": 5.942196599925243,
+          "v4_high": 26.61968527616636,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+          "truth": 10.58,
+          "v3_value": 7.599628253990088,
+          "v3_low": 0.0,
+          "v3_high": 19.240035352292942,
+          "v3_status": "in_domain",
+          "v4_value": 14.76179725342582,
+          "v4_low": 4.423052915305261,
+          "v4_high": 25.10054159154638,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+          "truth": 13.58462136,
+          "v3_value": 8.8460345096839,
+          "v3_low": 0.0,
+          "v3_high": 20.486441607986755,
+          "v3_status": "in_domain",
+          "v4_value": 14.668434226377943,
+          "v4_low": 4.329689888257384,
+          "v4_high": 25.007178564498503,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+          "truth": 14.7,
+          "v3_value": 12.331334764007403,
+          "v3_low": 0.6909276657045478,
+          "v3_high": 23.97174186231026,
+          "v3_status": "in_domain",
+          "v4_value": 15.753037922616587,
+          "v4_low": 5.414293584496027,
+          "v4_high": 26.091782260737148,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+          "truth": 0.02,
+          "v3_value": 6.574901870977704,
+          "v3_low": 0.0,
+          "v3_high": 18.21530896928056,
+          "v3_status": "in_domain",
+          "v4_value": 0.0,
+          "v4_low": 0.0,
+          "v4_high": 10.33874433812056,
+          "v4_status": "near_boundary"
+        },
+        {
+          "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+          "truth": 21.6,
+          "v3_value": 11.792944601499938,
+          "v3_low": 0.1525375031970828,
+          "v3_high": 23.43335169980279,
+          "v3_status": "in_domain",
+          "v4_value": 20.682108733081,
+          "v4_low": 10.343364394960442,
+          "v4_high": 31.02085307120156,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+          "truth": 12.6,
+          "v3_value": 9.972514041031445,
+          "v3_low": 0.0,
+          "v3_high": 21.6129211393343,
+          "v3_status": "in_domain",
+          "v4_value": 16.10542828321786,
+          "v4_low": 5.766683945097302,
+          "v4_high": 26.44417262133842,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+          "truth": 11.6,
+          "v3_value": 17.326252196326216,
+          "v3_low": 5.685845098023361,
+          "v3_high": 28.96665929462907,
+          "v3_status": "in_domain",
+          "v4_value": 10.282278550882513,
+          "v4_low": 0.0,
+          "v4_high": 20.621022889003072,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+          "truth": 1.68,
+          "v3_value": 6.581818759583191,
+          "v3_low": 0.0,
+          "v3_high": 18.222225857886045,
+          "v3_status": "in_domain",
+          "v4_value": 6.291362395006844,
+          "v4_low": 0.0,
+          "v4_high": 16.630106733127402,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+          "truth": 2.49,
+          "v3_value": 6.8181020943422785,
+          "v3_low": 0.0,
+          "v3_high": 18.458509192645135,
+          "v3_status": "in_domain",
+          "v4_value": 7.134145255252863,
+          "v4_low": 0.0,
+          "v4_high": 17.472889593373424,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+          "truth": 4.44,
+          "v3_value": 6.848571084698251,
+          "v3_low": 0.0,
+          "v3_high": 18.488978183001105,
+          "v3_status": "in_domain",
+          "v4_value": 5.187354978959716,
+          "v4_low": 0.0,
+          "v4_high": 15.526099317080275,
+          "v4_status": "near_boundary"
+        },
+        {
+          "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+          "truth": 0.3,
+          "v3_value": 6.451775439858808,
+          "v3_low": 0.0,
+          "v3_high": 18.092182538161662,
+          "v3_status": "in_domain",
+          "v4_value": 5.068483990006229,
+          "v4_low": 0.0,
+          "v4_high": 15.407228328126788,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+          "truth": 0.24,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "no_signal",
+          "v4_value": null,
+          "v4_low": null,
+          "v4_high": null,
+          "v4_status": "no_signal"
+        }
+      ]
+    },
+    "MgO": {
+      "v3": {
+        "eligible": 22,
+        "reported": 17,
+        "mae": 1.4158303994789367,
+        "rmse": 2.4031884557925007,
+        "bias": -0.3400125796454406,
+        "coverage_95": 1.0,
+        "mean_width_95": 21.484051224575083
+      },
+      "v4": {
+        "eligible": 22,
+        "reported": 21,
+        "mae": 2.0303267175168034,
+        "rmse": 3.105497135907098,
+        "bias": -0.7003258601146987,
+        "coverage_95": 0.9047619047619048,
+        "mean_width_95": 8.053915937553482
+      },
+      "paired": {
+        "v3": {
+          "eligible": 17,
+          "reported": 17,
+          "mae": 1.4158303994789367,
+          "rmse": 2.4031884557925007,
+          "bias": -0.3400125796454406
+        },
+        "v4": {
+          "eligible": 17,
+          "reported": 17,
+          "mae": 1.2479843736796021,
+          "rmse": 1.7687353341012635,
+          "bias": 0.39495786193476157
+        }
+      },
+      "predictions": [
+        {
+          "measurement_id": "development:agv2:2013_08_06_164544_ccs",
+          "truth": 1.79,
+          "v3_value": 1.4407101287651496,
+          "v3_low": 0.0,
+          "v3_high": 20.15714841063273,
+          "v3_status": "in_domain",
+          "v4_value": 1.5319068258563355,
+          "v4_low": 0.0,
+          "v4_high": 6.211372654721611,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:dh4909:2013_08_06_201331_ccs",
+          "truth": 56.14,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": null,
+          "v4_low": null,
+          "v4_high": null,
+          "v4_status": "out_of_domain"
+        },
+        {
+          "measurement_id": "development:dh4912:2013_08_06_205452_ccs",
+          "truth": 49.18,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": 39.57247965341801,
+          "v4_low": 34.89301382455273,
+          "v4_high": 44.25194548228328,
+          "v4_status": "near_boundary"
+        },
+        {
+          "measurement_id": "development:g6mt:2013_10_16_153546_ccs",
+          "truth": 2.99,
+          "v3_value": 4.693621539929476,
+          "v3_low": 0.0,
+          "v3_high": 23.410059821797056,
+          "v3_status": "in_domain",
+          "v4_value": 4.944786796400406,
+          "v4_low": 0.26532096753513024,
+          "v4_high": 9.624252625265681,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07108:2013_08_07_145511_ccs",
+          "truth": 5.19,
+          "v3_value": 4.829964880743428,
+          "v3_low": 0.0,
+          "v3_high": 23.546403162611007,
+          "v3_status": "in_domain",
+          "v4_value": 4.171229623190463,
+          "v4_low": 0.0,
+          "v4_high": 8.850695452055739,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07113:2013_08_07_151957_ccs",
+          "truth": 0.16,
+          "v3_value": 0.5501858153293752,
+          "v3_low": 0.0,
+          "v3_high": 19.266624097196953,
+          "v3_status": "in_domain",
+          "v4_value": 0.7071859700847654,
+          "v4_low": 0.0,
+          "v4_high": 5.386651798950041,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07114:2013_08_07_153343_ccs",
+          "truth": 21.64,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": 20.06240274386708,
+          "v4_low": 15.382936915001803,
+          "v4_high": 24.741868572732354,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07216a:2013_08_07_154520_ccs",
+          "truth": 17.88,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": 11.722298252455298,
+          "v4_low": 7.042832423590022,
+          "v4_high": 16.40176408132057,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07217a:2013_08_07_155609_ccs",
+          "truth": 20.37,
+          "v3_value": null,
+          "v3_low": null,
+          "v3_high": null,
+          "v3_status": "out_of_domain",
+          "v4_value": 16.291692634959993,
+          "v4_low": 11.612226806094718,
+          "v4_high": 20.97115846382527,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07306:2013_08_07_190300_ccs",
+          "truth": 3.0,
+          "v3_value": 2.7278088530305387,
+          "v3_low": 0.0,
+          "v3_high": 21.444247134898117,
+          "v3_status": "in_domain",
+          "v4_value": 3.7304484168969534,
+          "v4_low": 0.0,
+          "v4_high": 8.409914245762229,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:gbw07309:2013_08_07_191307_ccs",
+          "truth": 2.39,
+          "v3_value": 2.4202254463693094,
+          "v3_low": 0.0,
+          "v3_high": 21.136663728236886,
+          "v3_status": "in_domain",
+          "v4_value": 2.2833622139737155,
+          "v4_low": 0.0,
+          "v4_high": 6.962828042838991,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:jsc1465:2013_09_19_141107_ccs",
+          "truth": 10.40963388,
+          "v3_value": 3.125298045224521,
+          "v3_low": 0.0,
+          "v3_high": 21.8417363270921,
+          "v3_status": "in_domain",
+          "v4_value": 6.5816018225822885,
+          "v4_low": 1.902135993717013,
+          "v4_high": 11.261067651447565,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mi5:2013_10_25_145130_ccs",
+          "truth": 2.46,
+          "v3_value": 2.0340726827774964,
+          "v3_low": 0.0,
+          "v3_high": 20.750510964645073,
+          "v3_status": "in_domain",
+          "v4_value": 2.3630151189026236,
+          "v4_low": 0.0,
+          "v4_high": 7.042480947767899,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mix5o:2013_10_22_193840_ccs",
+          "truth": 0.03,
+          "v3_value": 0.0,
+          "v3_low": 0.0,
+          "v3_high": 18.71643828186758,
+          "v3_status": "in_domain",
+          "v4_value": 0.0,
+          "v4_low": 0.0,
+          "v4_high": 4.6794658288652755,
+          "v4_status": "near_boundary"
+        },
+        {
+          "measurement_id": "development:mn45:2013_10_25_150703_ccs",
+          "truth": 10.4,
+          "v3_value": 5.111670278774361,
+          "v3_low": 0.0,
+          "v3_high": 23.82810856064194,
+          "v3_status": "in_domain",
+          "v4_value": 9.06779292566343,
+          "v4_low": 4.388327096798154,
+          "v4_high": 13.747258754528705,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mnfn:2013_10_25_151514_ccs",
+          "truth": 0.58,
+          "v3_value": 0.5041671661642039,
+          "v3_low": 0.0,
+          "v3_high": 19.220605448031783,
+          "v3_status": "in_domain",
+          "v4_value": 0.0,
+          "v4_low": 0.0,
+          "v4_high": 4.6794658288652755,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:mnk:2013_10_25_152544_ccs",
+          "truth": 2.1,
+          "v3_value": 4.740751280434948,
+          "v3_low": 0.0,
+          "v3_high": 23.457189562302524,
+          "v3_status": "in_domain",
+          "v4_value": 3.2135808932145427,
+          "v4_low": 0.0,
+          "v4_high": 7.893046722079818,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:ncsdc47008:2013_08_15_182618_ccs",
+          "truth": 3.5,
+          "v3_value": 4.009194112945075,
+          "v3_low": 0.0,
+          "v3_high": 22.725632394812653,
+          "v3_status": "in_domain",
+          "v4_value": 4.839528621546427,
+          "v4_low": 0.16006279268115176,
+          "v4_high": 9.518994450411704,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:ncsdc47009:2013_08_15_183622_ccs",
+          "truth": 3.82,
+          "v3_value": 4.492498302481375,
+          "v3_low": 0.0,
+          "v3_high": 23.208936584348955,
+          "v3_status": "in_domain",
+          "v4_value": 5.307348309318938,
+          "v4_low": 0.6278824804536622,
+          "v4_high": 9.986814138184213,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:oreas170a:2013_08_15_194519_ccs",
+          "truth": 0.22,
+          "v3_value": 2.0202655745766087,
+          "v3_low": 0.0,
+          "v3_high": 20.736703856444187,
+          "v3_status": "near_boundary",
+          "v4_value": 4.7340650635799095,
+          "v4_low": 0.054599234714634015,
+          "v4_high": 9.413530892445184,
+          "v4_status": "near_boundary"
+        },
+        {
+          "measurement_id": "development:sarm16:2013_08_15_184636_ccs",
+          "truth": 0.76,
+          "v3_value": 2.15770939651855,
+          "v3_low": 0.0,
+          "v3_high": 20.87414767838613,
+          "v3_status": "near_boundary",
+          "v4_value": 2.998963187695784,
+          "v4_low": 0.0,
+          "v4_high": 7.67842901656106,
+          "v4_status": "in_domain"
+        },
+        {
+          "measurement_id": "development:sarm17:2013_08_06_160434_ccs",
+          "truth": 3.03,
+          "v3_value": 2.1912765219630943,
+          "v3_low": 0.0,
+          "v3_high": 20.90771480383067,
+          "v3_status": "in_domain",
+          "v4_value": 3.0691017439843655,
+          "v4_low": 0.0,
+          "v4_high": 7.748567572849641,
+          "v4_status": "in_domain"
+        }
+      ]
+    }
+  }
+}

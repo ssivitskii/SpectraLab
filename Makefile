@@ -74,6 +74,11 @@ chemcam-cv-benchmark:
 	$(RUN) python scripts/prepare_instrument_data.py --development-only
 	$(RUN) python -m spectralab_ml.evaluation.chemcam_cv_benchmark
 
+.PHONY: chemcam-assay-v4
+chemcam-assay-v4:
+	$(RUN) python scripts/prepare_instrument_data.py --development-only
+	$(RUN) python -m spectralab_ml.evaluation.chemcam_assay_v4 --install
+
 .PHONY: instrument-data instrument-freeze instrument-adaptation
 instrument-data:
 	$(RUN) python scripts/prepare_instrument_data.py

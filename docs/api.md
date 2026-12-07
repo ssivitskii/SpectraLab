@@ -12,7 +12,9 @@
 
 ## Количественный анализ и досье
 
-`POST /quantitative/predict` использует `chemcam-assay-development` v2. Для
+`POST /quantitative/predict` использует `chemcam-assay-development` v4: PLS по
+полному спектру ChemCam для SiO₂, Al₂O₃ и MgO и модели v3 для остальных
+оксидов ([описание](chemcam_assay_v4.md)). Для
 `not_covered`, `no_signal`, `out_of_domain` и `insufficient_calibration` поля
 значения и обеих границ равны `null`. Предел обнаружения для этого профиля
 не установлен. Сумма включает только выданные значения. Если оценок нет,

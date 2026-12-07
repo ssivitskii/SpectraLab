@@ -107,6 +107,8 @@ class DossierStorage:
         quant_dto = quant_report.to_dict()
         provenance = dict(provenance or {})
         provenance["assay_sha256"] = regressor.calibration_sha256
+        # v4 takes SiO2, Al2O3 and MgO from the PLS artifact; record its bytes too.
+        provenance["assay_pls_sha256"] = regressor.pls_sha256
 
         # 5. Executive summary synthesis
         elem_count = len(explain_report.detected_elements)

@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 from spectralab_ml.data.wavelengths import air_to_vacuum
+from spectralab_ml.preprocessing.spectrometer_norm import norm3, resample
 
 # Conversion factors from pure element mass to stoichiometric oxide equivalent
 OXIDE_FACTORS: dict[str, tuple[str, float, float]] = {
@@ -138,19 +139,110 @@ class SpeciesCalibrationData:
     inv_cov: np.ndarray
     h_star: float
     context_species: tuple[str, ...] = ()
+    # "lines": linear model on line-window features (v3).
+    # "norm3": PLS on the per-spectrometer normalised full spectrum (v4); inv_cov and
+    # h_star then live in PLS score space and q_star bounds the residual outside it.
+    representation: str = "lines"
+    axis: np.ndarray | None = None
+    rotations: np.ndarray | None = None
+    loadings: np.ndarray | None = None
+    q_star: float | None = None
+
+
+@dataclass(frozen=True)
+class PLSAssessment:
+    status: str
+    value: float | None
+    leverage: float | None
+    residual_q: float | None
+
+
+DOMAIN_FACTOR = 1.8
+
+
+def norm3_on_axis(axis: np.ndarray, wave: np.ndarray, flux: np.ndarray) -> np.ndarray:
+    """Spectrum on the calibration axis, normalised per spectrometer; NaN where unmeasured."""
+    if len(wave) == len(axis) and np.allclose(wave, axis):
+        on_axis = flux
+    else:
+        on_axis = resample(axis, wave, flux)
+    if not np.isfinite(on_axis).all():
+        return np.full(len(axis), np.nan)
+    return norm3(axis, on_axis)
+
+
+def assess_pls(
+    cal: SpeciesCalibrationData, x: np.ndarray, target_lines: np.ndarray
+) -> PLSAssessment:
+    """Coverage, direct line signal and score-space domain check for one PLS species."""
+    if not np.isfinite(x).all() or not np.isfinite(target_lines).any():
+        return PLSAssessment("not_covered", None, None, None)
+    if not np.any(np.nan_to_num(target_lines, nan=0.0) > 0):
+        return PLSAssessment("no_signal", None, None, None)
+    centred = x - cal.mean_features
+    scores = centred @ cal.rotations
+    leverage = float(scores @ cal.inv_cov @ scores)
+    residual_q = float(np.sum((centred - scores @ cal.loadings.T) ** 2))
+    value = float(np.clip(x @ cal.coef + cal.intercept, 0, 100))
+    if leverage > DOMAIN_FACTOR * cal.h_star or residual_q > DOMAIN_FACTOR * cal.q_star:
+        return PLSAssessment("out_of_domain", value, leverage, residual_q)
+    boundary = leverage > cal.h_star or residual_q > cal.q_star
+    return PLSAssessment("near_boundary" if boundary else "in_domain", value, leverage, residual_q)
 
 
 CALIBRATION_FILE = Path(__file__).with_name("chemcam_assay_v3.json")
+PLS_FILE = Path(__file__).with_name("chemcam_assay_v4_pls.npz")
+PLS_FIELDS = (
+    "coef",
+    "intercept",
+    "mean",
+    "rotations",
+    "loadings",
+    "inv_cov",
+    "h_star",
+    "q_star",
+    "residuals",
+)
+
+
+def load_pls_calibrations(path: Path) -> tuple[dict[str, SpeciesCalibrationData], str]:
+    raw = path.read_bytes()
+    with np.load(path, allow_pickle=False) as archive:
+        axis = archive["axis"]
+        calibrations = {}
+        for sp in archive["species"].tolist():
+            item = {field: archive[f"{sp}/{field}"] for field in PLS_FIELDS}
+            calibrations[sp] = SpeciesCalibrationData(
+                indices=[],
+                coef=item["coef"],
+                intercept=float(item["intercept"]),
+                conformal_residuals=item["residuals"],
+                mean_features=item["mean"],
+                inv_cov=item["inv_cov"],
+                h_star=float(item["h_star"]),
+                representation="norm3",
+                axis=axis,
+                rotations=item["rotations"],
+                loadings=item["loadings"],
+                q_star=float(item["q_star"]),
+            )
+    return calibrations, hashlib.sha256(raw).hexdigest()
 
 
 class QuantitativeAssayRegressor:
     """Development calibration for the ChemCam LANL testbed."""
 
     model_id = "chemcam-assay-development"
-    model_version = "3"
 
-    def __init__(self, calibrations: dict[str, SpeciesCalibrationData] | None = None) -> None:
+    def __init__(
+        self,
+        calibrations: dict[str, SpeciesCalibrationData] | None = None,
+        *,
+        pls_file: Path | None = PLS_FILE,
+    ) -> None:
         self.calibration_sha256 = None
+        self.pls_sha256 = None
+        explicit = calibrations is not None
         if calibrations is None:
             raw = CALIBRATION_FILE.read_bytes()
             self.calibration_sha256 = hashlib.sha256(raw).hexdigest()
@@ -166,7 +258,13 @@ class QuantitativeAssayRegressor:
                 )
                 for sp, calibration in artifact["species"].items()
             }
+        if not explicit and pls_file is not None and pls_file.exists():
+            pls, self.pls_sha256 = load_pls_calibrations(pls_file)
+            calibrations = {**calibrations, **pls}
         self.calibrations = calibrations
+        self.model_version = (
+            "4" if any(c.representation == "norm3" for c in calibrations.values()) else "3"
+        )
 
     def predict(
         self,
@@ -204,19 +302,34 @@ class QuantitativeAssayRegressor:
                 )
             return lines[species]
 
+        spectra = {}
+
+        def spectrum_on(axis: np.ndarray) -> np.ndarray:
+            key = id(axis)
+            if key not in spectra:
+                spectra[key] = norm3_on_axis(axis, wave, flux)
+            return spectra[key]
+
         predictions = []
         for sp in dict.fromkeys(targets or OXIDE_FACTORS):
             if sp not in self.calibrations:
                 raise ValueError(f"Unknown assay component: {sp}")
             cal = self.calibrations[sp]
             target_lines = features_for(sp)
+            rank = math.ceil((len(cal.conformal_residuals) + 1) * confidence_level)
+            if cal.representation == "norm3":
+                predictions.append(
+                    self._predict_pls(
+                        sp, cal, spectrum_on(cal.axis), target_lines, rank, confidence_level
+                    )
+                )
+                continue
             if cal.context_species:
                 full = np.concatenate([features_for(name) for name in cal.context_species])
                 features = full[cal.indices]
             else:
                 features = target_lines[cal.indices]
             value = lower = upper = leverage = warning = None
-            rank = math.ceil((len(cal.conformal_residuals) + 1) * confidence_level)
             if not np.isfinite(features).all():
                 status = "not_covered"
                 warning = "Недостаточное покрытие аналитических линий или локального фона."
@@ -265,6 +378,47 @@ class QuantitativeAssayRegressor:
                 f"{len(reported)} из {len(predictions)}. Перенос на другие приборы не проверен."
             ),
         )
+
+    def _predict_pls(
+        self,
+        sp: str,
+        cal: SpeciesCalibrationData,
+        x: np.ndarray,
+        target_lines: np.ndarray,
+        rank: int,
+        confidence_level: float,
+    ) -> QuantitativePrediction:
+        """PLS on the full normalised spectrum (needs the whole ChemCam range)."""
+        assessment = assess_pls(cal, x, target_lines)
+        status, value, lower, upper = assessment.status, None, None, None
+        if status in {"in_domain", "near_boundary"}:
+            if rank > len(cal.conformal_residuals):
+                status = "insufficient_calibration"
+            else:
+                value = assessment.value
+                margin = float(cal.conformal_residuals[rank - 1])
+                lower, upper = max(0.0, value - margin), min(100.0, value + margin)
+        return QuantitativePrediction(
+            species=sp,
+            element=OXIDE_FACTORS[sp][0],
+            value_wt_percent=value,
+            lower_wt_percent=lower,
+            upper_wt_percent=upper,
+            leverage=assessment.leverage,
+            confidence_level=confidence_level,
+            unit="wt_percent",
+            status=status,
+            lod_wt_percent=None,
+            warning=_WARNINGS.get(status),
+        )
+
+
+_WARNINGS = {
+    "not_covered": "Недостаточное покрытие аналитических линий или локального фона.",
+    "no_signal": "В измеренных окнах нет положительного сигнала над фоном.",
+    "out_of_domain": "Оценка недоступна вне области калибровки ChemCam.",
+    "insufficient_calibration": "Недостаточно калибровочных образцов для выбранного интервала.",
+}
 
 
 _QUANTITATIVE_REGRESSOR: QuantitativeAssayRegressor | None = None

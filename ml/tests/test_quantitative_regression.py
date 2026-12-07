@@ -32,7 +32,7 @@ def test_quantitative_prediction_defaults() -> None:
 
     assert any(p.value_wt_percent is not None for p in report.predictions)
     for p in report.predictions:
-        if p.status in {"no_signal", "out_of_domain"}:
+        if p.status in {"no_signal", "out_of_domain", "not_covered"}:
             assert p.value_wt_percent is p.lower_wt_percent is p.upper_wt_percent is None
             continue
         assert p.lower_wt_percent <= p.value_wt_percent or p.status == "below_lod"
@@ -123,8 +123,8 @@ def test_unobserved_windows_are_not_assay_values():
     )
 
 
-def test_silica_matrix_requires_context_coverage_and_direct_signal():
-    model = get_default_quantitative_regressor()
+def test_v3_silica_matrix_requires_context_coverage_and_direct_signal():
+    model = QuantitativeAssayRegressor(pls_file=None)
     wave = np.arange(270.0, 450.0, 0.02)
     flux = np.ones_like(wave)
     flux[np.abs(wave - 404.696) < 0.05] += 1.0
