@@ -75,6 +75,37 @@ def assign_splits(records: list[dict]) -> dict[str, str]:
     return result
 
 
+CHEMISTRY = "data/raw/chemcam_external/ccam_calibration_compositions.csv"
+
+
+def load_development(root: Path) -> tuple[Path, dict, str, list[dict], list[dict], list[dict]]:
+    """Frozen development intake with verified chemistry; held-out test spectra are not loaded."""
+    intake_path = root / "data/reference/chemcam_adaptation_intake.json"
+    intake = json.loads(intake_path.read_bytes())
+    if intake["provenance"]["wavelength_medium"] != "vacuum":
+        raise ValueError("Unexpected wavelength convention")
+    if digest(root / CHEMISTRY) != intake["pinned_inputs"][CHEMISTRY]:
+        raise ValueError("Composition source checksum mismatch")
+    with (root / CHEMISTRY).open(encoding="utf-8-sig", newline="") as stream:
+        compositions = list(csv.DictReader(stream))
+    records = [r for r in intake["records"] if r["role"] == "development"]
+    excluded = [r for r in records if r["status"] != "downloaded"]
+    amendment = json.loads(
+        (intake_path.parent / "chemcam_adaptation_source_amendments.json").read_bytes()
+    )
+    if (
+        amendment["intake_sha256"] != digest(intake_path)
+        or amendment["locked_before_predictions"] is not True
+    ):
+        raise ValueError("Intake does not match frozen source amendment")
+    if {r["measurement_id"] for r in excluded} != {
+        e["measurement_id"] for e in amendment["exclusions"]
+    }:
+        raise ValueError("Unexpected source exclusion")
+    records = [r for r in records if r["status"] == "downloaded"]
+    return intake_path, intake, CHEMISTRY, compositions, records, excluded
+
+
 def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
 
@@ -181,30 +212,9 @@ class RealPipelineBenchmark:
     ) -> dict:
         if max_standards is not None and max_standards < 1:
             raise ValueError("max_standards must be positive")
-        intake_path = self.root / "data/reference/chemcam_adaptation_intake.json"
-        intake = json.loads(intake_path.read_bytes())
-        if intake["provenance"]["wavelength_medium"] != "vacuum":
-            raise ValueError("Unexpected wavelength convention")
-        chemistry = "data/raw/chemcam_external/ccam_calibration_compositions.csv"
-        if digest(self.root / chemistry) != intake["pinned_inputs"][chemistry]:
-            raise ValueError("Composition source checksum mismatch")
-        with (self.root / chemistry).open(encoding="utf-8-sig", newline="") as stream:
-            compositions = list(csv.DictReader(stream))
-        records = [r for r in intake["records"] if r["role"] == "development"]
-        excluded = [r for r in records if r["status"] != "downloaded"]
-        amendment = json.loads(
-            (intake_path.parent / "chemcam_adaptation_source_amendments.json").read_bytes()
+        intake_path, intake, chemistry, compositions, records, excluded = load_development(
+            self.root
         )
-        if (
-            amendment["intake_sha256"] != digest(intake_path)
-            or amendment["locked_before_predictions"] is not True
-        ):
-            raise ValueError("Intake does not match frozen source amendment")
-        if {r["measurement_id"] for r in excluded} != {
-            e["measurement_id"] for e in amendment["exclusions"]
-        }:
-            raise ValueError("Unexpected source exclusion")
-        records = [r for r in records if r["status"] == "downloaded"]
         splits = assign_splits(records)
         rows, manifest = [], []
         evaluation_qc = {}
