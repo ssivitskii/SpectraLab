@@ -13,6 +13,7 @@ import { BatchAnalysis } from "./pages/BatchAnalysis";
 import { SystemStatus } from "./pages/SystemStatus";
 import { SourceNotice } from "./components/Feedback";
 import { DownloadToast } from "./components/DownloadToast";
+import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { Icon, SpectrumMark, type IconName } from "./components/Icon";
 import "./shell.css";
 
@@ -110,6 +111,7 @@ export function App() {
         </header>
         <main id="workspace" tabIndex={-1}>
           <div className="route-view" key={location.pathname}>
+          <RouteErrorBoundary>
           <Routes>
             <Route path="/analysis" element={<Analysis />} />
             <Route path="/compare" element={<Compare />} />
@@ -122,6 +124,7 @@ export function App() {
             <Route path="/system" element={<SystemStatus />} />
             <Route path="*" element={<Navigate to="/analysis" replace />} />
           </Routes>
+          </RouteErrorBoundary>
           </div>
           {usesSpectrumCatalog && <div className="research-context"><SourceNotice source={capabilities.data ? String(capabilities.data.reference.source ?? "") : undefined} /></div>}
           {!isGuide && <section className="methodology-section" aria-label="Методика и происхождение">
@@ -129,8 +132,8 @@ export function App() {
               <summary><Icon name="info" size={18} />Методика и ограничения</summary>
               <div className="details-body">
                 {current.path === "/compare" ? <>
-                  <p>Обе оси переводятся в вакуумные длины волн. Для сравнения используются участки, измеренные в обоих спектрах. Если расстояние между отсчётами превышает три медианных шага исходной сетки, этот интервал пропускается.</p>
-                  <p>Каждый сигнал нормируется на собственную максимальную абсолютную интенсивность в общих полосах. Поэтому совпадающие формы могут иметь разную исходную яркость. В выгрузке JSON есть оба коэффициента нормировки, контрольные суммы сигналов и версия расчёта.</p>
+                  <p>Обе оси переводятся в вакуумные длины волн. Для сравнения используются участки, измеренные в обоих спектрах. Если расстояние между отсчётами больше трёх медианных шагов соседних интервалов, этот интервал пропускается.</p>
+                  <p>Одиночный отсчёт, который более чем в 20 раз выше остального сигнала, считается артефактом и исключается. Затем каждый сигнал нормируется на собственную максимальную абсолютную интенсивность в общих полосах. Поэтому совпадающие формы могут иметь разную исходную яркость. В выгрузке JSON есть оба коэффициента нормировки, контрольные суммы сигналов и версия расчёта.</p>
                 </> : <>
                 <p>Задача multi-label для классов выбранного справочника. Несколько элементов могут присутствовать одновременно. NNLS сопоставляет спектр со справочными шаблонами; Logistic Regression и Random Forest обучаются на синтетических данных.</p>
                 <p>Диапазон длин волн, единицы и шкала определяются профилем сервиса. В генераторе можно отдельно менять аппаратную ширину линий, шаг измерения и шум. Смысл оценки и способ выбора порога зависят от модели.</p>
