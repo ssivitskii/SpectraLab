@@ -4,7 +4,7 @@ import type { Data, Layout, PlotHoverEvent, PlotRelayoutEvent } from "plotly.js"
 import { elementNames } from "../elementNames";
 import { elementColor, groupMeasuredPeaks, peakWindow, type PeakSelection } from "./peakExamples";
 import "./peak-chart.css";
-import { displaySeries } from "./plotData";
+import { ceilingAxisRange, displaySeries, spikeCeiling } from "./plotData";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import { wavelengthToCss } from "../lib/spectralColor";
 import { SpectrumNavigator } from "./SpectrumNavigator";
@@ -248,7 +248,7 @@ export function SpectrumChart({
     setActive(index);
   }
 
-  const data = useMemo<Data[]>(() => {
+  const { data, ceiling, yRange } = useMemo(() => {
     // At peak scale draw the original local samples, including the measured maximum.
     let start = 0;
     let end = spectrum.wavelength_nm.length;
@@ -261,6 +261,11 @@ export function SpectrumChart({
     const cut = (values: number[]) => zoom ? values.slice(start, end) : values;
     const wave = cut(spectrum.wavelength_nm);
     const intensity = cut(spectrum.intensity);
+    // A lone artifact sample (e.g. the ChemCam edge pixel) must not flatten the whole signal.
+    const ceiling = spikeCeiling(intensity);
+    const yRange = ceiling === undefined
+      ? undefined
+      : ceilingAxisRange(intensity.reduce((a, b) => (Number.isFinite(b) ? Math.min(a, b) : a), ceiling), ceiling);
     const result: Data[] = [
       {
         ...displaySeries(wave, intensity),
@@ -281,7 +286,7 @@ export function SpectrumChart({
         line: { color: chartColors.clean, width: 1.3, dash: "dot" },
       });
     if (references && (focus || lines.length)) {
-      const top = intensity.reduce((a, b) => Math.max(a, b), 0);
+      const top = ceiling ?? intensity.reduce((a, b) => Math.max(a, b), 0);
       const referenceLines = focus ? [focus.line] : lines;
       const xs = referenceLines.flatMap(line => [line.wavelength_nm, line.wavelength_nm, null]);
       result.push({
@@ -321,7 +326,22 @@ export function SpectrumChart({
         hovertemplate: "%{text} · %{x:.4f} нм<extra>Наблюдаемый пик</extra>",
       });
     }
-    return result;
+    if (yRange && ceiling !== undefined) {
+      const hidden = intensity.flatMap((value, i) => value > ceiling ? [i] : []);
+      result.push({
+        uid: "above-scale",
+        x: hidden.map(i => wave[i]),
+        y: hidden.map(() => yRange[1]),
+        customdata: hidden.map(i => intensity[i]),
+        type: "scatter",
+        mode: "markers",
+        name: "Выше шкалы",
+        cliponaxis: false,
+        marker: { symbol: "triangle-up", size: presentation ? 12 : 10, color: chartColors.active },
+        hovertemplate: "%{x:.4f} · %{customdata:.3s}<extra>Отсчёт выше шкалы</extra>",
+      });
+    }
+    return { data: result, ceiling, yRange };
   }, [spectrum, clean, references, lines, groups, element, focus, zoom, presentation]);
   const layout = useMemo<Partial<Layout>>(
     () => ({
@@ -345,6 +365,7 @@ export function SpectrumChart({
       yaxis: {
         title: { text: "Интенсивность, усл. ед.", font: { size: presentation ? 16 : 12 } },
         tickfont: { size: presentation ? 15 : 12 },
+        ...(yRange && { range: yRange, autorange: false }),
       },
       shapes: [
         ...(axisUnits === "nm" ? visibleBand : []),
@@ -366,6 +387,7 @@ export function SpectrumChart({
     }),
     [
       spectrum,
+      yRange,
       axisUnits,
       displayUnits,
       displayMedium,

@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { wavelengthToCss } from "../lib/spectralColor";
+import { spikeCeiling } from "./plotData";
 import "./SpectrumNavigator.css";
 
 type Range = [number, number];
@@ -47,9 +48,10 @@ export function SpectrumNavigator({ wavelength, intensity, view, unitsLabel, onC
       if (value > top[bucket]) top[bucket] = value;
       if (value > max) max = value;
     }
+    max = spikeCeiling(top) ?? max;
     const scale = max > 0 ? (HEIGHT - 14) / Math.sqrt(max) : 0;
     const base = HEIGHT - 8;
-    const points = top.map((value, i) => `${((i + 0.5) * WIDTH / BUCKETS).toFixed(1)},${(base - Math.sqrt(value) * scale).toFixed(1)}`);
+    const points = top.map((value, i) => `${((i + 0.5) * WIDTH / BUCKETS).toFixed(1)},${(base - Math.sqrt(Math.min(value, max)) * scale).toFixed(1)}`);
     return `M0,${base}L${points.join("L")}L${WIDTH},${base}Z`;
   }, [wavelength, intensity, start, span]);
 

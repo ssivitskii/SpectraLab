@@ -3,6 +3,7 @@ import type { Data } from "plotly.js";
 import { Chart } from "./Chart";
 import { chartColors } from "./chartTheme";
 import { Icon } from "./Icon";
+import { ceilingAxisRange, spikeCeiling } from "./plotData";
 import type { SeriesAggregatePoint, SeriesShotDiagnostic } from "../api/client";
 
 // Photon tokens with alpha (chartColors has no alpha variants): --muted #a7b8c2, --danger #f2a5a5, --accent #67d5db.
@@ -120,6 +121,26 @@ export function SeriesChart({
     return traces;
   }, [aggregate, shots, previewShots, previewWavelengths, showMadBand, showRawShots, activeShotNumber]);
 
+  // Highest plotted value per wavelength, so a lone artifact pixel repeated in every shot
+  // (the ChemCam edge pixel) still counts as one sample and does not flatten the plot.
+  const yRange = useMemo(() => {
+    const highest = new Map<number, number>();
+    let lowest = Infinity;
+    const add = (nm: number, value: number) => {
+      if (!Number.isFinite(value)) return;
+      highest.set(nm, Math.max(highest.get(nm) ?? value, value));
+      lowest = Math.min(lowest, value);
+    };
+    aggregate?.forEach((p) => {
+      add(p.wavelength_nm, p.intensity + p.intensity_mad);
+      add(p.wavelength_nm, Math.max(0, p.intensity - p.intensity_mad));
+    });
+    if (previewWavelengths)
+      previewShots?.forEach((shot) => shot.values.forEach((value, i) => add(previewWavelengths[i], value)));
+    const ceiling = spikeCeiling([...highest.values()]);
+    return ceiling === undefined ? undefined : ceilingAxisRange(Math.min(lowest, ceiling), ceiling);
+  }, [aggregate, previewShots, previewWavelengths]);
+
   return (
     <div className="series-chart-wrapper">
       <div className="chart-toolbar cluster">
@@ -171,7 +192,10 @@ export function SeriesChart({
           // Series are named by the legend chips and toggles above the plot.
           showlegend: false,
           xaxis: { title: { text: `Длина волны (${units})` } },
-          yaxis: { title: { text: "Интенсивность" } },
+          yaxis: {
+            title: { text: "Интенсивность" },
+            ...(yRange && { range: yRange, autorange: false }),
+          },
         }}
       />
     </div>

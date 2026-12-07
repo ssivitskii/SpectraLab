@@ -24,3 +24,32 @@ export function displaySeries(
   const indexes = [...output].sort((a, b) => a - b);
   return { x: indexes.map((i) => x[i]), y: indexes.map((i) => y[i]) };
 }
+
+/** A sample this many times above every other sample is an isolated artifact, not a line. */
+export const SPIKE_RATIO = 20;
+
+/**
+ * Upper display limit that ignores one isolated sample towering over all others, such as
+ * the first pixel of ChemCam CCS spectra (40–2500× the brightest line). A resolved emission
+ * line has a neighbour above 1/20 of its peak, so it is never cut. Returns the second-highest
+ * value, or undefined when the highest sample is not such an outlier.
+ */
+export function spikeCeiling(values: ArrayLike<number>): number | undefined {
+  let first = -Infinity, second = -Infinity;
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (!Number.isFinite(value)) continue;
+    if (value > first) [first, second] = [value, first];
+    else if (value > second) second = value;
+  }
+  return second > 0 && first > SPIKE_RATIO * second ? second : undefined;
+}
+
+/**
+ * Explicit axis bounds from the lowest plotted value to the ceiling, padded like Plotly's
+ * autorange. Both bounds are needed: Plotly's own lower bound still reacts to the outlier.
+ */
+export function ceilingAxisRange(lowest: number, ceiling: number): [number, number] {
+  const pad = 0.06 * (ceiling - lowest);
+  return [lowest - pad, ceiling + pad];
+}

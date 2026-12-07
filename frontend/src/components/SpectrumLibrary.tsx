@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api, type SpectrumSummary } from "../api/client";
 import { ErrorNotice, Loading } from "./Feedback";
 import { Icon } from "./Icon";
+import { spikeCeiling } from "./plotData";
 import { spectralStops } from "../lib/spectralColor";
 import "./SpectrumLibrary.css";
 
@@ -29,11 +30,13 @@ function SignalPreview({ envelope, startNm, endNm }: { envelope: unknown; startN
 
   const samples = envelope.flatMap(pair => pair ?? []);
   if (!samples.length) return <div className="library-no-preview">Нет отсчётов</div>;
-  const min = Math.min(...samples), max = Math.max(...samples);
+  const min = Math.min(...samples);
+  // Scale to the signal, not to a lone artifact pixel; taller bins are clipped at the top.
+  const max = spikeCeiling(envelope.map(pair => pair?.[1] ?? Number.NaN)) ?? Math.max(...samples);
   const magnitude = Math.max(Math.abs(min), Math.abs(max));
   function y(value: number) {
     if (max === min) return 25;
-    return 46 - 42 * ((value / magnitude - min / magnitude) / (max / magnitude - min / magnitude));
+    return 46 - 42 * ((Math.min(value, max) / magnitude - min / magnitude) / (max / magnitude - min / magnitude));
   }
   const path = envelope.flatMap((pair, i) => {
     if (!pair) return [];
