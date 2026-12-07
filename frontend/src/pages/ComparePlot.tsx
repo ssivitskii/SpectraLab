@@ -126,6 +126,17 @@ export function ComparePlot({ result }: { result: SpectrumComparison }) {
           Каждая кривая нормирована на собственный максимум |I| в общих полосах.
           Корреляция и RMSE учитывают ширину участков по длине волны. Эти показатели описывают сходство формы сигналов.
         </p>
+        {(result.left_excluded_nm.length > 0 || result.right_excluded_nm.length > 0) && (
+          <p className="comparison-method" role="note">
+            Исключён одиночный отсчёт, который более чем в 20 раз выше остального сигнала
+            (артефакт края детектора):{" "}
+            {[
+              ...result.left_excluded_nm.map(nm => `A — ${wavelength.format(nm)} нм`),
+              ...result.right_excluded_nm.map(nm => `B — ${wavelength.format(nm)} нм`),
+            ].join(", ")}.
+            SHA-256 описывает полный исходный сигнал.
+          </p>
+        )}
       </section>
     </>
   );

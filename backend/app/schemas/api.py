@@ -85,9 +85,12 @@ class SpectrumComparison(BaseModel):
     left_origin: Literal["generated", "uploaded"]
     right_origin: Literal["generated", "uploaded"]
     wavelength_medium: Literal["vacuum"]
-    protocol_version: Literal["spectral-comparison-v1"]
+    protocol_version: Literal["spectral-comparison-v2"]
     left_signal_sha256: str
     right_signal_sha256: str
+    # Isolated artifact samples (one per spectrum at most) left out before normalisation.
+    left_excluded_nm: list[float]
+    right_excluded_nm: list[float]
     left_normalization_scale: float
     right_normalization_scale: float
     normalization: Literal["max_abs_on_overlap"]

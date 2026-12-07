@@ -32,6 +32,25 @@ def _signal(record: dict[str, Any], max_points: int) -> tuple[np.ndarray, np.nda
     return axis, intensity
 
 
+# One sample this many times above every other sample is an isolated artifact, not a line
+# (the first pixel of ChemCam CCS spectra is 40-2500x the brightest line). The same rule
+# keeps it off the chart axis in the UI.
+SPIKE_RATIO = 20.0
+
+
+def _without_isolated_spike(
+    axis: np.ndarray, signal: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, list[float]]:
+    """Drop one sample that towers over all others, so it cannot set the normalisation."""
+    if len(signal) < 3:
+        return axis, signal, []
+    top, second = np.argsort(signal)[-1], np.sort(signal)[-2]
+    if not (second > 0 and signal[top] > SPIKE_RATIO * second):
+        return axis, signal, []
+    keep = np.arange(len(signal)) != top
+    return axis[keep], signal[keep], [float(axis[top])]
+
+
 def _signal_hash(axis: np.ndarray, signal: np.ndarray) -> str:
     digest = hashlib.sha256()
     digest.update(axis.astype("<f8", copy=False).tobytes())
@@ -49,12 +68,26 @@ def _label(record: dict[str, Any]) -> str:
     return record["spectrum_id"][:12]
 
 
+# Steps around each interval that define its local sampling; a gap is a step much wider
+# than its neighbours. A global median would call a whole coarser spectrometer a gap
+# (the ChemCam VNIR range samples ~0.2 nm against a 0.054 nm overall median).
+GAP_WINDOW = 51
+
+
+def _local_median_steps(steps: np.ndarray) -> np.ndarray:
+    half = min(GAP_WINDOW, len(steps)) // 2
+    padded = np.pad(steps, half, mode="edge")
+    windows = np.lib.stride_tricks.sliding_window_view(padded, 2 * half + 1)
+    return np.median(windows, axis=1)
+
+
 def _covered_edges(axis: np.ndarray, grid: np.ndarray) -> np.ndarray:
     steps = np.diff(axis)
     # Every interval of the union grid lies within a single native interval.
     index = np.searchsorted(axis, grid[:-1], side="right") - 1
     inside = (grid[:-1] >= axis[0]) & (grid[1:] <= axis[-1])
-    return inside & (steps[index.clip(0, len(steps) - 1)] <= 3 * np.median(steps))
+    sampled = steps <= 3 * _local_median_steps(steps)
+    return inside & sampled[index.clip(0, len(steps) - 1)]
 
 
 def _normalized(axis: np.ndarray, signal: np.ndarray, grid: np.ndarray) -> tuple[np.ndarray, float]:
@@ -123,8 +156,10 @@ def _plot_indices(
 def compare_spectra(
     left: dict[str, Any], right: dict[str, Any], *, max_points: int
 ) -> SpectrumComparison:
-    lx, ly = _signal(left, max_points)
-    rx, ry = _signal(right, max_points)
+    lx_full, ly_full = _signal(left, max_points)
+    rx_full, ry_full = _signal(right, max_points)
+    lx, ly, left_excluded = _without_isolated_spike(lx_full, ly_full)
+    rx, ry, right_excluded = _without_isolated_spike(rx_full, ry_full)
     union = np.union1d(lx, rx)
     edges = _covered_edges(lx, union) & _covered_edges(rx, union)
     if not np.any(edges):
@@ -152,10 +187,12 @@ def compare_spectra(
         left_origin=left["origin"],
         right_origin=right["origin"],
         wavelength_medium="vacuum",
-        protocol_version="spectral-comparison-v1",
+        protocol_version="spectral-comparison-v2",
         normalization="max_abs_on_overlap",
-        left_signal_sha256=_signal_hash(lx, ly),
-        right_signal_sha256=_signal_hash(rx, ry),
+        left_signal_sha256=_signal_hash(lx_full, ly_full),
+        right_signal_sha256=_signal_hash(rx_full, ry_full),
+        left_excluded_nm=left_excluded,
+        right_excluded_nm=right_excluded,
         left_normalization_scale=left_scale,
         right_normalization_scale=right_scale,
         overlap_start_nm=grid[0],

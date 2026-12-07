@@ -135,3 +135,52 @@ def test_compare_route_reads_stored_samples_and_reports_invalid_requests(tmp_pat
         assert client.post("/api/v1/spectra/compare", json=pair).status_code == 404
         pair["right_id"] = "../invalid"
         assert client.post("/api/v1/spectra/compare", json=pair).status_code == 422
+
+
+def chemcam_like_pair():
+    wave = np.round(np.arange(240.811, 260.0, 0.054), 3)
+    line = lambda nm, height: height * np.exp(-(((wave - nm) / 0.12) ** 2))  # noqa: E731
+    a = 1e10 + line(245.0, 4e12) + line(250.0, 1e12)
+    b = 1e10 + line(245.0, 1e12) + line(250.0, 4e12)
+    return wave, a, b
+
+
+def test_isolated_edge_pixel_neither_sets_the_scale_nor_hides_differences():
+    wave, a, b = chemcam_like_pair()
+    spiked_a, spiked_b = a.copy(), b.copy()
+    spiked_a[0], spiked_b[0] = 6.1e15, 3.8e15  # ChemCam first pixel, ~1500x the lines
+    result = compare(record(wave, spiked_a), record(wave, spiked_b))
+    clean = compare(record(wave[1:], a[1:]), record(wave[1:], b[1:]))
+    assert result.correlation == pytest.approx(clean.correlation)
+    assert result.normalized_rmse == pytest.approx(clean.normalized_rmse)
+    assert result.max_difference_wavelength_nm == pytest.approx(clean.max_difference_wavelength_nm)
+    assert result.correlation < 0.5 and result.max_absolute_difference > 0.5
+    assert result.left_excluded_nm == result.right_excluded_nm == [240.811]
+    assert result.protocol_version == "spectral-comparison-v2"
+    # Provenance still describes the full stored signal, artifact included.
+    assert (
+        result.left_signal_sha256
+        == hashlib.sha256(
+            wave.astype("<f8").tobytes() + spiked_a.astype("<f8").tobytes()
+        ).hexdigest()
+    )
+
+
+def test_a_dominant_resolved_line_is_never_excluded():
+    wave, a, b = chemcam_like_pair()
+    result = compare(record(wave, a * np.where(np.abs(wave - 245.0) < 1, 50, 1)), record(wave, b))
+    assert result.left_excluded_nm == [] and result.right_excluded_nm == []
+
+
+def test_a_coarser_spectrometer_is_compared_and_a_real_gap_is_not():
+    # ChemCam-like: 0.054 nm steps, a 41 nm gap, then a range sampled at 0.2 nm.
+    wave = np.r_[
+        np.arange(240.8, 340.8, 0.054), np.arange(382.0, 469.0, 0.054), np.arange(473.2, 905.6, 0.2)
+    ]
+    signal = 1 + np.sin(wave / 3) ** 2
+    result = compare(record(wave, signal), record(wave, signal * (wave < 470)))
+    assert result.overlap_end_nm == pytest.approx(wave[-1])
+    assert len(result.segments) == 3
+    gap = (np.asarray(result.wavelength_nm) > 341) & (np.asarray(result.wavelength_nm) < 382)
+    assert not gap.any()
+    assert result.max_difference_wavelength_nm > 473

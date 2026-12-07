@@ -2898,11 +2898,15 @@ export interface components {
              * Protocol Version
              * @constant
              */
-            protocol_version: "spectral-comparison-v1";
+            protocol_version: "spectral-comparison-v2";
             /** Left Signal Sha256 */
             left_signal_sha256: string;
             /** Right Signal Sha256 */
             right_signal_sha256: string;
+            /** Left Excluded Nm */
+            left_excluded_nm: number[];
+            /** Right Excluded Nm */
+            right_excluded_nm: number[];
             /** Left Normalization Scale */
             left_normalization_scale: number;
             /** Right Normalization Scale */
