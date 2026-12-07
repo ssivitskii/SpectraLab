@@ -108,7 +108,7 @@ export function QuantitativeAssayCard({
               Количественный анализ (Assay & Конформные интервалы)
             </h3>
             <span className="module-subtitle">
-              Ridge-регрессия по измерениям ChemCam LANL с проверкой покрытия линий и области применимости.
+              Модель v4 по измерениям ChemCam LANL: PLS по всему спектру для SiO₂, Al₂O₃ и MgO, Ridge по линиям для FeOT, CaO и TiO₂. Проверяются покрытие линий и область применимости.
             </span>
           </div>
         </div>

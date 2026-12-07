@@ -155,9 +155,20 @@ class PLSAssessment:
     value: float | None
     leverage: float | None
     residual_q: float | None
+    raw_value: float | None = None
 
 
 DOMAIN_FACTOR = 1.8
+
+
+def clipped_warning(raw: float | None, element: str) -> str | None:
+    """A negative linear estimate is reported as 0; say so instead of implying absence."""
+    if raw is None or raw >= 0:
+        return None
+    return (
+        f"Модель дала отрицательную оценку ({raw:.2f} мас.%), показан 0. Это не означает "
+        f"отсутствия {element}: ориентируйтесь на интервал."
+    )
 
 
 def norm3_on_axis(axis: np.ndarray, wave: np.ndarray, flux: np.ndarray) -> np.ndarray:
@@ -183,11 +194,13 @@ def assess_pls(
     scores = centred @ cal.rotations
     leverage = float(scores @ cal.inv_cov @ scores)
     residual_q = float(np.sum((centred - scores @ cal.loadings.T) ** 2))
-    value = float(np.clip(x @ cal.coef + cal.intercept, 0, 100))
+    raw = float(x @ cal.coef + cal.intercept)
+    value = float(np.clip(raw, 0, 100))
     if leverage > DOMAIN_FACTOR * cal.h_star or residual_q > DOMAIN_FACTOR * cal.q_star:
-        return PLSAssessment("out_of_domain", value, leverage, residual_q)
+        return PLSAssessment("out_of_domain", value, leverage, residual_q, raw)
     boundary = leverage > cal.h_star or residual_q > cal.q_star
-    return PLSAssessment("near_boundary" if boundary else "in_domain", value, leverage, residual_q)
+    status = "near_boundary" if boundary else "in_domain"
+    return PLSAssessment(status, value, leverage, residual_q, raw)
 
 
 CALIBRATION_FILE = Path(__file__).with_name("chemcam_assay_v3.json")
@@ -347,7 +360,9 @@ class QuantitativeAssayRegressor:
                     warning = "Недостаточно калибровочных образцов для выбранного интервала."
                 else:
                     status = "near_boundary" if leverage > cal.h_star else "in_domain"
-                    value = float(np.clip(features @ cal.coef + cal.intercept, 0, 100))
+                    raw = float(features @ cal.coef + cal.intercept)
+                    value = float(np.clip(raw, 0, 100))
+                    warning = clipped_warning(raw, OXIDE_FACTORS[sp][0])
                     margin = cal.conformal_residuals[rank - 1]
                     lower, upper = max(0.0, value - margin), min(100.0, value + margin)
             predictions.append(
@@ -391,6 +406,7 @@ class QuantitativeAssayRegressor:
         """PLS on the full normalised spectrum (needs the whole ChemCam range)."""
         assessment = assess_pls(cal, x, target_lines)
         status, value, lower, upper = assessment.status, None, None, None
+        warning = None
         if status in {"in_domain", "near_boundary"}:
             if rank > len(cal.conformal_residuals):
                 status = "insufficient_calibration"
@@ -398,6 +414,7 @@ class QuantitativeAssayRegressor:
                 value = assessment.value
                 margin = float(cal.conformal_residuals[rank - 1])
                 lower, upper = max(0.0, value - margin), min(100.0, value + margin)
+                warning = clipped_warning(assessment.raw_value, OXIDE_FACTORS[sp][0])
         return QuantitativePrediction(
             species=sp,
             element=OXIDE_FACTORS[sp][0],
@@ -409,7 +426,7 @@ class QuantitativeAssayRegressor:
             unit="wt_percent",
             status=status,
             lod_wt_percent=None,
-            warning=_WARNINGS.get(status),
+            warning=warning or _WARNINGS.get(status),
         )
 
 

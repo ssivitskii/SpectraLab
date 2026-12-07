@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from spectralab_ml.evaluation.chemcam_assay_v4 import LINE_SPECIES, PLS_SPECIES, write_npz
@@ -8,6 +10,7 @@ from spectralab_ml.models.quantitative import (
     QuantitativeAssayRegressor,
     SpeciesCalibrationData,
     assess_pls,
+    clipped_warning,
     load_pls_calibrations,
 )
 
@@ -134,3 +137,31 @@ def test_assess_pls_without_any_measured_line_is_not_covered():
         assess_pls(toy_calibration(), np.array([0.5, 0.0]), np.array([np.nan])).status
         == "not_covered"
     )
+
+
+def test_negative_pls_estimate_is_shown_as_zero_with_a_warning():
+    assessment = assess_pls(toy_calibration(), np.array([-0.05, 0.0]), np.array([1.0]))
+    assert assessment.status == "in_domain"
+    assert assessment.value == 0.0
+    assert assessment.raw_value == pytest.approx(-0.5)
+    assert "отрицательную оценку (-0.50" in clipped_warning(assessment.raw_value, "Si")
+    assert clipped_warning(0.3, "Si") is None
+
+
+def test_negative_line_estimate_is_shown_as_zero_with_a_warning(shipped):
+    axis = shipped["SiO2"].axis
+    flux = chemcam_like(axis, shipped["SiO2"].mean_features)
+    model = QuantitativeAssayRegressor()
+    cal = model.calibrations["FeOT"]
+    # A zero metric keeps the toy spectrum inside the domain; only the estimate is moved.
+    model.calibrations["FeOT"] = replace(cal, inv_cov=np.zeros_like(cal.inv_cov))
+    reported = model.predict(axis, flux, targets=["FeOT"]).predictions[0]
+    assert reported.status == "in_domain"
+    assert reported.warning is None
+    model.calibrations["FeOT"] = replace(
+        model.calibrations["FeOT"], intercept=cal.intercept - reported.value_wt_percent - 5
+    )
+    clipped = model.predict(axis, flux, targets=["FeOT"]).predictions[0]
+    assert clipped.status == "in_domain"
+    assert clipped.value_wt_percent == 0.0
+    assert "не означает отсутствия Fe" in clipped.warning

@@ -95,7 +95,7 @@ class DossierStorage:
         plasma_summary = {**plasma_diag.summary, "stark": plasma_diag.stark.to_dict()}
         cf_report = cf_libs_from_fit(wave, flux, plasma_diag.boltzmann, medium=medium)
         density_message = plasma_diag.stark.status_message
-        # 4. Quantitative Composition Assay (Ridge Conformal)
+        # 4. Quantitative Composition Assay (v4: PLS and line Ridge, conformal intervals)
         regressor = get_default_quantitative_regressor()
         quant_report = regressor.predict(
             wave,
