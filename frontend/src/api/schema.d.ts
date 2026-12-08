@@ -3249,6 +3249,8 @@ export interface components {
             alpha: number;
             /** Description */
             description?: string | null;
+            /** Qualification */
+            qualification?: string | null;
         };
         /** TransferProfilesListResponse */
         TransferProfilesListResponse: {

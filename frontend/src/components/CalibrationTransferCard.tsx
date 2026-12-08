@@ -192,6 +192,17 @@ export function CalibrationTransferCard({
         </div>
       </div>
 
+      {currentProfile?.qualification === "synthetic_demo" && (
+        <div className="notice notice-warning" data-testid="transfer-demo-notice">
+          <Icon name="info" size={16} />
+          <span>
+            Демонстрационный профиль: матрица переноса задана вручную и не обучалась на парах
+            спектров реальных приборов. Показывает работу метода, а не коррекцию конкретного
+            спектрометра.
+          </span>
+        </div>
+      )}
+
       {/* Loading state */}
       {applyQuery.isLoading && (
         <div className="center-state">

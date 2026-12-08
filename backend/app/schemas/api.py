@@ -1004,6 +1004,8 @@ class TransferProfileSummaryDto(BaseModel):
     window_half_width: int
     alpha: float
     description: str | None = None
+    # "synthetic_demo": the matrix was set by hand, not fitted on paired instruments.
+    qualification: str | None = None
 
 
 class TransferProfilesListResponse(BaseModel):

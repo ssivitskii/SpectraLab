@@ -23,6 +23,10 @@ def test_list_transfer_profiles(client):
     assert "chemcam_pds_v1" in profile_ids
     assert "wavelength_alignment_v1" in profile_ids
     assert "combined_pds_alignment_v1" in profile_ids
+    qualification = {p["profile_id"]: p["qualification"] for p in data["profiles"]}
+    assert qualification["chemcam_pds_v1"] == "synthetic_demo"
+    assert qualification["combined_pds_alignment_v1"] == "synthetic_demo"
+    assert qualification["identity"] is None
 
 
 def test_get_single_transfer_profile(client):
@@ -33,6 +37,7 @@ def test_get_single_transfer_profile(client):
     assert p["profile_id"] == "chemcam_pds_v1"
     assert p["method"] == "pds"
     assert p["source_instrument"] == "chemcam-lanl-testbed"
+    assert p["qualification"] == "synthetic_demo"
 
     resp_404 = client.get("/api/v1/transfer/profiles/nonexistent_profile_xyz")
     assert resp_404.status_code == 404

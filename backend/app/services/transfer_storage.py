@@ -51,6 +51,7 @@ class TransferStorage:
                     window_half_width=model.window_half_width,
                     alpha=model.alpha,
                     description=model.metadata.get("description"),
+                    qualification=model.metadata.get("qualification"),
                 )
             )
         return results

@@ -40,6 +40,11 @@
 }
 
 .notice-error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.notice.notice-warning {
+  flex-wrap: nowrap; align-items: flex-start;
+  color: var(--warning); background: var(--warning-soft); border-color: var(--warning-soft);
+}
+.notice-warning .icon { flex-shrink: 0; margin-top: 2px; }
 .badge-neutral { color: var(--muted); }
 .status-warning { color: var(--warning); }
 .text-muted { color: var(--muted); }

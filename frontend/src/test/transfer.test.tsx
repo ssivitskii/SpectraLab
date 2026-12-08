@@ -34,6 +34,7 @@ const mockProfilesList: TransferProfilesListResponse = {
       window_half_width: 3,
       alpha: 1e-3,
       description: "PDS матрица для ChemCam",
+      qualification: "synthetic_demo",
     },
     {
       profile_id: "wavelength_alignment_v1",
@@ -134,8 +135,12 @@ describe("CalibrationTransferCard", () => {
       ).toBeInTheDocument();
     });
 
+    expect(screen.queryByTestId("transfer-demo-notice")).not.toBeInTheDocument();
     const select = screen.getByTestId("transfer-profile-select");
     await userEvent.selectOptions(select, "chemcam_pds_v1");
+    expect(await screen.findByTestId("transfer-demo-notice")).toHaveTextContent(
+      "не обучалась на парах спектров реальных приборов",
+    );
 
     await waitFor(() => {
       expect(applySpy).toHaveBeenCalledWith(
