@@ -25,9 +25,9 @@ STANDARD_REFERENCE_LINES: tuple[float, ...] = (
     279.635,  # Mg II
     280.353,  # Mg II
     285.296,  # Mg I
-    334.941,  # Ti I
+    335.037,  # Ti II
     373.593,  # Fe I
-    375.286,  # Ti I
+    375.393,  # Ti I
     383.339,  # Mg I
     383.938,  # Mg I
     393.477,  # Ca II

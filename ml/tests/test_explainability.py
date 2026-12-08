@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import json
+
 import numpy as np
+from spectralab_ml.config import repository_root
 from spectralab_ml.models.explainability import (
+    LINE_CATALOG,
     analyze_spectral_explainability,
     find_spectral_blends,
 )
@@ -75,3 +79,27 @@ def test_explainability_air_medium() -> None:
     )
     assert fe_line.detected is True
     assert fe_line.signal_to_background_ratio > 3.0
+
+
+def test_line_catalog_matches_project_nist_reference() -> None:
+    """Every dossier line is a NIST transition: same stage, vacuum wavelength, E_k and A_ki."""
+    reference = json.loads(
+        (repository_root() / "data/reference/nist_plasma_v3/plasma_reference.json").read_text()
+    )["lines"]
+    rows = list(
+        zip(
+            *(reference[key] for key in ("element", "ion_stage", "wavelength_nm", "ek_ev", "aki")),
+            strict=True,
+        )
+    )
+    for entry in LINE_CATALOG:
+        matches = [
+            row
+            for row in rows
+            if row[0] == entry["element"]
+            and row[1] == entry["ion_stage"]
+            and abs(row[2] - entry["wl_vac"]) < 0.0015
+            and abs(row[3] - entry["ek_ev"]) < 0.006
+            and abs(row[4] - entry["aki"]) <= 0.006 * row[4]
+        ]
+        assert matches, entry

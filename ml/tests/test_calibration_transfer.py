@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import json
+
 import numpy as np
+from spectralab_ml.config import repository_root
 from spectralab_ml.models.calibration_transfer import (
+    STANDARD_REFERENCE_LINES,
     CalibrationTransferModel,
     apply_pds_transfer,
     apply_wavelength_correction,
@@ -147,3 +151,17 @@ def test_default_profiles_and_identity():
     assert np.allclose(res.wavelength_nm, wave)
     assert np.allclose(res.intensity, flux)
     assert res.diagnostics.shift_detected_nm == 0.0
+
+
+def test_wavelength_alignment_anchors_are_vacuum_nist_lines() -> None:
+    """Alignment anchors must be vacuum wavelengths of strong NIST transitions."""
+    reference = json.loads(
+        (repository_root() / "data/reference/nist_plasma_v3/plasma_reference.json").read_text()
+    )["lines"]
+    strong = [
+        wavelength
+        for wavelength, aki in zip(reference["wavelength_nm"], reference["aki"], strict=True)
+        if aki > 1e6
+    ]
+    for anchor in STANDARD_REFERENCE_LINES:
+        assert min(abs(wavelength - anchor) for wavelength in strong) < 0.0015, anchor

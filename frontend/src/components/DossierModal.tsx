@@ -148,7 +148,7 @@ export function DossierModal({
 
         {/* Modal Body */}
         <div className="modal-body">
-          {loading && <Loading>Формирование комплексного досье и верификация линий NIST...</Loading>}
+          {loading && <Loading>Формирование досье и сопоставление линий со справочником NIST...</Loading>}
 
           {error && <div className="notice notice-error">{error}</div>}
 
