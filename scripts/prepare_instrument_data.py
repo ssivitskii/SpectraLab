@@ -498,6 +498,9 @@ def main() -> None:
     mode.add_argument(
         "--development-only", action="store_true", help="Restore pinned development inputs only"
     )
+    mode.add_argument(
+        "--held-out-only", action="store_true", help="Restore pinned calib_2021 inputs only"
+    )
     args = parser.parse_args()
     project_root = args.project_root.resolve()
     output = project_root / INVENTORY
@@ -512,7 +515,8 @@ def main() -> None:
     if args.metadata_only:
         print(json.dumps(inventory["selection_support"], indent=2), flush=True)
         return
-    if args.development_only:
+    if args.development_only or args.held_out_only:
+        role = "development" if args.development_only else "test"
         # Restore the admitted subset of the already frozen inventory. The archived
         # exclusion is not a new admission decision based on a live directory page.
         amendment = json.loads((project_root / AMENDMENTS).read_bytes())
@@ -520,14 +524,15 @@ def main() -> None:
             amendment["intake_sha256"] != sha256(output)
             or amendment["locked_before_predictions"] is not True
         ):
-            raise ValueError("Frozen development selection changed")
+            raise ValueError("Frozen intake selection changed")
         excluded = {item["measurement_id"] for item in amendment["exclusions"]}
-        development = [r for r in inventory["records"] if r["role"] == "development"]
-        if not development or not verify_completed_inventory(
-            project_root, {"records": development}, excluded
+        selected = [r for r in inventory["records"] if r["role"] == role]
+        if not selected or not verify_completed_inventory(
+            project_root, {"records": selected}, excluded
         ):
-            raise ValueError("A frozen completed development inventory is required")
-        print("Development measurements and labels verified.")
+            raise ValueError(f"A frozen completed {role} inventory is required")
+        count = sum(r["measurement_id"] not in excluded for r in selected)
+        print(f"{role.capitalize()} measurements and labels verified: {count} records.")
         return
     excluded = source_amendments(project_root, inventory, output)
     if verify_completed_inventory(project_root, inventory, excluded):
