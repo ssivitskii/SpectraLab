@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "protocol_id": "chemcam-assay-external-v1",
+  "question": "Does the shipped v4 oxide assay keep its development accuracy on a later campaign of the same instrument?",
+  "population": "All 71 records with role=test in the frozen intake (calib_2021, 13 sessions, 12 connected groups, 2017-2019); an oxide is eligible when its published wt% is in (0, 100].",
+  "independence": {
+    "shared_with_development": "instrument only; no common material, family, session or file",
+    "prior_use": "Not an independent final. The spectra and their campaign shift (AUC 0.923, docs/instrument_v2.md) were disclosed earlier for element-detection profiles and a shift diagnostic, and the compositions were known. No oxide model was fitted, selected or evaluated on them."
+  },
+  "procedure": "Median of QC-accepted shots 6..N, then the shipped regressor unchanged, 95% intervals. No refitting, threshold change or sample exclusion after opening; refusals count as unanswered. No wavelength realignment: an axis mismatch that the shipped model refuses stays a refusal and is counted. If any pinned file cannot be restored with its SHA-256, nothing is evaluated until a dated amendment, written before any prediction, lists the exclusion.",
+  "uncertainty": "Group bootstrap over connected materials/families/sessions, 2000 resamples, 95% percentile interval. With 12 unequal groups the interval is approximate; the coverage test treats standards as independent.",
+  "criteria": {
+    "minimum_answered_fraction": 0.5,
+    "maximum_mae_ratio": 1.5,
+    "coverage_alpha": 0.05,
+    "better_than_constant": "95% interval of MAE(v4) - MAE(constant) entirely below 0",
+    "interval_coverage": "one-sided exact binomial test does not reject 95% coverage",
+    "confirmed": "all four checks hold for the oxide; oxides are judged separately without multiplicity correction"
+  },
+  "secondary": [
+    "v4 minus v3 absolute error on jointly answered standards for the PLS oxides",
+    "descriptive metrics on rock-like standards: SiO2 >= 30 and MOC total >= 85 wt%"
+  ],
+  "after_opening": "Every outcome is reported. Later models tuned with knowledge of these results cannot call this campaign independent.",
+  "pls_species": [
+    "SiO2",
+    "Al2O3",
+    "MgO"
+  ],
+  "constant_wt_percent": {
+    "FeOT": 4.35,
+    "MgO": 0.8200000000000001,
+    "CaO": 0.42,
+    "TiO2": 0.52,
+    "SiO2": 57.6,
+    "Al2O3": 14.19
+  },
+  "development_mae": {
+    "FeOT": 4.06379900777118,
+    "MgO": 2.0303267175168034,
+    "CaO": 2.526280156355079,
+    "TiO2": 0.48041620623791803,
+    "SiO2": 7.656257490950555,
+    "Al2O3": 2.2854728590126063
+  },
+  "frozen_sha256": {
+    "data/reference/chemcam_adaptation_intake.json": "96030fed84993656e52be8e55de71a8968001e7a747d61fe46410bb441fffe00",
+    "data/reference/chemcam_adaptation_source_amendments.json": "1be1e0a22c0b9d3a03a6ee0f0611bd6b77d6162a3cee7abbb5f0815c4852ed6e",
+    "ml/src/spectralab_ml/data/chemcam_measurements.py": "c3a1ae9e90ae408cf5645286f0956887f13c1f2f2bafe88ef2cb475e4ae59561",
+    "ml/src/spectralab_ml/data/shot_series.py": "510565e2c4fbd37f11b476da9d17bebd0f17fe2093420e62511133ea8fba637c",
+    "ml/src/spectralab_ml/data/wavelengths.py": "f7b360b77718bb3ae296cff88a8269cff75fd87cd508588d9accc53c04c0ff07",
+    "ml/src/spectralab_ml/evaluation/chemcam_assay_external.py": "b28a751e49a13e4c47f9207655272536d246125ce3f83dd2502db08b9cc15039",
+    "ml/src/spectralab_ml/evaluation/chemcam_cv_benchmark.py": "26b1f6fc379d17680620ce32dcce7907c551c6c5be090cc3985e66d9b6f157ec",
+    "ml/src/spectralab_ml/evaluation/real_pipeline_benchmark.py": "28f98f5a65a0d36bc3413a9ccabdcf95f0b1a0e32ca33328e986b3ab7e184737",
+    "ml/src/spectralab_ml/models/chemcam_assay_v3.json": "2fae9979a5a31a2dcb40177ab25c0c661a18be23f4f06000fb921c04bee50b69",
+    "ml/src/spectralab_ml/models/chemcam_assay_v4_pls.npz": "35d21cc9c2d4fa6c1cd13fa7844981dce5a30ce5a77c624d3abea0f840e404c4",
+    "ml/src/spectralab_ml/models/quantitative.py": "47ba861f29e4234b8511df6819f4c01fd87f723f1bdc62fb5bf0b0c8f4cc4692",
+    "ml/src/spectralab_ml/preprocessing/spectrometer_norm.py": "a56dc0b7bc21cf46d8cac677196430049557a25439977f4151d04c930d8c6cc4",
+    "uv.lock": "434d854456f465f74a0adfa03046c1c84d8851fdaf408875ae6b7f3e7f47fb88"
+  },
+  "locked_at": "2026-12-15T22:57:32+00:00"
+}
