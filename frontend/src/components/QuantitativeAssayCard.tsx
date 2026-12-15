@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   api,
@@ -8,23 +9,15 @@ import {
 import { ApplicabilityDomainChart } from "./ApplicabilityDomainChart";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
+import { assayCheck, oxideLabels } from "../lib/assayValidation";
 import "./research-cards.css";
 
-const SPECIES_LABELS: Record<string, { display: string; name: string }> = {
-  FeOT: { display: "FeO(T)", name: "Общее железо" },
-  MgO: { display: "MgO", name: "Оксид магния" },
-  CaO: { display: "CaO", name: "Оксид кальция" },
-  TiO2: { display: "TiO₂", name: "Диоксид титана" },
-  SiO2: { display: "SiO₂", name: "Диоксид кремния" },
-  Al2O3: { display: "Al₂O₃", name: "Оксид алюминия" },
-};
-
 function formatSpeciesDisplay(species: string): string {
-  return SPECIES_LABELS[species]?.display ?? species;
+  return oxideLabels[species]?.display ?? species;
 }
 
 function formatSpeciesName(species: string): string {
-  return SPECIES_LABELS[species]?.name ?? "";
+  return oxideLabels[species]?.name ?? "";
 }
 
 function getStatusBadge(status: QuantitativePredictionDto["status"]) {
@@ -96,6 +89,9 @@ export function QuantitativeAssayCard({
   });
 
   const report = query.data;
+  const isChecked = report?.predictions.some(
+    (p) => p.value_wt_percent != null && assayCheck(report.model_version, p.species),
+  );
 
   return (
     <section className="card card-stacked" data-testid="quantitative-assay-card">
@@ -196,6 +192,13 @@ export function QuantitativeAssayCard({
             </div>
           </div>
 
+          {isChecked && (
+            <p className="metric-note" data-testid="assay-check-note">
+              «Проверка на ChemCam» — сверка с паспортным составом 71 стандарта, которых модель не видела. Она относится только к спектрам того же прибора ChemCam.{" "}
+              <Link to="/methods#assay-check">Результаты и график</Link>
+            </p>
+          )}
+
           {/* Applicability Domain Space Chart */}
           {showPCA && (
             <ApplicabilityDomainChart
@@ -216,6 +219,7 @@ export function QuantitativeAssayCard({
                   <p className="metric-note">{p.warning ?? "Оценка недоступна"}</p>
                 </div>;
               }
+              const check = assayCheck(report.model_version, p.species);
               const ppmValue = Math.round(p.value_wt_percent * 10_000);
               const maxDisplay = Math.max(p.upper_wt_percent * 1.25, 20.0);
               const barLeftPercent = Math.min(100, Math.max(0, (p.lower_wt_percent / maxDisplay) * 100));
@@ -288,6 +292,15 @@ export function QuantitativeAssayCard({
                       style={{ left: `calc(${pointPercent}% - 2px)` }}
                     />
                   </div>
+
+                  {check && (
+                    <div className={`oxide-check text-xs ${check.confirmed ? "status-success" : "status-warning"}`}>
+                      <Icon name={check.confirmed ? "check" : "info"} size={14} />
+                      <span>
+                        Проверка на ChemCam {check.confirmed ? "пройдена" : "не пройдена"}, средняя ошибка {check.mae.toFixed(1)} wt%
+                      </span>
+                    </div>
+                  )}
 
                   {/* Leverage & Warning footer */}
                   <div className="cluster-between metric-note">

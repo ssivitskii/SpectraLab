@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useLayoutEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { AssayValidation } from "../components/AssayValidation";
 import { Icon, type IconName } from "../components/Icon";
 import { LineFeatureExample } from "../components/LineFeatureExample";
 import { modelMethod, modelMethods } from "../modelMethods";
@@ -22,7 +23,11 @@ const driftExamples = [
 export function Methods() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
+  useLayoutEffect(() => {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, []);
   const returnTo = location.state?.returnTo;
   const canReturn = typeof returnTo === "string" && /^\/analysis(?:[?#]|$)/.test(returnTo);
   const selected = params.get("model") || "builtin-nnls";
@@ -118,6 +123,8 @@ export function Methods() {
           </div>
         </div>
       </section>
+
+      <AssayValidation />
     </article>
   );
 }

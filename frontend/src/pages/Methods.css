@@ -87,7 +87,36 @@
 .methods-field { border-left: 1px solid var(--border); padding-left: clamp(16px, 2.7vw, 36px); }
 .methods-field h3:not(:first-child) { margin-top: 18px; }
 .methods-source { display: inline-flex; gap: 6px; align-items: center; min-height: 42px; margin-top: 6px; }
+.assay-validation { scroll-margin-top: 62px; }
+.assay-validation p { max-width: 82ch; margin-top: 6px; color: var(--muted); line-height: 1.58; }
+.assay-oxides { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.assay-oxides .pill { color: var(--ink); font-size: 13px; }
+.assay-validation-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: clamp(18px, 2.7vw, 36px);
+  margin-top: 16px;
+}
+.assay-validation-chart { min-width: 0; min-height: 430px; }
+.assay-validation-result { min-width: 0; }
+.assay-validation-result h3 { margin: 0; font-size: 18px; line-height: 1.35; }
+.assay-validation-result dl { margin: 16px 0; }
+.assay-validation-result dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.assay-validation-result dt { color: var(--muted); font-size: 13px; }
+.assay-validation-result dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.assay-validation-result ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.assay-validation-result li { display: flex; align-items: flex-start; gap: 8px; }
+.assay-validation-result li .icon { flex-shrink: 0; margin-top: 2px; }
+.assay-validation-table { max-height: 360px; overflow: auto; margin-top: 12px; }
 @media (max-width: 1100px) {
+  .assay-validation-grid { grid-template-columns: minmax(0, 1fr); }
   .methods-flow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
   .methods-flow li:nth-child(2) .methods-stage-icon::after { display: none; }
 }

@@ -20,3 +20,5 @@
 .text-ink { color: var(--ink); }
 .module-title h4 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .contribution-item > span { font-weight: 600; }
+.oxide-check { display: flex; align-items: flex-start; gap: 6px; }
+.oxide-check .icon { flex-shrink: 0; margin-top: 1px; }

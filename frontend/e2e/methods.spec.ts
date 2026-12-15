@@ -62,3 +62,28 @@ test("line feature windows and benchmark report work on a shared mobile guide", 
   await page.setViewportSize({ width: 1280, height: 720 });
   await example.screenshot({path: info.outputPath("feature-windows.png")});
 });
+
+test("the assay check shows every verdict and the standards behind it", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/methods#assay-check");
+  const section = page.getByRole("region", { name: "Проверка оценок состава" });
+  await expect(section.getByRole("heading", { name: "Проверка оценок состава" })).toBeInViewport();
+  await expect(section.locator(".js-plotly-plot .scatterlayer .trace").nth(1).locator(".point")).toHaveCount(59);
+  await section.getByRole("button", { name: /^SiO₂/ }).click();
+  await expect(section.getByRole("heading", { name: "SiO₂: результат не подтверждён" })).toBeVisible();
+  await expect(section.locator(".js-plotly-plot .scatterlayer .trace").nth(1).locator(".point")).toHaveCount(55);
+  await section.screenshot({ path: info.outputPath("assay-check.png") });
+  await section.getByText("Границы проверки и данные", { exact: true }).click();
+  await expect(section.locator("tbody tr")).toHaveCount(71);
+  await expect(section.getByRole("cell", { name: "нет ответа" })).toHaveCount(16);
+  // Choosing a model drops the hash; the page must not jump to the top.
+  const picker = page.getByRole("combobox", { name: "Модель распознавания" });
+  await picker.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await picker.selectOption("logistic-ovr");
+  await expect(page).toHaveURL(/model=logistic-ovr/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

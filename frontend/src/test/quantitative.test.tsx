@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, type QuantitativeReportResponse } from "../api/client";
@@ -89,7 +90,7 @@ function renderWithClient(ui: React.ReactElement) {
     },
   });
   return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+    <QueryClientProvider client={queryClient}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>,
   );
 }
 
@@ -219,6 +220,36 @@ describe("QuantitativeAssayCard", () => {
     expect(
       screen.getByText(/API quantitative calculation error/),
     ).toBeInTheDocument();
+  });
+
+  it("marks estimates of the checked model version as passed or failed", async () => {
+    vi.spyOn(api, "quantitativePredict").mockResolvedValue({
+      ...mockQuantitativeReport,
+      model_version: "4",
+    });
+
+    renderWithClient(<QuantitativeAssayCard spectrumId="demo-spec-id" />);
+
+    expect(await screen.findByTestId("oxide-card-MgO")).toHaveTextContent(
+      "Проверка на ChemCam пройдена, средняя ошибка 1.9 wt%",
+    );
+    expect(screen.getByTestId("oxide-card-SiO2")).toHaveTextContent(
+      "Проверка на ChemCam не пройдена, средняя ошибка 11.5 wt%",
+    );
+    expect(screen.getByRole("link", { name: "Результаты и график" })).toHaveAttribute(
+      "href",
+      "/methods#assay-check",
+    );
+  });
+
+  it("does not apply the check to other model versions", async () => {
+    vi.spyOn(api, "quantitativePredict").mockResolvedValue(mockQuantitativeReport);
+
+    renderWithClient(<QuantitativeAssayCard spectrumId="demo-spec-id" />);
+
+    await screen.findByTestId("oxide-card-SiO2");
+    expect(screen.queryByText(/Проверка на ChemCam/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("assay-check-note")).not.toBeInTheDocument();
   });
 });
 
