@@ -10,6 +10,7 @@ frontend/node_modules
 frontend/dist
 artifacts
 reports
+!reports/chemcam_assay_external_v1/summary.json
 data/cache
 data/processed
 **/__pycache__
