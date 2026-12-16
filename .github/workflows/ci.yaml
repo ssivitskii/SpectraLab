@@ -30,3 +30,8 @@ jobs:
           path: |
             frontend/test-results/
             frontend/playwright-report/
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
