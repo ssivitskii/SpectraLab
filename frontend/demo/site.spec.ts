@@ -68,6 +68,10 @@ async function walk(page: Page) {
   // Recognition with every ready model.
   await page.goto("./");
   await page.getByRole("button", { name: "Открыть пример H · Na · Fe" }).click();
+  // The controls are redrawn when the spectrum arrives, which closes the settings.
+  await expect(page).toHaveURL(/spectrum=[a-f0-9]{32}/);
+  await expect(page.getByRole("button", { name: "Распознать элементы" })).toBeEnabled();
+  await settled(page);
   await page.locator("summary", { hasText: "Настройки модели" }).click();
   const method = page.getByRole("combobox", { name: "Метод распознавания" });
   const models = await method.locator("option:not([disabled])").evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value));
