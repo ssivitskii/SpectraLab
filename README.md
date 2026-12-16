@@ -6,6 +6,7 @@
 </picture>
 
 <p align="center">
+  <a href="https://ssivitskii.github.io/SpectraLab/"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#research-highlights">Research</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
@@ -22,6 +23,10 @@ SpectraLab studies multi-label element identification from LIBS/atomic emission
 spectra. It combines physical simulation, classical baselines, learned line
 features and grouped evaluation. The standard element set is H, He, Na, Mg, Ca
 and Fe. Predictions describe presence; generator weights are not concentrations.
+
+The [live demo](https://ssivitskii.github.io/SpectraLab/) is a static site: it replays
+answers of the real models recorded at build time. Analysing your own data needs a
+[local run](#quick-start).
 
 ## Architecture
 

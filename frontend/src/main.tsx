@@ -6,13 +6,18 @@ import { App } from "./App";
 import "./style.css";
 import "./modules.css";
 import "./effects.css";
+// Static demo site only; a regular build drops this branch.
+if (import.meta.env.VITE_DEMO) {
+  const { installDemo } = await import("./demo");
+  await installDemo(import.meta.env.VITE_DEMO);
+}
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <App />
       </BrowserRouter>
     </QueryClientProvider>

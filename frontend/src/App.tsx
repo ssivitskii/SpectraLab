@@ -28,6 +28,9 @@ const sections: { path: string; label: string; icon: IconName }[] = [
   { path: "/system", label: "Состояние системы", icon: "activity" },
 ];
 
+const isDemo = Boolean(import.meta.env.VITE_DEMO);
+const REPOSITORY = "https://github.com/ssivitskii/SpectraLab";
+
 export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -88,12 +91,12 @@ export function App() {
         <div className="sidebar-bottom" id="shell-resources" data-open={menuOpen}>
           <NavLink to="/methods" state={location.pathname === "/analysis" ? { returnTo: location.pathname + location.search + location.hash } : undefined}
             onClick={() => setMenuOpen(false)}><Icon name="info" size={18} />Как работает анализ</NavLink>
-          <a href="/docs" target="_blank" rel="noreferrer"><Icon name="arrowUpRight" size={18} />Документация API</a>
+          <a href={isDemo ? REPOSITORY : "/docs"} target="_blank" rel="noreferrer"><Icon name="arrowUpRight" size={18} />{isDemo ? "Код на GitHub" : "Документация API"}</a>
         </div>
       </aside>
       <div className="app-content">
         <header className="context-bar">
-          <div className="shell-location"><Icon name="grid" size={16} />Локальная лаборатория</div>
+          <div className="shell-location"><Icon name="grid" size={16} />{isDemo ? "Демонстрация" : "Локальная лаборатория"}</div>
           <div className="context-details">
             {usesSpectrumCatalog && profile && (
               <span className="context-medium" title="Диапазон и шкала базового профиля">
@@ -104,12 +107,16 @@ export function App() {
             )}
             <span className={"connection " + (capabilities.isError ? "connection-error" : capabilities.isPending ? "connection-pending" : "connection-ready")} role="status">
               <span className="connection-indicator" aria-hidden="true" />
-              {capabilities.isPending ? "Подключение…" : capabilities.isError ? "API недоступен" : "API доступен"}
+              {capabilities.isPending ? "Подключение…" : capabilities.isError ? "API недоступен" : isDemo ? "Записанные ответы" : "API доступен"}
             </span>
             {capabilities.isError && <button className="icon-button" aria-label="Повторить подключение к API" onClick={() => void capabilities.refetch()}><Icon name="refresh" size={17} /></button>}
           </div>
         </header>
         <main id="workspace" tabIndex={-1}>
+          {isDemo && <p className="notice demo-notice" role="note">
+            <Icon name="info" size={18} />
+            <span>Это демонстрация без сервера. Ответы настоящих моделей записаны при сборке сайта, поэтому работают готовые примеры. Чтобы проверить свои данные, <a href={REPOSITORY} target="_blank" rel="noreferrer">запустите проект локально</a>.</span>
+          </p>}
           <div className="route-view" key={location.pathname}>
           <RouteErrorBoundary>
           <Routes>

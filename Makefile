@@ -113,6 +113,17 @@ calcium-operating:
 	$(RUN) python scripts/study_calcium_operating_v4.py
 build:
 	$(NPM) --prefix frontend run build
+.PHONY: demo-site
+# Static site for GitHub Pages: real API answers are recorded, then replayed without a backend.
+# Needs the models and the experiment made by `make demo`.
+demo-site:
+	rm -rf .cache/demo-site && mkdir -p .cache/demo-site/artifacts
+	cp -R artifacts/models .cache/demo-site/artifacts/models
+	$(RUN) python scripts/train_line_classifier.py --output .cache/demo-site/artifacts/models
+	$(RUN) python scripts/train_line_classifier.py --profile line_robust_v1 --output .cache/demo-site/artifacts/models
+	VITE_DEMO=replay $(NPM) --prefix frontend exec -- vite build frontend --base=/SpectraLab/ --outDir dist-demo --emptyOutDir
+	cp frontend/dist-demo/index.html frontend/dist-demo/404.html
+	$(NPM) --prefix frontend exec -- playwright test --config=frontend/playwright.demo.config.ts
 analytics:
 	$(RUN) python scripts/01_reference_data.py
 	$(RUN) python scripts/02_synthetic_spectra.py
