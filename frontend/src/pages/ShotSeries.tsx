@@ -12,6 +12,7 @@ import {
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { SeriesChart } from "../components/SeriesChart";
+import { realSample, loadRealSample } from "../lib/realSample";
 import { SeriesProfileCard } from "../components/SeriesProfileCard";
 import "./ShotSeries.css";
 import { HoldToConfirmButton } from "../components/HoldToConfirmButton";
@@ -47,6 +48,8 @@ const DEMO_METADATA = {
   session_id: "synthetic-session-demo",
   instrument_id: "synthetic-fixture-only",
 };
+
+const EMPTY_METADATA = { measurement_id: "", physical_sample_id: "", family_id: "", session_id: "", instrument_id: "" };
 
 export function ShotSeries() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -92,10 +95,48 @@ export function ShotSeries() {
     queryFn: ({ signal }) => api.seriesList({ signal, limit: 15 }),
   });
 
+  const resetPolicy = () => {
+    setDiscardFirstShots(5);
+    setMinSnr(3.0);
+    setMinAcceptedShots(2);
+    setSaturationCeiling("");
+    setOutlierMadZ(6.0);
+    setAxisMedium("vacuum");
+  };
+
+  const fillMetadata = (metadata: typeof realSample.metadata) => {
+    setMeasurementId(metadata.measurement_id);
+    setPhysicalSampleId(metadata.physical_sample_id);
+    setFamilyId(metadata.family_id);
+    setSessionId(metadata.session_id);
+    setInstrumentId(metadata.instrument_id);
+  };
+
+  // Keep the form in step with the bundled measurement, so it can be re-run with another QC policy.
+  const fillRealSample = async (file: File) => {
+    const text = await file.text();
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    resetPolicy();
+    fillMetadata(realSample.metadata);
+    setCsvFile(file);
+    setCsvContent(text);
+    const preview = parseSeriesCsvPreview(text);
+    setParsedPreview(preview);
+    return preview;
+  };
+
   // Analyze mutation
   const analyzeMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (source: "form" | "real") => {
       setErrorMessage(null);
+      if (source === "real") {
+        const file = await loadRealSample();
+        const preview = await fillRealSample(file);
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("metadata", JSON.stringify({ ...realSample.metadata, axis: { medium: "vacuum" } }));
+        return { series: await api.analyzeSeries(formData), preview };
+      }
       let body: FormData | SeriesAnalysisRequestJson;
 
       const meta: Record<string, unknown> = { axis: { medium: axisMedium } };
@@ -135,10 +176,10 @@ export function ShotSeries() {
         throw new Error("Выберите CSV-файл или загрузите демо-набор выстрелов.");
       }
 
-      return api.analyzeSeries(body);
+      return { series: await api.analyzeSeries(body), preview: parsedPreview };
     },
-    onSuccess: (data) => {
-      setSearchParams({ series: data.series_id });
+    onSuccess: ({ series }) => {
+      setSearchParams({ series: series.series_id });
       void seriesListQuery.refetch();
     },
     onError: (err: Error) => {
@@ -152,17 +193,8 @@ export function ShotSeries() {
     setCsvFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
     setCsvContent(DEMO_SERIES_CSV);
-    setDiscardFirstShots(5);
-    setMinSnr(3.0);
-    setMinAcceptedShots(2);
-    setSaturationCeiling("");
-    setOutlierMadZ(6.0);
-    setAxisMedium("vacuum");
-    setMeasurementId(DEMO_METADATA.measurement_id);
-    setPhysicalSampleId(DEMO_METADATA.physical_sample_id);
-    setFamilyId(DEMO_METADATA.family_id);
-    setSessionId(DEMO_METADATA.session_id);
-    setInstrumentId(DEMO_METADATA.instrument_id);
+    resetPolicy();
+    fillMetadata(DEMO_METADATA);
     try {
       const parsed = parseSeriesCsvPreview(DEMO_SERIES_CSV);
       setParsedPreview(parsed);
@@ -174,6 +206,8 @@ export function ShotSeries() {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     setErrorMessage(null);
+    // The form has no instrument field: a value here belongs to a bundled example, not to this file.
+    if (instrumentId) fillMetadata(EMPTY_METADATA);
     if (!file) {
       setCsvFile(null);
       setParsedPreview(null);
@@ -194,6 +228,7 @@ export function ShotSeries() {
 
   const handleStartNew = () => {
     setSearchParams({});
+    fillMetadata(EMPTY_METADATA);
     setCsvFile(null);
     setCsvContent("");
     setParsedPreview(null);
@@ -216,7 +251,13 @@ export function ShotSeries() {
   };
 
   const activeSeries: SeriesAnalysisResponse | undefined =
-    seriesQuery.data ?? (analyzeMutation.data?.series_id === urlSeriesId ? analyzeMutation.data : undefined);
+    seriesQuery.data ?? (analyzeMutation.data?.series.series_id === urlSeriesId ? analyzeMutation.data.series : undefined);
+  // Single shots come from the local file, so draw them only on the series computed from it.
+  const shotPreview =
+    analyzeMutation.data?.series.series_id === activeSeries?.series_id ? analyzeMutation.data?.preview : undefined;
+
+  // Matched by file hash, so an edited file never gets the certified composition.
+  const isRealSample = activeSeries?.measurement?.input_sha256 === realSample.inputSha256;
 
   const rejectedCount = useMemo(() => {
     if (!activeSeries) return 0;
@@ -239,7 +280,11 @@ export function ShotSeries() {
               Новая серия
             </button>
           )}
-          <button type="button" onClick={handleLoadDemo} id="load-demo-series-button" className="button">
+          <button type="button" className="primary" disabled={analyzeMutation.isPending} onClick={() => analyzeMutation.mutate("real")}>
+            <Icon name="spectrum" size={17} />
+            Реальный образец
+          </button>
+          <button type="button" onClick={handleLoadDemo} disabled={analyzeMutation.isPending} id="load-demo-series-button" className="button">
             <Icon name="flask" size={17} />
             Демо-серия
           </button>
@@ -268,7 +313,7 @@ export function ShotSeries() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              analyzeMutation.mutate();
+              analyzeMutation.mutate("form");
             }}
             noValidate
           >
@@ -295,6 +340,9 @@ export function ShotSeries() {
                     <div className="badge badge-info">
                       Используется демо-набор (9 выстрелов)
                     </div>
+                  )}
+                  {csvFile && measurementId === realSample.metadata.measurement_id && instrumentId && (
+                    <div className="badge badge-info">Реальный образец {realSample.name}</div>
                   )}
                 </div>
               </section>
@@ -426,8 +474,12 @@ export function ShotSeries() {
               <div className="empty-symbol" aria-hidden="true"><EmissionGlyph /></div>
               <h2>Серия выстрелов не загружена</h2>
               <p>
-                Загрузите многоколоночный CSV выстрелов ChemCam или нажмите «Демо-серия» в верхней панели для ознакомления.
+                Загрузите многоколоночный CSV выстрелов ChemCam или откройте измерение стандарта {realSample.name} с
+                известным составом. Демо-серия — короткий синтетический пример контроля качества.
               </p>
+              <button type="button" className="primary" onClick={() => analyzeMutation.mutate("real")}>
+                Открыть реальный образец
+              </button>
               <button type="button" className="button" onClick={handleLoadDemo}>
                 Загрузить демонстрационную серию
               </button>
@@ -486,6 +538,26 @@ export function ShotSeries() {
                 )}
               </div>
 
+              {isRealSample && (
+                <div className="notice" role="note" data-testid="real-sample-note">
+                  <Icon name="info" />
+                  <div>
+                    <strong>Реальное измерение стандарта {realSample.name}</strong>
+                    <p>
+                      Исходный файл ChemCam из архива NASA PDS, снят на наземном стенде 28 июня 2019 года. Модель оксидов
+                      на этом образце не обучали. В разделе «Состав оксидов» рядом с оценкой показан паспортный состав.
+                    </p>
+                    <p>
+                      Образец выбран для показа: здесь модель оценила все шесть оксидов. При проверке у 40 стандартов из 71
+                      не хватало хотя бы одной оценки. О точности судите по{" "}
+                      <Link to="/methods#assay-check">результатам на всех стандартах</Link>. Профиль элементов, наоборот, обучали
+                      в том числе на этом измерении: найденные здесь элементы ничего не говорят о его точности.{" "}
+                      <a href={realSample.sourceUrl} target="_blank" rel="noreferrer">Источник файла</a>
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Интерактивный график серии */}
               <div className="panel">
                 <div className="panel-heading">
@@ -497,8 +569,8 @@ export function ShotSeries() {
                 <SeriesChart
                   aggregate={activeSeries.aggregate}
                   shots={activeSeries.shots}
-                  previewShots={parsedPreview?.previewShots}
-                  previewWavelengths={parsedPreview?.previewWavelengths}
+                  previewShots={shotPreview?.previewShots}
+                  previewWavelengths={shotPreview?.previewWavelengths}
                   activeShotNumber={activeShotNumber}
                 />
               </div>
@@ -509,6 +581,7 @@ export function ShotSeries() {
               {/* Физическая диагностика плазмы по агрегированному спектру */}
               {activeSeries.aggregate && activeSeries.aggregate.length >= 10 && (
                 <SpectrumDiagnostics key={activeSeries.series_id} seriesId={activeSeries.series_id}
+                  certified={isRealSample ? realSample : undefined}
                   wavelengthNm={activeSeries.aggregate.map(p => p.wavelength_nm)}
                   intensity={activeSeries.aggregate.map(p => p.intensity)}
                   medium={(activeSeries.measurement?.axis as { medium?: string } | undefined)?.medium === "air" ? "air" : "vacuum"} />

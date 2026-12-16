@@ -10,6 +10,7 @@ import { ApplicabilityDomainChart } from "./ApplicabilityDomainChart";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
 import { assayCheck, oxideLabels } from "../lib/assayValidation";
+import type { CertifiedSample } from "../lib/realSample";
 import "./research-cards.css";
 
 function formatSpeciesDisplay(species: string): string {
@@ -46,6 +47,7 @@ export function QuantitativeAssayCard({
   medium = "vacuum",
   confidence,
   onConfidenceChange,
+  certified,
 }: {
   spectrumId?: string;
   wavelengthNm?: number[];
@@ -53,6 +55,7 @@ export function QuantitativeAssayCard({
   medium?: string;
   confidence?: number;
   onConfidenceChange?: (level: number) => void;
+  certified?: CertifiedSample;
 }) {
   const [localConfidence, setLocalConfidence] = useState(0.95);
   const confidenceLevel = confidence ?? localConfidence;
@@ -199,6 +202,12 @@ export function QuantitativeAssayCard({
             </p>
           )}
 
+          {certified && (
+            <p className="metric-note">
+              «Паспорт» — известный состав стандарта {certified.name}. На шкале оценки он отмечен светлой риской.
+            </p>
+          )}
+
           {/* Applicability Domain Space Chart */}
           {showPCA && (
             <ApplicabilityDomainChart
@@ -212,16 +221,18 @@ export function QuantitativeAssayCard({
           {/* Oxide Grid */}
           <div className="oxide-grid">
             {report.predictions.map((p) => {
+              const truth = certified?.composition[p.species];
               if (p.value_wt_percent == null || p.lower_wt_percent == null || p.upper_wt_percent == null) {
                 return <div key={p.species} className="metric-box" data-testid={`oxide-card-${p.species}`}>
                   <strong>{formatSpeciesDisplay(p.species)}</strong>
                   <span className="metric-value is-empty" aria-hidden="true">—</span>
                   <p className="metric-note">{p.warning ?? "Оценка недоступна"}</p>
+                  {truth != null && <div className="metric-note">Паспорт: <strong className="text-ink">{truth.toFixed(2)} wt%</strong></div>}
                 </div>;
               }
               const check = assayCheck(report.model_version, p.species);
               const ppmValue = Math.round(p.value_wt_percent * 10_000);
-              const maxDisplay = Math.max(p.upper_wt_percent * 1.25, 20.0);
+              const maxDisplay = Math.max(p.upper_wt_percent * 1.25, (truth ?? 0) * 1.05, 20.0);
               const barLeftPercent = Math.min(100, Math.max(0, (p.lower_wt_percent / maxDisplay) * 100));
               const barWidthPercent = Math.min(100 - barLeftPercent, Math.max(3, ((p.upper_wt_percent - p.lower_wt_percent) / maxDisplay) * 100));
               const pointPercent = Math.min(100, Math.max(0, (p.value_wt_percent / maxDisplay) * 100));
@@ -291,7 +302,17 @@ export function QuantitativeAssayCard({
                       className={`range-point ${stateClass}`}
                       style={{ left: `calc(${pointPercent}% - 2px)` }}
                     />
+                    {truth != null && (
+                      <div className="range-truth" style={{ left: `calc(${(truth / maxDisplay) * 100}% - 1px)` }} />
+                    )}
                   </div>
+
+                  {truth != null && (
+                    <div className="metric-note">
+                      Паспорт: <strong className="text-ink">{truth.toFixed(2)} wt%</strong>,{" "}
+                      {truth >= p.lower_wt_percent && truth <= p.upper_wt_percent ? "внутри интервала" : "вне интервала"}
+                    </div>
+                  )}
 
                   {check && (
                     <div className={`oxide-check text-xs ${check.confirmed ? "status-success" : "status-warning"}`}>

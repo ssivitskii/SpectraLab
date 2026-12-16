@@ -15,7 +15,7 @@ const PROFILE_ID = "calcium-v4";
  */
 export function SeriesProfileCard({ seriesId, recordedInstrument }: { seriesId: string; recordedInstrument?: string }) {
   const confirmId = useId();
-  const [confirmed, setConfirmed] = useState(false);
+  const [answer, setConfirmed] = useState<boolean>();
   const profileQuery = useQuery({
     queryKey: ["instrumentProfile", PROFILE_ID],
     queryFn: ({ signal }) => api.instrumentProfile(PROFILE_ID, { signal }),
@@ -27,6 +27,8 @@ export function SeriesProfileCard({ seriesId, recordedInstrument }: { seriesId: 
 
   const profile = profileQuery.data;
   const instrument = profile?.instrument_id ?? "";
+  // A series already recorded for this instrument needs no second confirmation.
+  const confirmed = answer ?? (Boolean(instrument) && recordedInstrument === instrument);
   const otherInstrument =
     recordedInstrument && !recordedInstrument.startsWith("unspecified-") && recordedInstrument !== instrument
       ? recordedInstrument

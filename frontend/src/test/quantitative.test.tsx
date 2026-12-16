@@ -242,6 +242,17 @@ describe("QuantitativeAssayCard", () => {
     );
   });
 
+  it("shows the certified content next to the estimate, including a miss", async () => {
+    vi.spyOn(api, "quantitativePredict").mockResolvedValue(mockQuantitativeReport);
+    renderWithClient(
+      <QuantitativeAssayCard spectrumId="demo-spec-id"
+        certified={{ name: "SaA1", composition: { FeOT: 30, MgO: 8 } }} />,
+    );
+    expect(await screen.findByTestId("oxide-card-FeOT")).toHaveTextContent("Паспорт: 30.00 wt%, вне интервала");
+    expect(screen.getByText(/известный состав стандарта SaA1/)).toBeInTheDocument();
+    expect(screen.getByTestId("oxide-card-CaO")).not.toHaveTextContent("Паспорт");
+  });
+
   it("does not apply the check to other model versions", async () => {
     vi.spyOn(api, "quantitativePredict").mockResolvedValue(mockQuantitativeReport);
 

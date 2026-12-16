@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 import { PlasmaDiagnosticsCard } from "./PlasmaDiagnosticsCard";
 import { QuantitativeAssayCard } from "./QuantitativeAssayCard";
 import { SelfAbsorptionCard } from "./SelfAbsorptionCard";
+import type { CertifiedSample } from "../lib/realSample";
 
 type SpectrumInput = {
   wavelengthNm: number[];
@@ -13,6 +14,7 @@ type SpectrumInput = {
   medium: "air" | "vacuum";
   spectrumId?: string;
   seriesId?: string;
+  certified?: CertifiedSample;
 };
 
 export function SpectrumDiagnostics(input: SpectrumInput) {
@@ -76,7 +78,7 @@ export function SpectrumDiagnostics(input: SpectrumInput) {
         )}
         {signal && active === "absorption" && <SelfAbsorptionCard {...signal} element={element} fwhm={fwhm} />}
         {signal && active === "assay" && (
-          <QuantitativeAssayCard {...signal} confidence={confidence} onConfidenceChange={setConfidence} />
+          <QuantitativeAssayCard {...signal} certified={input.certified} confidence={confidence} onConfidenceChange={setConfidence} />
         )}
         {!signal && active !== "transfer" && <p>Проверьте выбранный профиль в разделе «Калибровочный перенос».</p>}
       </div>

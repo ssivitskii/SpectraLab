@@ -13,6 +13,7 @@
 .range-track { position: relative; height: 8px; overflow: hidden; background: var(--input); border: 1px solid var(--border); border-radius: 4px; }
 .range-interval { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); border-inline: 1px solid var(--accent); }
 .range-point { position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--accent); }
+.range-truth { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
 .range-interval.is-warning { background: var(--warning-soft); }
 .range-interval.is-danger { background: var(--danger-soft); }
 .range-point.is-warning { background: var(--warning); }

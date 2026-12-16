@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, parseSeriesCsvPreview, type SeriesAnalysisResponse } from "../api/client";
+import * as sample from "../lib/realSample";
 import { ShotSeries } from "../pages/ShotSeries";
 
 vi.mock("../components/Chart", () => ({
@@ -159,6 +160,54 @@ describe("ShotSeries Page", () => {
     expect(screen.getByRole("button", { name: /Скачать receipt.json/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Скачать aggregate.csv/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Скачать dispersion.csv/ })).toBeInTheDocument();
+  });
+
+  it("analyses the bundled real measurement in one click and marks only that file", async () => {
+    const csv = "# NSHOTS=3\n# wave,shot1,shot2,shot3,median,mean\n400.0,1,2,3,2,2\n400.1,4,5,6,5,5\n";
+    // jsdom has no Blob.text().
+    const file = Object.assign(new File([csv], sample.realSample.filename), { text: async () => csv });
+    vi.spyOn(sample, "loadRealSample").mockResolvedValue(file);
+    const analyzeSpy = vi.spyOn(api, "analyzeSeries").mockResolvedValue({
+      ...mockSeriesResponse,
+      measurement: { ...sample.realSample.metadata, input_sha256: sample.realSample.inputSha256 },
+    });
+    wrap(<ShotSeries />);
+    await userEvent.click(screen.getByRole("button", { name: "Реальный образец" }));
+
+    expect(await screen.findByTestId("real-sample-note")).toHaveTextContent("Реальное измерение стандарта SaA1");
+    const body = analyzeSpy.mock.calls[0][0] as FormData;
+    expect((body.get("file") as File).name).toBe(sample.realSample.filename);
+    expect(JSON.parse(body.get("metadata") as string)).toMatchObject(sample.realSample.metadata);
+  });
+
+  it("does not pass the example's instrument on to the user's own file", async () => {
+    const csv = "# NSHOTS=3\n# wave,shot1,shot2,shot3,median,mean\n400.0,1,2,3,2,2\n400.1,4,5,6,5,5\n";
+    const bundled = Object.assign(new File([csv], sample.realSample.filename), { text: async () => csv });
+    vi.spyOn(sample, "loadRealSample").mockResolvedValue(bundled);
+    const analyzeSpy = vi.spyOn(api, "analyzeSeries").mockResolvedValue(mockSeriesResponse);
+    wrap(<ShotSeries />);
+    await userEvent.click(screen.getByRole("button", { name: "Реальный образец" }));
+    expect(await screen.findByText("Успешно агрегирована")).toBeInTheDocument();
+    expect(screen.getByText("Реальный образец SaA1")).toBeInTheDocument();
+
+    const own = Object.assign(new File([csv], "own.csv", { type: "text/csv" }), { text: async () => csv });
+    await userEvent.upload(screen.getByLabelText(/CSV файл серии/), own);
+    expect(screen.queryByText("Реальный образец SaA1")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Анализировать серию" }));
+    await waitFor(() => expect(analyzeSpy).toHaveBeenCalledTimes(2));
+    const body = analyzeSpy.mock.calls[1][0] as FormData;
+    expect((body.get("file") as File).name).toBe("own.csv");
+    expect(JSON.parse(body.get("metadata") as string)).toEqual({ axis: { medium: "vacuum" } });
+  });
+
+  it("does not present another file with the same metadata as the certified sample", async () => {
+    vi.spyOn(api, "series").mockResolvedValue({
+      ...mockSeriesResponse,
+      measurement: { ...sample.realSample.metadata, input_sha256: "0".repeat(64) },
+    });
+    wrap(<ShotSeries />, "/series?series=test-series-uuid-1234");
+    expect(await screen.findByText("Успешно агрегирована")).toBeInTheDocument();
+    expect(screen.queryByTestId("real-sample-note")).toBeNull();
   });
 
   it("displays server error cleanly", async () => {

@@ -51,6 +51,29 @@ test("shot series: load demo, submit analysis, render QC diagnostics, export rec
   await expect(page.getByRole("button", { name: /Скачать receipt.json/ })).toBeVisible();
 });
 
+test("the bundled real measurement goes from one click to elements and oxides beside the certified composition", async ({ page }) => {
+  await page.goto("/series");
+  await page.getByRole("button", { name: "Реальный образец", exact: true }).click();
+  await expect(page.getByTestId("real-sample-note")).toContainText("SaA1");
+  await expect(page.getByRole("row", { name: /#6 .*Принят/ })).toBeVisible();
+
+  // The instrument is already recorded, so the profile runs without a second confirmation.
+  await page.getByRole("button", { name: "Распознать элементы", exact: true }).click();
+  await expect(page.getByText("Na, Mg, Ca, Fe", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Состав оксидов", exact: true }).click();
+  for (const [oxide, certified] of [["FeOT", "9.99"], ["MgO", "10.42"], ["CaO", "10.25"], ["TiO2", "0.83"], ["SiO2", "45.99"], ["Al2O3", "12.76"]]) {
+    await expect(page.getByTestId(`oxide-card-${oxide}`)).toContainText(`Паспорт: ${certified} wt%, внутри интервала`);
+  }
+  // Same estimate as in the published check of this standard.
+  await expect(page.getByTestId("oxide-card-MgO")).toContainText("9.84 wt%");
+  // At 99% the model gives no estimate; the certified value must stay visible.
+  await page.getByTestId("confidence-select").selectOption("0.99");
+  await expect(page.getByTestId("oxide-card-MgO")).toContainText("Паспорт: 10.42 wt%");
+  await expect(page.getByTestId("oxide-card-MgO")).not.toContainText("9.84 wt%");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
 
 test("two air series retain their own signal and selected transfer in exported dossiers", async ({ page, request }) => {
   const series = [];
