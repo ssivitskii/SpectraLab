@@ -24,6 +24,7 @@ import {
 } from "../api/client";
 import { SpectrumChart } from "../components/Chart";
 import { ModelExplanation } from "../components/ModelExplanation";
+import { NnlsAssembly } from "../components/NnlsAssembly";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 
@@ -643,6 +644,8 @@ function PredictionResult({ result }: { result: Prediction; }) {
           ? "Параметры калибровки указаны в описании модели."
           : "Для этой модели вероятность присутствия не калибрована."}
       </p>
+      {result.prediction_id && result.score_kind === "nnls_coefficient_times_fit_quality"
+        && <NnlsAssembly key={`assembly-${result.prediction_id}`} predictionId={result.prediction_id} />}
       <ModelExplanation key={result.prediction_id ?? result.model_id} result={result} />
       <details className="source-details">
         <summary>Модель и происхождение результата</summary>

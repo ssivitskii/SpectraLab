@@ -207,6 +207,62 @@ class ModelRegistry:
             },
         )
 
+    def assemble(
+        self, model_id: str, wavelength_nm: np.ndarray, intensity: np.ndarray, *, points: int = 900
+    ) -> dict[str, Any]:
+        """Show how an NNLS model builds the spectrum from its element templates.
+
+        ``fit_quality`` of a component is the quality reached with it and all components
+        before it; the fit itself is simultaneous. Curves are sampled at shared grid points,
+        so contributions still add up; a bin with a line keeps the top of that line.
+        """
+        estimator, preprocessor, metadata = self._resolve(model_id)
+        if not isinstance(estimator, BaselineNNLS):
+            raise ValueError("Сборка из шаблонов есть только у моделей NNLS")
+        vector = preprocessor.transform(wavelength_nm, intensity)
+        weights, quality = estimator.decompose(vector[None, :])
+        weights, quality = weights[0], float(quality[0])
+        thresholds = metadata["thresholds"]
+        contributions = weights[:, None] * estimator.templates
+        scores = weights * quality
+        order = sorted(
+            range(len(self.class_order)),
+            key=lambda i: (scores[i] < thresholds[self.class_order[i]], -scores[i]),
+        )
+        height = np.maximum(vector, contributions.sum(axis=0))
+        # Noise-only bins take their middle: always taking the maximum would lift the noise.
+        picked = np.array(
+            [
+                chunk[np.argmax(height[chunk])]
+                if height[chunk].max() > 0.05 * height.max()
+                else chunk[chunk.size // 2]
+                for chunk in np.array_split(np.arange(vector.size), points)
+            ]
+        )
+        components = []
+        partial = np.zeros_like(vector)
+        for i in order:
+            element = self.class_order[i]
+            partial = partial + contributions[i]
+            residual = np.linalg.norm(vector - partial) / np.linalg.norm(vector)
+            components.append(
+                {
+                    "element": element,
+                    "weight": float(weights[i]),
+                    "score": float(scores[i]),
+                    "threshold": float(thresholds[element]),
+                    "detected": bool(scores[i] >= thresholds[element]),
+                    "fit_quality": float(np.clip(1 - residual, 0, 1)),
+                    "contribution": np.round(contributions[i][picked], 5).tolist(),
+                }
+            )
+        return {
+            "wavelength_nm": np.round(preprocessor.model_grid[picked], 4).tolist(),
+            "signal": np.round(vector[picked], 5).tolist(),
+            "fit_quality": quality,
+            "components": components,
+        }
+
     def predict(
         self, model_id: str, wavelength_nm: np.ndarray, intensity: np.ndarray
     ) -> PredictionResult:

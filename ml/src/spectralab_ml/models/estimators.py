@@ -32,7 +32,8 @@ class BaselineNNLS:
         del X, y
         return self
 
-    def scores(self, X: np.ndarray) -> np.ndarray:
+    def decompose(self, X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Template weights and the fit quality of each row; a score is their product."""
         coefficients = np.stack([nnls(self.templates.T, row)[0] for row in X])
         reconstruction = coefficients @ self.templates
         input_norm = np.linalg.norm(X, axis=1)
@@ -42,6 +43,10 @@ class BaselineNNLS:
             0,
             1,
         )
+        return coefficients, evidence
+
+    def scores(self, X: np.ndarray) -> np.ndarray:
+        coefficients, evidence = self.decompose(X)
         # Absolute coefficients retain a rejection region. Multiplying by global fit quality
         # prevents a weak projection of an off-template signal from being promoted to 1.
         return coefficients * evidence[:, None]

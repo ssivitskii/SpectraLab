@@ -1,0 +1,30 @@
+.staged-scene:focus { outline: none; }
+.staged-scene-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.staged-scene-heading h2 { margin: 0; }
+.staged-scene canvas { display: block; width: 100%; height: clamp(300px, 34vw, 430px); border-radius: 8px; background: var(--input); }
+.staged-scene-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.staged-scene-steps li { display: grid; }
+.staged-scene-steps button {
+  flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 11px 13px;
+  border-color: var(--border); background: transparent; color: var(--muted); font-weight: 400; text-align: left;
+}
+.staged-scene-steps button:hover { background: var(--surface-raised); }
+.staged-scene-steps button[aria-current] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.staged-scene-steps strong { color: var(--ink); font-size: 14px; }
+.staged-scene-steps span:not(.assembly-meter) { font-size: 13px; line-height: 1.5; }
+.staged-scene-note { margin: 12px 0 0; max-width: 90ch; color: var(--subtle); font-size: 12px; }
+
+.staged-scene:fullscreen { display: flex; flex-direction: column; padding: 28px 36px; border: 0; border-radius: 0; background: var(--canvas); }
+.staged-scene:fullscreen canvas { flex: 1; min-height: 0; height: 0; }
+.staged-scene:fullscreen h2 { font-size: 30px; }
+.staged-scene:fullscreen .staged-scene-expand { display: none; }
+.staged-scene:fullscreen .staged-scene-steps strong { font-size: 21px; }
+.staged-scene:fullscreen .staged-scene-steps span:not(.assembly-meter) { font-size: 18px; }
+.staged-scene:fullscreen .staged-scene-note { font-size: 15px; }
+
+/* On a phone only the current step keeps its text, so the scene and the caption fit together. */
+@media (max-width: 760px) {
+  .staged-scene canvas { height: 400px; }
+  .staged-scene-steps { grid-template-columns: 1fr; gap: 6px; }
+  .staged-scene-steps button:not([aria-current]) span { display: none; }
+}

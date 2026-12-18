@@ -85,6 +85,8 @@ async function walk(page: Page) {
   await expect(page.getByRole("button", { name: "Показать пик Na" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("table", { name: "Оценки элементов и пороги модели" })).toBeVisible();
+  await page.getByRole("button", { name: "Показать, как модель собрала спектр" }).click();
+  await expect(page.getByRole("img", { name: /Сборка спектра из шаблонов/ })).toBeVisible();
   await page.getByRole("tab", { name: "Диагностика" }).click();
   await diagnostics(page);
 
@@ -177,6 +179,7 @@ async function recordOptions(page: Page, requests: { path: string; body: Body }[
     for (const { model_id } of choice) {
       const prediction = await post(page, "/predict", { input_type: "spectrum_id", spectrum_id: id, model_id });
       await get(page, `/predictions/${prediction.prediction_id}`);
+      if (model_id.endsWith("nnls")) await get(page, `/predictions/${prediction.prediction_id}/assembly`);
     }
   };
   for (const id of ids) {

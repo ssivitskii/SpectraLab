@@ -243,6 +243,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/predictions/{prediction_id}/assembly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assembly
+         * @description How a saved NNLS result was built from the element templates.
+         */
+        get: operations["get_assembly_api_v1_predictions__prediction_id__assembly_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/predictions/{prediction_id}/export": {
         parameters: {
             query?: never;
@@ -987,6 +1007,23 @@ export interface components {
             top_contributions: components["schemas"]["FeatureContributionDto"][];
             /** Summary */
             summary: string;
+        };
+        /** AssemblyComponent */
+        AssemblyComponent: {
+            /** Element */
+            element: string;
+            /** Weight */
+            weight: number;
+            /** Score */
+            score: number;
+            /** Threshold */
+            threshold: number;
+            /** Detected */
+            detected: boolean;
+            /** Fit Quality */
+            fit_quality: number;
+            /** Contribution */
+            contribution: number[];
         };
         /** BackupStatus */
         BackupStatus: {
@@ -2408,6 +2445,19 @@ export interface components {
              * @default builtin-nnls
              */
             model_id: string;
+        };
+        /** PredictionAssemblyResponse */
+        PredictionAssemblyResponse: {
+            /** Prediction Id */
+            prediction_id: string;
+            /** Wavelength Nm */
+            wavelength_nm: number[];
+            /** Signal */
+            signal: number[];
+            /** Fit Quality */
+            fit_quality: number;
+            /** Components */
+            components: components["schemas"]["AssemblyComponent"][];
         };
         /** PredictionResponse */
         PredictionResponse: {
@@ -4792,6 +4842,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PredictionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient Storage */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_assembly_api_v1_predictions__prediction_id__assembly_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prediction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionAssemblyResponse"];
                 };
             };
             /** @description Bad Request */

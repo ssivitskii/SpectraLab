@@ -87,3 +87,54 @@ test("the assay check shows every verdict and the standards behind it", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("the LIBS scene plays from the start screen and is stepped through on the full screen", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto("/analysis");
+  await page.getByRole("link", { name: "Как получают спектр" }).click();
+  const scene = page.locator("#libs");
+  const step = scene.locator("[aria-current=step]");
+  await expect(scene.getByRole("img", { name: /Схема: лазер/ })).toBeInViewport();
+  await expect(step).toContainText("4. Элементы", { timeout: 20_000 });
+
+  await scene.getByRole("button", { name: "На весь экран" }).click();
+  await expect(step).toContainText("1. Импульс");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await expect(step).toContainText("3. Разложение света");
+  await page.evaluate(() => document.exitFullscreen());
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test("a result shows how the model assembled the spectrum", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/analysis");
+  await page.getByRole("button", { name: "Открыть пример H · Na · Fe" }).click();
+  await page.getByRole("button", { name: "Распознать элементы" }).click();
+  await page.getByRole("button", { name: "Показать, как модель собрала спектр" }).click();
+  const image = page.getByRole("img", { name: "Сборка спектра из шаблонов: Fe, H, Na. Совпадение 87%." });
+  await expect(image).toBeInViewport({ ratio: 0.9 });
+  const steps = page.locator(".staged-scene-steps");
+  const step = steps.locator("[aria-current=step]");
+  await expect(step).toContainText("5. Остаток", { timeout: 25_000 });
+  await expect(step).toContainText("гелий (меньше 0,01), магний (0,00), кальций (0,00)");
+
+  // The same score as in the table of decisions.
+  const row = page.getByRole("table", { name: "Оценки элементов и пороги модели" }).getByRole("row", { name: /^Na/ });
+  const score = Number(/0\.\d{4}/.exec(await row.innerText())![0]);
+  await expect(steps).toContainText(`оценка ${score.toFixed(2).replace(".", ",")}`);
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(step).toContainText("4. Na · Натрий");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.locator(".staged-scene").screenshot({ path: info.outputPath("assembly-mobile.png") });
+
+  expect(errors).toEqual([]);
+});

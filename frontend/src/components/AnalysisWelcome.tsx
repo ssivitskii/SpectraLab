@@ -45,6 +45,7 @@ export function AnalysisWelcome({ onDemo, loading, disabled, error }: AnalysisWe
             <Icon name="arrowRight" size={18} />
           </button>
           <Link className="button" to="/compare"><Icon name="layers" size={16} />Сравнить два спектра</Link>
+          <Link className="button" to="/methods#libs"><Icon name="info" size={16} />Как получают спектр</Link>
           <small role="status">{loading ? "Готовим спектр" : "Спектр ещё не выбран"}</small>
           <ErrorNotice error={error} />
         </div>

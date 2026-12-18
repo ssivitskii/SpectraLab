@@ -4,6 +4,7 @@ export type Spectrum = components["schemas"]["SpectrumResponse"] & {
   wavelength_medium?: string;
 };
 export type Prediction = components["schemas"]["PredictionResponse"];
+export type PredictionAssembly = components["schemas"]["PredictionAssemblyResponse"];
 export type GenerateInput = components["schemas"]["GenerateSpectrumRequest"];
 export type ModelInfo = components["schemas"]["ModelInfo"];
 export type ElementsInfo = components["schemas"]["ElementsInfo"];
@@ -208,6 +209,8 @@ export const api = {
   },
   getPrediction: (id: string, options?: RequestOptions) =>
     request<Prediction>(`/predictions/${encodeURIComponent(id)}`, {}, options),
+  getAssembly: (id: string, options?: RequestOptions) =>
+    request<PredictionAssembly>(`/predictions/${encodeURIComponent(id)}/assembly`, {}, options),
   predict: (spectrum_id: string, model_id: string, options?: RequestOptions) =>
     request<Prediction>(
       "/predict",

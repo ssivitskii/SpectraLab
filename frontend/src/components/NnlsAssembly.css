@@ -1,0 +1,12 @@
+.assembly-open { margin-block: 4px 14px; }
+.assembly { margin-block: 8px 20px; }
+.assembly-meter { position: relative; display: block; height: 8px; margin: 9px 0 3px; border-radius: 4px; background: var(--input); }
+.assembly-meter i { display: block; height: 100%; border-radius: 4px; background: var(--element); }
+.assembly-meter b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+/* The bar grows past its threshold when the step comes up. */
+@media (prefers-reduced-motion: no-preference) {
+  [aria-current] .assembly-meter i { transform-origin: left; animation: assembly-grow 900ms var(--ease-out) 700ms backwards; }
+}
+@keyframes assembly-grow { from { transform: scaleX(0); } }
+/* Clears the sticky header and tabs. */
+.assembly .staged-scene { scroll-margin-top: 130px; }

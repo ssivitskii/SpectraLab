@@ -162,6 +162,24 @@ class PredictionResponse(BaseModel):
     matched_reference_lines: list[MatchedReferenceLine]
 
 
+class AssemblyComponent(BaseModel):
+    element: str
+    weight: float
+    score: float
+    threshold: float
+    detected: bool
+    fit_quality: float
+    contribution: list[float]
+
+
+class PredictionAssemblyResponse(BaseModel):
+    prediction_id: str
+    wavelength_nm: list[float]
+    signal: list[float]
+    fit_quality: float
+    components: list[AssemblyComponent]
+
+
 class ErrorBody(BaseModel):
     code: str
     message: str

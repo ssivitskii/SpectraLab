@@ -3,6 +3,7 @@ import { useLayoutEffect } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { AssayValidation } from "../components/AssayValidation";
 import { Icon, type IconName } from "../components/Icon";
+import { LibsScene } from "../components/LibsScene";
 import { LineFeatureExample } from "../components/LineFeatureExample";
 import { modelMethod, modelMethods } from "../modelMethods";
 import driftReport from "../../../docs/line_classifier_v1_summary.json?url";
@@ -50,6 +51,8 @@ export function Methods() {
           {canReturn ? "Вернуться к анализу" : "Открыть анализ"} <Icon name="arrowRight" size={16} />
         </Link>
       </header>
+
+      <LibsScene />
 
       <section className="panel methods-flow" aria-labelledby="methods-flow-title">
         <h2 id="methods-flow-title">От сигнала к решению</h2>
