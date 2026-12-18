@@ -57,11 +57,11 @@ beforeEach(() => {
   });
 });
 describe("Analysis states", () => {
-  it("shows empty spectrum and loading models", () => {
-    vi.spyOn(api, "models").mockImplementation(() => new Promise(() => {}));
+  it("guides a newcomer and hides recognition until there is a spectrum", () => {
     wrap(<Analysis />);
-    expect(screen.getByText("Спектр ещё не выбран")).toBeInTheDocument();
-    expect(screen.getAllByRole("status")[0]).toHaveTextContent("Загрузка");
+    expect(screen.getByText("Откройте готовый пример или загрузите свой файл.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Шаги анализа" }).querySelector("[aria-current=step]")).toHaveTextContent("Спектр");
+    expect(screen.queryByRole("button", { name: "Распознать элементы" })).toBeNull();
   });
   it("shows API errors", async () => {
     vi.spyOn(api, "spectrum").mockRejectedValue(new Error("Спектр не найден"));
@@ -91,6 +91,7 @@ describe("Analysis states", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(screen.getByText("Демонстрационные данные")).toBeInTheDocument();
+    expect(screen.getByText(/^Найдены .+ Нажмите на символ/)).toBeInTheDocument();
   });
   it("permits no detections", async () => {
     vi.spyOn(api, "spectrum").mockResolvedValue(spectrum);

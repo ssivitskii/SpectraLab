@@ -137,7 +137,7 @@ export function Compare() {
   return (
     <div className="comparison-page">
       <header className="page-title">
-        <div><h1>Сравнение спектров</h1><p>Наложение сигналов и разность на общей шкале длин волн.</p></div>
+        <div><h1>Сравнение спектров</h1><p>Наложите два спектра друг на друга и посмотрите, в чём они расходятся.</p></div>
         {compact && demo}
       </header>
       {!compact && demo}

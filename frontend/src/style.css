@@ -166,6 +166,11 @@ input[type="file"]::file-selector-button { min-height: 40px; padding: 8px 10px; 
 .upload-zone > .icon { color: var(--accent); }
 .upload-zone label { display: grid; width: 100%; margin-top: 0; gap: 12px; color: var(--ink); text-align: left; }
 .upload-zone strong { font-size: 13px; font-weight: 500; }
+/* The native input covers the zone: a click, a drop and the keyboard all work, without the browser's own label. */
+.upload-zone { position: relative; cursor: pointer; transition: border-color var(--duration), background-color var(--duration); }
+.upload-zone:hover, .upload-zone:focus-within { border-color: var(--accent); background: var(--surface-raised); }
+.upload-zone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.upload-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .upload-format { line-height: 1.7; overflow-wrap: anywhere; }
 .upload-format code { font-size: 10px; }
 .controls .primary { margin-top: 20px; }

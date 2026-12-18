@@ -191,7 +191,7 @@ describe("ShotSeries Page", () => {
     expect(screen.getByText("Реальный образец SaA1")).toBeInTheDocument();
 
     const own = Object.assign(new File([csv], "own.csv", { type: "text/csv" }), { text: async () => csv });
-    await userEvent.upload(screen.getByLabelText(/CSV файл серии/), own);
+    await userEvent.upload(screen.getByLabelText(/CSV со всеми выстрелами/), own);
     expect(screen.queryByText("Реальный образец SaA1")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Анализировать серию" }));
     await waitFor(() => expect(analyzeSpy).toHaveBeenCalledTimes(2));

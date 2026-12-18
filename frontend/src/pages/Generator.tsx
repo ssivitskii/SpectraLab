@@ -55,7 +55,7 @@ export function Generator() {
       <header className="page-title">
         <div>
           <h1>Генератор спектра</h1>
-          <p>Разделите влияние шума, оптики и дискретизации.</p>
+          <p>Соберите виртуальный образец из одного, двух или трёх элементов и посмотрите, как выглядит его спектр.</p>
         </div>
         {capabilities.data && (
           <span className="tag">

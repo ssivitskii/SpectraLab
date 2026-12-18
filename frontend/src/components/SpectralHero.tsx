@@ -6,6 +6,8 @@ import {
 import { elementColor } from "./peakExamples";
 import "./SpectralHero.css";
 
+const signalAt = (nm: number) => Math.min(1.05, lines.reduce((sum, line) => sum + line.height * Math.exp(-(((nm - line.nm) / 0.9) ** 2)), 0));
+
 function emissionPath(): string {
   const points: string[] = [];
   const height = PLOT_BOTTOM - PLOT_TOP;
@@ -80,7 +82,7 @@ export function SpectralHero() {
         })}
 
         {labelled.map((line) => (
-          <text key={line.nm} className="spectral-hero-label" x={x(line.nm)} y={PLOT_BOTTOM - line.height * (PLOT_BOTTOM - PLOT_TOP) - 9}
+          <text key={line.nm} className="spectral-hero-label" x={x(line.nm)} y={PLOT_BOTTOM - signalAt(line.nm) * (PLOT_BOTTOM - PLOT_TOP) - 9}
             style={{ fill: elementColor(line.element), animationDelay: `${igniteAt(line.nm) + 0.1}s` }}>
             {line.element}
           </text>

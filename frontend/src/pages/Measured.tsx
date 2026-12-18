@@ -318,7 +318,7 @@ export function Measured() {
   return (
     <>
       <header className="page-title">
-        <div><h1>Измерения</h1><p>Загрузите приборный спектр, подтвердите шкалу и получите оценку элементов с диагностикой профиля.</p></div>
+        <div><h1>Измерения</h1><p>Загрузите CSV из двух колонок, длина волны и интенсивность, и укажите прибор и шкалу. Файл ChemCam со многими выстрелами удобнее открыть в <Link to="/series">«Сериях выстрелов»</Link>.</p></div>
         <div className="measured-page-actions">
           {activePrediction && <button type="button" onClick={handleStartNew} id="new-analysis-button"><Icon name="plus" size={17} />Новый анализ</button>}
           <Link className="button" to="/analysis">Синтетический анализ<Icon name="arrowRight" size={17} /></Link>

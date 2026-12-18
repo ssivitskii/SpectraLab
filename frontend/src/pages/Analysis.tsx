@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PeakSelection } from "../components/peakExamples";
 import { SpectrumLibrary } from "../components/SpectrumLibrary";
 import { SpectrumDiagnostics } from "../components/SpectrumDiagnostics";
+import { AnalysisSteps } from "../components/AnalysisSteps";
 import { AnalysisWelcome } from "../components/AnalysisWelcome";
 import { ElementDecisionTable } from "../components/ElementDecisionTable";
 import { SpectrumPresentation, SpectrumSource } from "../components/SpectrumPresentation";
@@ -211,7 +212,7 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
       <label className="upload-zone">
         <Icon name="upload" />
         <strong>Загрузить CSV</strong>
-        <span className="muted">Выберите файл измерения</span>
+        <span className="muted">Нажмите или перетащите файл сюда</span>
         <input
           aria-label="Загрузить CSV"
           aria-invalid={!!upload.error}
@@ -227,7 +228,7 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
         />
       </label>
       <details className="control-details">
-        <summary>Формат CSV</summary>
+        <summary>Какой файл подойдёт</summary>
         <p id="upload-format" className="muted upload-format">
           {capabilities.data ? (
             <>Колонки <code>{capabilities.data.spectrum.csv_columns.join(",")}</code>.
@@ -242,6 +243,8 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
     </>
   );
   return (
+    <>
+    <AnalysisSteps hasSpectrum={Boolean(spectrum.data)} recognizing={recognizing} detected={result?.detected_elements} />
     <div className={`workspace analysis-workspace ${id ? "has-spectrum" : "select-spectrum"}`}
       onClickCapture={(event) => {
         // In-page links open the tab that holds their target before the browser scrolls to it.
@@ -258,12 +261,12 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
         <section className="control-section">
           <div className="section-heading">
             <Icon name="file" />
-            <h2>Входной спектр</h2>
+            <h2>{id ? "Входной спектр" : "Свой файл"}</h2>
           </div>
           <ErrorNotice error={capabilities.error} />
           {id ? (
             <details className="control-details" open={upload.isPending || !!upload.error || undefined}>
-              <summary>Заменить входной спектр</summary>
+              <summary>Открыть другой файл</summary>
               {intake}
             </details>
           ) : intake}
@@ -271,7 +274,7 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
             <Icon name="folder" size={16} />История спектров
           </a>
         </section>
-        <section className="control-section">
+        {id && <section className="control-section">
           <div className="section-heading">
             <Icon name="layers" />
             <h2>Распознавание</h2>
@@ -361,7 +364,7 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
               {!selected.length && <p className="muted">Модель пока не выбрана.</p>}
             </details>
           </details>
-        </section>
+        </section>}
         {spectrum.data && <section className="control-section sample-compare">
           <h2>Сравнить образец</h2>
           <p>Наложите второй сигнал на этот спектр и измерьте разность в общей полосе.</p>
@@ -480,6 +483,7 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
         )}
       </div>
     </div>
+    </>
   );
 }
 type AnalysisTab = "result" | "diagnostics" | "library";

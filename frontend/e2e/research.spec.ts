@@ -154,7 +154,7 @@ test("real CSV upload, client rejection without POST, missing spectrum and unava
   });
   const spectrum = await generate.json();
   await page.goto("/analysis");
-  await expect(page.getByText("Спектр ещё не выбран")).toBeVisible();
+  await expect(page.getByText("Откройте готовый пример или загрузите свой файл.")).toBeVisible();
   await expect(page.getByLabel("Загрузить CSV")).toBeEnabled();
   const posts: string[] = [];
   page.on("request", (request) => {

@@ -264,49 +264,43 @@ export function ShotSeries() {
     return activeSeries.shots.filter((s) => s.status === "rejected_quality").length;
   }, [activeSeries]);
 
+  const exampleButtons = <>
+    <button type="button" className={activeSeries ? undefined : "primary"} disabled={analyzeMutation.isPending} onClick={() => analyzeMutation.mutate("real")}>
+      <Icon name="spectrum" size={17} />
+      Реальный образец
+    </button>
+    <button type="button" onClick={handleLoadDemo} disabled={analyzeMutation.isPending} id="load-demo-series-button" className="button">
+      <Icon name="flask" size={17} />
+      Демо-серия
+    </button>
+  </>;
+
   return (
     <>
       <header className="page-title">
         <div>
           <h1>Серии выстрелов и контроль качества</h1>
           <p>
-            Пакетный контроль качества ChemCam/LIBS выстрелов, исключение насыщения детектора и аномалий лазерного факела.
+            Прибор стреляет лазером в одну точку много раз. Здесь отбираются годные выстрелы, а по ним определяются
+            элементы и состав образца.
           </p>
         </div>
         <div className="measured-page-actions">
-          {activeSeries && (
+          {activeSeries && <>
             <button type="button" onClick={handleStartNew} id="new-series-button">
               <Icon name="plus" size={17} />
               Новая серия
             </button>
-          )}
-          <button type="button" className="primary" disabled={analyzeMutation.isPending} onClick={() => analyzeMutation.mutate("real")}>
-            <Icon name="spectrum" size={17} />
-            Реальный образец
-          </button>
-          <button type="button" onClick={handleLoadDemo} disabled={analyzeMutation.isPending} id="load-demo-series-button" className="button">
-            <Icon name="flask" size={17} />
-            Демо-серия
-          </button>
+            {exampleButtons}
+          </>}
         </div>
       </header>
-
-      <div className="notice measured-scope" role="note">
-        <Icon name="info" />
-        <div>
-          <strong>Робастная медианная агрегация</strong>
-          <p>
-            Выстрелы одной серии — зависимые повторные наблюдения. Контроль качества отсекает насыщение и shape-outliers,
-            формируя медианный агрегат и дисперсию MAD.
-          </p>
-        </div>
-      </div>
 
       <div className="workspace measured-workspace">
         {/* Панель параметров */}
         <aside className="panel measured-controls" aria-label="Параметры серии выстрелов">
           <div className="panel-heading">
-            <h2>Параметры серии и QC</h2>
+            <h2>Свой файл</h2>
             <Icon name="series" />
           </div>
 
@@ -319,18 +313,19 @@ export function ShotSeries() {
           >
             <fieldset className="measured-fieldset" disabled={analyzeMutation.isPending}>
               <section className="measured-form-section">
-                <h3>Входные спектры серии</h3>
                 <div className="field-group">
-                  <label htmlFor="series-file-input">
-                    CSV файл серии выстрелов <span aria-hidden="true">*</span>
+                  <label className="upload-zone">
+                    <Icon name="upload" />
+                    <strong>CSV со всеми выстрелами</strong>
+                    <span className="muted">{csvFile?.name ?? "Нажмите или перетащите файл сюда"}</span>
+                    <input
+                      ref={fileInputRef}
+                      id="series-file-input"
+                      type="file"
+                      accept=".csv,text/csv"
+                      onChange={handleFileChange}
+                    />
                   </label>
-                  <input
-                    ref={fileInputRef}
-                    id="series-file-input"
-                    type="file"
-                    accept=".csv,text/csv"
-                    onChange={handleFileChange}
-                  />
                   {parsedPreview && (
                     <div className="field-hint">
                       Обнаружено: {parsedPreview.shotCount} выстрелов, {parsedPreview.pointCount} точек ({parsedPreview.minWavelength}–{parsedPreview.maxWavelength} нм)
@@ -347,8 +342,12 @@ export function ShotSeries() {
                 </div>
               </section>
 
-              <section className="measured-form-section">
-                <h3>Политика контроля качества (QC)</h3>
+              <details className="measured-optional">
+                <summary>Как отбирать выстрелы</summary>
+                <p className="field-hint">
+                  Обычные значения уже заданы. Пересвеченные, слабые и непохожие на остальные выстрелы отбрасываются,
+                  по годным строится медианный спектр и разброс MAD.
+                </p>
                 <div className="field-group">
                   <label htmlFor={discardInputId}>Пропуск первых выстрелов (зачистка)</label>
                   <input
@@ -410,10 +409,10 @@ export function ShotSeries() {
                   />
                   <span className="field-hint">Максимальный предел линейности АЦП</span>
                 </div>
-              </section>
+              </details>
 
-              <section className="measured-form-section">
-                <h3>Метаданные серии</h3>
+              <details className="measured-optional">
+                <summary>Шкала и описание образца</summary>
                 <label className="field-group">Шкала длин волн
                   <select value={axisMedium} onChange={e => setAxisMedium(e.target.value)}>
                     <option value="vacuum">Вакуум (нм)</option>
@@ -440,7 +439,7 @@ export function ShotSeries() {
                     onChange={(e) => setPhysicalSampleId(e.target.value)}
                   />
                 </div>
-              </section>
+              </details>
 
               <div className="form-actions">
                 <button
@@ -474,15 +473,11 @@ export function ShotSeries() {
               <div className="empty-symbol" aria-hidden="true"><EmissionGlyph /></div>
               <h2>Серия выстрелов не загружена</h2>
               <p>
-                Загрузите многоколоночный CSV выстрелов ChemCam или откройте измерение стандарта {realSample.name} с
-                известным составом. Демо-серия — короткий синтетический пример контроля качества.
+                Начните с реального образца: это настоящее измерение стандарта {realSample.name}, состав которого известен,
+                поэтому ответ модели можно сверить. Демо-серия — короткий синтетический пример, где часть выстрелов
+                бракуется.
               </p>
-              <button type="button" className="primary" onClick={() => analyzeMutation.mutate("real")}>
-                Открыть реальный образец
-              </button>
-              <button type="button" className="button" onClick={handleLoadDemo}>
-                Загрузить демонстрационную серию
-              </button>
+              <div className="actions">{exampleButtons}</div>
             </div>
           )}
 

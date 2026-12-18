@@ -17,16 +17,28 @@ import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { Icon, SpectrumMark, type IconName } from "./components/Icon";
 import "./shell.css";
 
-const sections: { path: string; label: string; icon: IconName }[] = [
-  { path: "/analysis", label: "Анализ спектра", icon: "spectrum" },
-  { path: "/compare", label: "Сравнение спектров", icon: "layers" },
-  { path: "/measured", label: "Измерения", icon: "sliders" },
-  { path: "/series", label: "Серии выстрелов", icon: "series" },
-  { path: "/generator", label: "Генератор", icon: "flask" },
-  { path: "/experiments", label: "Эксперименты", icon: "experiments" },
-  { path: "/batch", label: "Пакетный анализ", icon: "layers" },
-  { path: "/system", label: "Состояние системы", icon: "activity" },
+type Section = { path: string; label: string; hint: string; icon: IconName };
+type SectionGroup = { title: string; items: Section[] };
+
+const groups: SectionGroup[] = [
+  { title: "Распознать", items: [
+    { path: "/analysis", label: "Анализ спектра", hint: "Найти элементы", icon: "spectrum" },
+    { path: "/series", label: "Серии выстрелов", hint: "Файлы ChemCam", icon: "series" },
+    { path: "/measured", label: "Измерения", hint: "CSV с вашего прибора", icon: "sliders" },
+    { path: "/batch", label: "Пакетный анализ", hint: "Сразу много файлов", icon: "folder" },
+  ] },
+  { title: "Изучить", items: [
+    { path: "/methods", label: "Как работает анализ", hint: "Схема и модели", icon: "info" },
+    { path: "/generator", label: "Генератор", hint: "Собрать свой образец", icon: "flask" },
+    { path: "/compare", label: "Сравнение спектров", hint: "Наложить два сигнала", icon: "layers" },
+  ] },
 ];
+/** Sections a first-time visitor does not need; they stay one click away. */
+const service: Section[] = [
+  { path: "/experiments", label: "Эксперименты", hint: "Проверки моделей", icon: "experiments" },
+  { path: "/system", label: "Состояние системы", hint: "Очереди и хранилище", icon: "activity" },
+];
+const sections = [...groups.flatMap((group) => group.items), ...service];
 
 const isDemo = Boolean(import.meta.env.VITE_DEMO);
 const REPOSITORY = "https://github.com/ssivitskii/SpectraLab";
@@ -36,8 +48,8 @@ export function App() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const isGuide = location.pathname === "/methods";
-  const current = isGuide ? { path: "/methods", label: "Как работает анализ" }
-    : sections.find((section) => section.path === location.pathname) ?? sections[0];
+  const current = sections.find((section) => section.path === location.pathname) ?? sections[0];
+  const onService = service.includes(current);
   const usesSpectrumCatalog =
     location.pathname !== "/measured" &&
     location.pathname !== "/system" &&
@@ -52,13 +64,24 @@ export function App() {
     if (!nav) return;
     const place = () => {
       const link = nav.querySelector<HTMLElement>("a.active");
-      setIndicator(link ? { top: link.offsetTop + 10, height: Math.max(link.offsetHeight - 20, 12) } : null);
+      // Measured from the nav itself: a link inside <details> has another offset parent.
+      const box = link?.getBoundingClientRect();
+      setIndicator(box?.height ? { top: box.top - nav.getBoundingClientRect().top + 10, height: Math.max(box.height - 20, 12) } : null);
     };
     place();
     const observer = new ResizeObserver(place);
     observer.observe(nav);
     return () => observer.disconnect();
   }, [location.pathname]);
+
+  const navigationLink = (section: Section) => (
+    <NavLink key={section.path} to={section.path} onClick={() => setMenuOpen(false)}
+      state={section.path === "/methods" && location.pathname === "/analysis"
+        ? { returnTo: location.pathname + location.search + location.hash } : undefined}>
+      <Icon name={section.icon} size={19} />
+      <span>{section.label}<small>{section.hint}</small></span>
+    </NavLink>
+  );
 
   return (
     <div className="app-shell">
@@ -75,24 +98,29 @@ export function App() {
             <SpectrumMark /><span>Spectra<span className="brand-lab">Lab</span></span>
           </Link>
           <button ref={menuButton} className="mobile-menu" type="button" aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
-            aria-controls="primary-navigation shell-resources" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+            aria-controls="primary-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
             <Icon name={menuOpen ? "close" : "menu"} />
           </button>
         </div>
         <nav ref={navigation} id="primary-navigation" className="primary-navigation" aria-label="Основная навигация" data-open={menuOpen}>
           <span className="nav-indicator" aria-hidden="true"
             style={{ transform: `translateY(${indicator?.top ?? 0}px)`, height: indicator?.height ?? 0, opacity: indicator ? 1 : 0 }} />
-          {sections.map((section) => (
-            <NavLink key={section.path} to={section.path} onClick={() => setMenuOpen(false)}>
-              <Icon name={section.icon} size={19} /><span>{section.label}</span>
-            </NavLink>
+          {groups.map((group) => (
+            <div className="nav-group" role="group" aria-label={group.title} key={group.title}>
+              <p className="nav-title" aria-hidden="true">{group.title}</p>
+              {group.items.map(navigationLink)}
+            </div>
           ))}
+          <details className="nav-service" key={String(onService)} open={onService}>
+            <summary><Icon name="settings" size={17} />Для исследователя</summary>
+            <div className="nav-group">
+              {service.map(navigationLink)}
+              <a href={isDemo ? REPOSITORY : "/docs"} target="_blank" rel="noreferrer">
+                <Icon name="arrowUpRight" size={19} /><span>{isDemo ? "Код на GitHub" : "Документация API"}</span>
+              </a>
+            </div>
+          </details>
         </nav>
-        <div className="sidebar-bottom" id="shell-resources" data-open={menuOpen}>
-          <NavLink to="/methods" state={location.pathname === "/analysis" ? { returnTo: location.pathname + location.search + location.hash } : undefined}
-            onClick={() => setMenuOpen(false)}><Icon name="info" size={18} />Как работает анализ</NavLink>
-          <a href={isDemo ? REPOSITORY : "/docs"} target="_blank" rel="noreferrer"><Icon name="arrowUpRight" size={18} />{isDemo ? "Код на GitHub" : "Документация API"}</a>
-        </div>
       </aside>
       <div className="app-content">
         <header className="context-bar">
@@ -107,7 +135,7 @@ export function App() {
             )}
             <span className={"connection " + (capabilities.isError ? "connection-error" : capabilities.isPending ? "connection-pending" : "connection-ready")} role="status">
               <span className="connection-indicator" aria-hidden="true" />
-              {capabilities.isPending ? "Подключение…" : capabilities.isError ? "API недоступен" : isDemo ? "Записанные ответы" : "API доступен"}
+              {capabilities.isPending ? "Подключение…" : capabilities.isError ? "Сервер не отвечает" : isDemo ? "Записанные ответы" : "Готово к работе"}
             </span>
             {capabilities.isError && <button className="icon-button" aria-label="Повторить подключение к API" onClick={() => void capabilities.refetch()}><Icon name="refresh" size={17} /></button>}
           </div>
@@ -146,9 +174,9 @@ export function App() {
                 <p>Диапазон длин волн, единицы и шкала определяются профилем сервиса. В генераторе можно отдельно менять аппаратную ширину линий, шаг измерения и шум. Смысл оценки и способ выбора порога зависят от модели.</p>
                 <p>Сопоставление со справочной линией помогает проверить, где в спектре есть сигнал. Пустой результат означает, что ни одна оценка модели не достигла порога. Массовое содержание оксидов оценивает отдельная модель, откалиброванная на измерениях ChemCam LANL. Независимая финальная проверка с контрольными образцами для Fe и Mg остаётся открытой.</p>
                 </>}
+                {capabilities.data && <details className="control-details"><summary>Справочник и версии схем</summary><pre>{JSON.stringify({ reference: capabilities.data.reference, schema_versions: capabilities.data.schema_versions, range: capabilities.data.spectrum }, null, 2)}</pre></details>}
               </div>
             </details>
-            {capabilities.data && <details className="methodology"><summary><Icon name="file" size={18} />Справочник и версии схем</summary><pre>{JSON.stringify({ reference: capabilities.data.reference, schema_versions: capabilities.data.schema_versions, range: capabilities.data.spectrum }, null, 2)}</pre></details>}
           </section>}
         </main>
       </div>
