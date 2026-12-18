@@ -244,7 +244,11 @@ function AnalysisWorkspace({ id, workspaceKey }: { id: string; workspaceKey: str
   );
   return (
     <>
-    <AnalysisSteps hasSpectrum={Boolean(spectrum.data)} recognizing={recognizing} detected={result?.detected_elements} />
+    <AnalysisSteps
+      spectrum={spectrum.data ? "ready" : spectrum.error ? "failed" : id ? "loading" : "none"}
+      results={resultQueries.map((query) => query.error ? undefined : query.data?.detected_elements)}
+      busy={predictions.some((query) => query.isFetching) ? "recognition" : archived.isFetching ? "restore" : undefined}
+      offline={capabilities.isError} />
     <div className={`workspace analysis-workspace ${id ? "has-spectrum" : "select-spectrum"}`}
       onClickCapture={(event) => {
         // In-page links open the tab that holds their target before the browser scrolls to it.

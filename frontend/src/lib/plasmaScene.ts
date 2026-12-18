@@ -6,7 +6,8 @@ import { LAND, type PlasmaParticles } from "./plasmaData";
  * `idle` (keeps the scene alive while the speaker talks). No libraries.
  */
 
-export const FLIGHT_ENDS = [5, 10, 14.5, 19.5, 28] as const;
+/** The atom step ends before its atom fades and the laser starts. */
+export const FLIGHT_ENDS = [5, 9.2, 14.5, 19.5, 28] as const;
 const HIT = 10.35;
 const MORPH = 19.6;
 

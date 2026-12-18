@@ -12,7 +12,8 @@ test("a newcomer is led from the start screen to a result", async ({ page }, inf
   const menu = page.getByRole("navigation", { name: "Основная навигация" });
   await expect(menu.getByRole("link")).toHaveCount(7);
   await menu.getByText("Для исследователя").click();
-  await menu.getByRole("link", { name: /Состояние системы/ }).click();
+  await menu.getByRole("link", { name: /Состояние системы/ }).press("Enter");
+  await expect(menu.getByRole("link", { name: /Состояние системы/ })).toBeFocused();
   await expect(page.getByRole("heading", { name: "Состояние системы" })).toBeVisible();
   await expect(menu.getByRole("link", { name: /Состояние системы/ })).toBeVisible();
   await menu.getByRole("link", { name: /Анализ спектра/ }).click();
@@ -20,7 +21,7 @@ test("a newcomer is led from the start screen to a result", async ({ page }, inf
   await page.getByRole("button", { name: "Открыть пример H · Na · Fe" }).click();
   await expect(page.getByText("Спектр готов. Нажмите «Распознать элементы».")).toBeVisible();
   await page.getByRole("button", { name: "Распознать элементы" }).click();
-  await expect(page.getByText(/^Найдены .*H.* Нажмите на символ/)).toBeVisible();
+  await expect(page.getByText(/^Найдено: .*H.* Нажмите на символ/)).toBeVisible();
   await expect(step).toHaveText(/Результат$/);
 });
 
@@ -36,6 +37,8 @@ test("the 3D flight opens over the page, is stepped through and closed", async (
   await opener.click();
   const flight = page.getByRole("dialog", { name: "Полёт в плазму" });
   await expect(flight.getByRole("img", { name: /Трёхмерная сцена: Спектр/ })).toBeVisible({ timeout: 30_000 });
+  // The browser refuses full screen for the dialog itself, and that failure is silent.
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toBe("flight-screen");
   await flight.getByRole("button", { name: "Образец" }).click();
   await expect(flight.getByText("O 61%")).toBeVisible();
   await page.keyboard.press("PageDown");
@@ -43,6 +46,7 @@ test("the 3D flight opens over the page, is stepped through and closed", async (
   await page.screenshot({ path: info.outputPath("atom.png") });
   await page.keyboard.press("Escape");
   await expect(flight).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
   await expect(opener).toBeFocused();
   expect(errors).toEqual([]);
 });

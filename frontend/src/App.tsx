@@ -24,7 +24,7 @@ const groups: SectionGroup[] = [
   { title: "Распознать", items: [
     { path: "/analysis", label: "Анализ спектра", hint: "Найти элементы", icon: "spectrum" },
     { path: "/series", label: "Серии выстрелов", hint: "Файлы ChemCam", icon: "series" },
-    { path: "/measured", label: "Измерения", hint: "CSV с вашего прибора", icon: "sliders" },
+    { path: "/measured", label: "Измерения", hint: "CSV с прибора ChemCam", icon: "sliders" },
     { path: "/batch", label: "Пакетный анализ", hint: "Сразу много файлов", icon: "folder" },
   ] },
   { title: "Изучить", items: [
@@ -50,6 +50,8 @@ export function App() {
   const isGuide = location.pathname === "/methods";
   const current = sections.find((section) => section.path === location.pathname) ?? sections[0];
   const onService = service.includes(current);
+  const [serviceOpen, setServiceOpen] = useState(onService);
+  useEffect(() => { if (onService) setServiceOpen(true); }, [onService]);
   const usesSpectrumCatalog =
     location.pathname !== "/measured" &&
     location.pathname !== "/system" &&
@@ -111,7 +113,7 @@ export function App() {
               {group.items.map(navigationLink)}
             </div>
           ))}
-          <details className="nav-service" key={String(onService)} open={onService}>
+          <details className="nav-service" open={serviceOpen} onToggle={(event) => setServiceOpen(event.currentTarget.open)}>
             <summary><Icon name="settings" size={17} />Для исследователя</summary>
             <div className="nav-group">
               {service.map(navigationLink)}

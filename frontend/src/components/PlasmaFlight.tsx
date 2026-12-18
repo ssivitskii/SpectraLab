@@ -11,11 +11,13 @@ import "./PlasmaFlight.css";
 
 const END = FLIGHT_ENDS[FLIGHT_ENDS.length - 1];
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+/** Still frames catch the calcium ion while its photon is flying away. */
+const STILL_IDLE = 1.8;
 const stageAt = (time: number) => Math.max(0, FLIGHT_ENDS.findIndex((end) => time <= end));
 
 const steps = [
   { name: "Образец", text: `Крошечный участок образца ${realSample.name}, увеличенный до атомов. Доли цветов взяты из его паспортного состава.` },
-  { name: "Атом", text: "Атом кальция: ядро и двадцать электронов, каждый на своём уровне." },
+  { name: "Атом", text: "Атом кальция: ядро и двадцать электронов на четырёх оболочках." },
   { name: "Удар", text: "Лазерный импульс длится несколько миллиардных долей секунды. Вещество испаряется и становится плазмой." },
   { name: "Свет", text: "В плазме кальций теряет один электрон. Оставшийся внешний электрон получает энергию, поднимается выше и, возвращаясь, отдаёт её фиолетовым светом, 393 нм." },
   { name: "Спектр", text: `Свет разложен по длинам волн. Это настоящее измерение ChemCam: 50 выстрелов по ${realSample.name}, каждый ряд — один выстрел.` },
@@ -36,7 +38,8 @@ async function loadParticles(): Promise<PlasmaParticles> {
 function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (stage: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
-  const clock = useRef({ story: reducedMotion() ? END : 0, until: END as number, idle: 0, yaw: 0, pitch: 0 });
+  const captionRef = useRef<HTMLDivElement>(null);
+  const clock = useRef({ story: reducedMotion() ? END : 0, until: END as number, idle: STILL_IDLE, yaw: 0, pitch: 0 });
   const redraw = useRef(() => {});
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [stage, setStage] = useState(() => stageAt(clock.current.story));
@@ -72,10 +75,14 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
       labelsRef.current?.style.setProperty("opacity", String(shown));
       for (const label of labelsRef.current?.children ?? []) {
         const { nm, kind } = (label as HTMLElement).dataset;
-        const at = kind === "tick"
+        const tick = kind === "tick";
+        const at = tick
           ? flight.project([particles.x(Number(nm)), LAND.base - 0.1, LAND.halfDepth + 0.12])
           : flight.project([particles.x(Number(nm)), particles.top(Number(nm)) + 0.1, -LAND.halfDepth]);
         (label as HTMLElement).style.transform = `translate(${at.x * canvas.clientWidth}px, ${at.y * canvas.clientHeight}px) translate(-50%, -50%)`;
+        // The caption stands at the lower left; a number under it would be unreadable.
+        const { right = 0, top = 0 } = captionRef.current?.getBoundingClientRect() ?? {};
+        (label as HTMLElement).style.visibility = tick && at.x * canvas.clientWidth < right + 24 && at.y * canvas.clientHeight > top - 12 ? "hidden" : "";
       }
     };
     const tick = (now: number) => {
@@ -102,6 +109,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
     resize?.observe(canvas);
     const lost = (event: Event) => {
       event.preventDefault();
+      cancelAnimationFrame(frame);
       setFailed(new Error("Видеокарта остановила 3D-сцену. Закройте её и откройте снова."));
     };
     canvas.addEventListener("webglcontextlost", lost);
@@ -155,7 +163,8 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
         {lines.map(({ element, nm }) => <strong key={element} data-nm={nm} data-kind="line">{element}</strong>)}
       </div>
       <div className="flight-story">
-        <div className="flight-caption" key={stage} aria-live="polite">
+        <div className="flight-caption" ref={captionRef} aria-live="polite">
+          <div key={stage}>
           <h2>{steps[stage].name}</h2>
           <p>{steps[stage].text}</p>
           {stage === 0 && (
@@ -166,6 +175,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
             </ul>
           )}
           {stage === steps.length - 1 && <Link className="button" to="/series">Открыть разбор серий<Icon name="arrowRight" size={16} /></Link>}
+          </div>
         </div>
         <ol className="flight-steps">
           {steps.map((step, index) => (
@@ -177,7 +187,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
         </ol>
         <p className="flight-note">
           {stage === steps.length - 1
-            ? "Высота — квадратный корень из интенсивности. Путь каждой частицы условный."
+            ? "Высота — квадратный корень из интенсивности, краевой выброс около 241 нм скрыт. Путь каждой частицы условный."
             : "Художественная сцена: размеры, орбиты и движение условные. Доли элементов посчитаны по шести оксидам паспорта."}
         </p>
       </div>
@@ -188,6 +198,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
 /** Full-screen opening for a talk: the sample, the laser, the plasma and the real spectrum in one 3D shot. */
 export default function PlasmaFlight({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState(0);
   const particles = useQuery({ queryKey: ["plasma-flight"], queryFn: loadParticles, staleTime: Infinity, retry: false });
 
@@ -197,13 +208,22 @@ export default function PlasmaFlight({ onClose }: { onClose: () => void }) {
     const opener = document.activeElement;
     dialog.showModal();
     // Leaving the full screen with Esc also leaves the scene.
-    const onChange = () => { if (!document.fullscreenElement) onClose(); };
-    void dialog.requestFullscreen?.().then(() => document.addEventListener("fullscreenchange", onChange), () => {});
+    let entered = false;
+    const onChange = () => {
+      if (document.fullscreenElement) entered = true;
+      else if (entered) onClose();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    // Browsers refuse full screen for a <dialog> itself, so its content asks for it.
+    // Without permission the scene simply fills the window.
+    void screenRef.current?.requestFullscreen?.().catch(() => {});
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
-      if (document.fullscreenElement) void document.exitFullscreen();
+      const returnFocus = () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); };
+      // The page behind accepts focus only after the full screen is gone.
+      if (document.fullscreenElement) void document.exitFullscreen().then(returnFocus, returnFocus);
       dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      returnFocus();
     };
   }, [onClose]);
 
@@ -211,6 +231,7 @@ export default function PlasmaFlight({ onClose }: { onClose: () => void }) {
     <dialog ref={ref} className="plasma-flight" aria-label="Полёт в плазму" data-stage={stage}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
+      <div className="flight-screen" ref={screenRef}>
       <header className="flight-bar">
         <span className="flight-brand"><SpectrumMark />SpectraLab</span>
         <button type="button" onClick={onClose}><Icon name="close" size={17} />Закрыть<kbd aria-hidden="true">Esc</kbd></button>
@@ -218,6 +239,7 @@ export default function PlasmaFlight({ onClose }: { onClose: () => void }) {
       {particles.isPending && <div className="flight-message"><Loading>Собираем образец из атомов…</Loading></div>}
       {particles.error && <div className="flight-message"><ErrorNotice error={particles.error} /></div>}
       {particles.data && <Flight particles={particles.data} onStage={setStage} />}
+      </div>
     </dialog>
   );
 }

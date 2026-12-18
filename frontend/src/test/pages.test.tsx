@@ -91,7 +91,7 @@ describe("Analysis states", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(screen.getByText("Демонстрационные данные")).toBeInTheDocument();
-    expect(screen.getByText(/^Найдены .+ Нажмите на символ/)).toBeInTheDocument();
+    expect(screen.getByText(/^Найдено: .+ Нажмите на символ/)).toBeInTheDocument();
   });
   it("permits no detections", async () => {
     vi.spyOn(api, "spectrum").mockResolvedValue(spectrum);
