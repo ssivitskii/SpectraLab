@@ -1,0 +1,38 @@
+.plasma-flight { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #05090c; color: var(--ink); }
+.plasma-flight::backdrop { background: #05090c; }
+.plasma-flight canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; animation: flight-in 1200ms var(--ease-out) both; }
+.plasma-flight canvas:active { cursor: grabbing; }
+.flight-bar { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; pointer-events: none; }
+.flight-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.flight-bar button { border-color: rgb(228 237 241 / .22); background: rgb(5 9 12 / .55); pointer-events: auto; }
+.flight-bar kbd { color: var(--subtle); }
+.flight-message { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; }
+
+.flight-story { position: absolute; inset: auto 0 0; z-index: 1; display: grid; gap: 18px; padding: 90px 40px 26px; background: radial-gradient(ellipse 62% 100% at 12% 100%, rgb(5 9 12 / .82), transparent); pointer-events: none; }
+.flight-caption { max-width: min(44ch, 100%); animation: flight-rise 700ms var(--ease-out) both; }
+.flight-caption h2 { margin: 0 0 8px; font-size: clamp(34px, 5vw, 68px); line-height: 1; letter-spacing: -.02em; }
+.flight-caption p { margin: 0; color: var(--muted); font-size: clamp(16px, 1.5vw, 22px); line-height: 1.5; }
+.flight-caption .button { margin-top: 14px; pointer-events: auto; }
+.flight-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.flight-legend li { display: flex; align-items: center; gap: 7px; }
+.flight-legend i { width: 11px; height: 11px; border-radius: 50%; }
+.flight-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; pointer-events: auto; }
+.flight-steps button { border-color: rgb(228 237 241 / .18); background: rgb(5 9 12 / .5); color: var(--muted); }
+.flight-steps button[aria-current] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.flight-note { margin: 0; color: var(--subtle); font-size: 12px; }
+
+.flight-labels { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.flight-labels > * { position: absolute; top: 0; left: 0; white-space: nowrap; }
+.flight-labels span { color: var(--muted); font-size: 14px; }
+.flight-labels strong { color: var(--ink); font-size: 24px; text-shadow: 0 0 14px #05090c; }
+
+@keyframes flight-in { from { opacity: 0; } }
+@keyframes flight-rise { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .plasma-flight canvas, .flight-caption { animation: none; } }
+@media (max-width: 700px) {
+  .flight-bar { padding: 12px 14px; }
+  .flight-story { gap: 12px; padding: 60px 16px 14px; }
+  .flight-steps button { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+  .flight-labels strong { font-size: 17px; }
+  .flight-labels span { font-size: 11px; }
+}
