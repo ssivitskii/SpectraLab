@@ -3,6 +3,7 @@ import type { Data } from "plotly.js";
 import { Chart } from "./Chart";
 import { chartColors } from "./chartTheme";
 import { Icon } from "./Icon";
+import { ShotRelief } from "./ShotRelief";
 import { ceilingAxisRange, spikeCeiling } from "./plotData";
 import type { SeriesAggregatePoint, SeriesShotDiagnostic } from "../api/client";
 
@@ -30,6 +31,7 @@ export function SeriesChart({
 }) {
   const [showMadBand, setShowMadBand] = useState(true);
   const [showRawShots, setShowRawShots] = useState(true);
+  const [showRelief, setShowRelief] = useState(false);
 
   const plotData = useMemo<Data[]>(() => {
     const traces: Data[] = [];
@@ -141,8 +143,26 @@ export function SeriesChart({
     return ceiling === undefined ? undefined : ceilingAxisRange(Math.min(lowest, ceiling), ceiling);
   }, [aggregate, previewShots, previewWavelengths]);
 
+  // The relief needs the single shots, which only the file opened in this tab has.
+  const viewSwitch = previewWavelengths && previewShots && previewShots.length > 1 && (
+    <div className="segmented-control" role="group" aria-label="Вид серии">
+      <button type="button" aria-pressed={!showRelief} onClick={() => setShowRelief(false)}>График</button>
+      <button type="button" aria-pressed={showRelief} onClick={() => setShowRelief(true)}>3D-рельеф</button>
+    </div>
+  );
+
+  if (viewSwitch && showRelief) {
+    return (
+      <div className="series-chart-wrapper">
+        {viewSwitch}
+        <ShotRelief wavelengths={previewWavelengths} shots={previewShots} diagnostics={shots} activeShotNumber={activeShotNumber} />
+      </div>
+    );
+  }
+
   return (
     <div className="series-chart-wrapper">
+      {viewSwitch}
       <div className="chart-toolbar cluster">
         {aggregate && (
           <button

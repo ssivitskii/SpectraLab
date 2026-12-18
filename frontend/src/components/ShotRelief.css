@@ -1,0 +1,18 @@
+.shot-relief { position: relative; }
+.shot-relief canvas {
+  display: block; width: 100%; height: 440px; border-radius: 8px; background: var(--input);
+  cursor: grab; touch-action: pan-y; user-select: none;
+}
+.shot-relief canvas.is-dragging { cursor: grabbing; }
+.shot-relief canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.shot-relief-tip {
+  position: absolute; z-index: 1; top: 0; left: 0; padding: 7px 10px; border: 1px solid var(--border-strong);
+  border-radius: 6px; background: var(--surface-raised); color: var(--ink); font-size: 12px; line-height: 1.45;
+  white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.shot-relief-note { margin: 12px 0 0; max-width: 80ch; color: var(--muted); font-size: 12px; }
+.shot-relief:fullscreen { background: var(--input); }
+.shot-relief:fullscreen canvas { height: 100%; }
+.shot-relief:fullscreen .shot-relief-tip { font-size: 18px; }
+.chart-toolbar.shot-relief-toolbar { justify-content: flex-start; margin-top: 10px; gap: 8px; }
+@media (max-width: 640px) { .shot-relief canvas { height: 380px; } }

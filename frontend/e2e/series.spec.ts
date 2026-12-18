@@ -57,6 +57,21 @@ test("the bundled real measurement goes from one click to elements and oxides be
   await expect(page.getByTestId("real-sample-note")).toContainText("SaA1");
   await expect(page.getByRole("row", { name: /#6 .*Принят/ })).toBeVisible();
 
+  // The relief draws the same file, names the shot under the pointer and turns with the keyboard.
+  await page.getByRole("button", { name: "3D-рельеф" }).click();
+  const relief = page.getByRole("img", { name: /Трёхмерный рельеф серии: выстрелов 50/ });
+  await expect(relief).toBeVisible();
+  await expect(page.getByText(/Участок 240,8–242,3 нм не показан/)).toBeVisible();
+  const box = (await relief.boundingBox())!;
+  await expect(async () => {
+    await relief.hover({ position: { x: box.width * 0.45, y: box.height * 0.62 } });
+    await expect(page.getByText(/^Выстрел №\d+$/)).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const before = await relief.screenshot();
+  await relief.press("ArrowLeft");
+  await expect(page.getByText(/^Выстрел №\d+$/)).toHaveCount(0);
+  await expect.poll(async () => (await relief.screenshot()).equals(before)).toBe(false);
+
   // The instrument is already recorded, so the profile runs without a second confirmation.
   await page.getByRole("button", { name: "Распознать элементы", exact: true }).click();
   await expect(page.getByText("Na, Mg, Ca, Fe", { exact: true })).toBeVisible();

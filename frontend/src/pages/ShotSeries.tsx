@@ -563,7 +563,7 @@ export function ShotSeries() {
                 <div className="panel-heading">
                   <h2>Спектральный профиль серии</h2>
                   <span className="muted">
-                    Медиана и полоса разброса MAD
+                    Медиана, разброс MAD и отдельные выстрелы
                   </span>
                 </div>
                 <SeriesChart
