@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type BatchAssayResponse } from "../api/client";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
+import { OxideCheck } from "./OxideCheck";
+import { assayCheck } from "../lib/assayValidation";
 import "./dossier.css";
 
 export function BatchAssayCard({ batchId }: { batchId: string }) {
@@ -108,6 +110,7 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
               <div key={oxide} className="metric-box">
                 <div className="metric-label">{oxide} (среднее)</div>
                 <div className="metric-value metric-value-sm">{meanVal.toFixed(2)} wt%</div>
+                <OxideCheck modelVersion={matrix.model_version} species={oxide} />
               </div>
             ))}
           </div>
@@ -121,7 +124,12 @@ export function BatchAssayCard({ batchId }: { batchId: string }) {
                   <th className="center">Область применимости</th>
                   <th className="num">Max Leverage</th>
                   {oxideColumns.map((ox) => (
-                    <th key={ox} className="num">{ox} (wt%)</th>
+                    <th key={ox} className="num">
+                      {ox} (wt%)
+                      {ox in matrix.summary.mean_concentrations && assayCheck(matrix.model_version, ox)?.confirmed === false && (
+                        <div className="status-warning">проверка не пройдена</div>
+                      )}
+                    </th>
                   ))}
                   <th className="num">Сумма (wt%)</th>
                 </tr>

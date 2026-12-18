@@ -147,6 +147,23 @@ describe("DossierModal", () => {
     expect(screen.getByText(/# Измерительное досье спектра/)).toBeInTheDocument();
   });
 
+  it("shows the ChemCam check next to every estimate", async () => {
+    const user = userEvent.setup();
+    const quantitative = { ...mockDossier.quantitative!, model_version: "4" };
+    quantitative.predictions = [
+      ...quantitative.predictions,
+      { ...quantitative.predictions[0], species: "SiO2", element: "Si" },
+      { ...quantitative.predictions[0], species: "TiO2", element: "Ti", value_wt_percent: null },
+    ];
+    vi.spyOn(api, "dossierGenerate").mockResolvedValue({ ...mockDossier, quantitative });
+    render(<DossierModal isOpen={true} onClose={vi.fn()} spectrumId="test" />);
+
+    await user.click(await screen.findByRole("button", { name: /Оксидный состав/i }));
+    expect(screen.getByRole("row", { name: /SiO2/ })).toHaveTextContent("Проверка на ChemCam не пройдена, средняя ошибка 11.5 wt%");
+    expect(screen.getByRole("row", { name: /FeOT/ })).toHaveTextContent("Проверка на ChemCam пройдена");
+    expect(screen.getByRole("row", { name: /TiO2/ })).not.toHaveTextContent("Проверка");
+  });
+
   it("filters lines by input search", async () => {
     const user = userEvent.setup();
     render(<DossierModal isOpen={true} onClose={vi.fn()} spectrumId="test" />);

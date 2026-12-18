@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from spectralab_ml.preprocessing import validate_spectrum_arrays
 
+from app.services.assay_check import assay_check, check_code
 from app.services.jobs import IdempotencyConflict
 from app.services.storage import (
     SAFE_SPECTRUM_ID,
@@ -612,6 +613,7 @@ class BatchStorage:
 
         return {
             "batch_id": batch_id,
+            "model_version": regressor.model_version,
             "summary": summary,
             "samples": samples,
         }
@@ -631,7 +633,7 @@ class BatchStorage:
             "total_mass_wt",
         ]
         for sp in species_list:
-            headers.extend([f"{sp}_wt", f"{sp}_low", f"{sp}_high", f"{sp}_status"])
+            headers.extend([f"{sp}_wt", f"{sp}_low", f"{sp}_high", f"{sp}_status", f"{sp}_check"])
 
         writer = csv.DictWriter(stream, fieldnames=headers)
         writer.writeheader()
@@ -661,11 +663,13 @@ class BatchStorage:
                         f"{p['upper_wt_percent']:.3f}" if p["upper_wt_percent"] is not None else ""
                     )
                     row[f"{sp}_status"] = p["status"]
+                    row[f"{sp}_check"] = check_code(assay_check(matrix["model_version"], p))
                 else:
                     row[f"{sp}_wt"] = ""
                     row[f"{sp}_low"] = ""
                     row[f"{sp}_high"] = ""
                     row[f"{sp}_status"] = ""
+                    row[f"{sp}_check"] = ""
             writer.writerow(row)
 
         return stream.getvalue()

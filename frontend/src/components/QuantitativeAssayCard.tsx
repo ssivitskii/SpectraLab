@@ -10,6 +10,7 @@ import { ApplicabilityDomainChart } from "./ApplicabilityDomainChart";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
 import { assayCheck, oxideLabels } from "../lib/assayValidation";
+import { OxideCheck } from "./OxideCheck";
 import type { CertifiedSample } from "../lib/realSample";
 import "./research-cards.css";
 
@@ -230,7 +231,6 @@ export function QuantitativeAssayCard({
                   {truth != null && <div className="metric-note">Паспорт: <strong className="text-ink">{truth.toFixed(2)} wt%</strong></div>}
                 </div>;
               }
-              const check = assayCheck(report.model_version, p.species);
               const ppmValue = Math.round(p.value_wt_percent * 10_000);
               const maxDisplay = Math.max(p.upper_wt_percent * 1.25, (truth ?? 0) * 1.05, 20.0);
               const barLeftPercent = Math.min(100, Math.max(0, (p.lower_wt_percent / maxDisplay) * 100));
@@ -314,14 +314,7 @@ export function QuantitativeAssayCard({
                     </div>
                   )}
 
-                  {check && (
-                    <div className={`oxide-check text-xs ${check.confirmed ? "status-success" : "status-warning"}`}>
-                      <Icon name={check.confirmed ? "check" : "info"} size={14} />
-                      <span>
-                        Проверка на ChemCam {check.confirmed ? "пройдена" : "не пройдена"}, средняя ошибка {check.mae.toFixed(1)} wt%
-                      </span>
-                    </div>
-                  )}
+                  <OxideCheck modelVersion={report.model_version} species={p.species} />
 
                   {/* Leverage & Warning footer */}
                   <div className="cluster-between metric-note">

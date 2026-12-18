@@ -20,6 +20,8 @@ from spectralab_ml.models.quantitative import get_default_quantitative_regressor
 from spectralab_ml.simulation.diagnostics import analyze_plasma_diagnostics
 from spectralab_ml.simulation.self_absorption import cf_libs_from_fit
 
+from app.services.assay_check import assay_check, check_code, check_label
+
 
 def mcwhirter_label(value: bool | None) -> str:
     return {
@@ -125,12 +127,24 @@ class DossierStorage:
         lte_str = mcwhirter_label(plasma_summary["lte_valid"])
         quant_mass = display_number(quant_report.total_detected_mass_wt_percent, 2)
 
+        checks = {
+            p["species"]: assay_check(quant_report.model_version, p)
+            for p in quant_dto["predictions"]
+        }
+        failed = [species for species, check in checks.items() if check and not check[0]]
+        failed_text = (
+            f" Не прошли проверку на ChemCam: {', '.join(failed)}. Эти оценки — только ориентир."
+            if failed
+            else ""
+        )
+
         exec_summary = (
             f"Комплексное досье спектрального измерения: обнаружено {elem_count} элементов "
             f"({explain_report.summary}). "
             f"Параметры плазмы: {te_str}{ne_str} ({lte_str}). "
             "Исследовательская калибровка ChemCam LANL. "
             f"Сумма оценённых оксидов: {quant_mass} wt%. Уровень {confidence_level:.0%}."
+            f"{failed_text}"
         )
 
         # 6. Markdown Report Generation
@@ -174,15 +188,16 @@ class DossierStorage:
             quant_header,
             "",
             "| Оксид | Концентрация (wt%) | Доверительный интервал | Статус области (AD) | "
-            "Leverage $h(x)$ |",
-            "| :--- | :---: | :---: | :---: | :---: |",
+            "Leverage $h(x)$ | Проверка на ChemCam |",
+            "| :--- | :---: | :---: | :---: | :---: | :--- |",
         ]
         for pred in quant_report.predictions:
             md_lines.append(
                 f"| **{pred.species}** | {display_number(pred.value_wt_percent)} | "
                 f"[{display_number(pred.lower_wt_percent)} – "
                 f"{display_number(pred.upper_wt_percent)}] | "
-                f"`{pred.status}` | {display_number(pred.leverage, 2)} |"
+                f"`{pred.status}` | {display_number(pred.leverage, 2)} | "
+                f"{check_label(checks[pred.species])} |"
             )
 
         md_lines.extend(
@@ -265,6 +280,8 @@ class DossierStorage:
         # Quant table rows
         quant_rows = []
         for p in quant.get("predictions", []):
+            check = assay_check(quant.get("model_version"), p)
+            check_style = "color:#b45309;font-weight:600;" if check and not check[0] else ""
             st_color = (
                 "#10b981"
                 if p["status"] == "in_domain"
@@ -286,6 +303,7 @@ class DossierStorage:
                 f"<td>[{display_number(low)} – {display_number(high)}]</td>"
                 f"<td><span style='{badge_style}'>{st}</span></td>"
                 f"<td>{display_number(lev, 2)}</td>"
+                f"<td style='{check_style}'>{check_label(check)}</td>"
                 f"</tr>"
             )
         quant_table = "\n".join(quant_rows)
@@ -397,6 +415,7 @@ class DossierStorage:
         <th>Конформный доверительный интервал</th>
         <th>Область применимости</th>
         <th>Leverage $h(x)$</th>
+        <th>Проверка на ChemCam</th>
       </tr>
     </thead>
     <tbody>
@@ -453,15 +472,15 @@ class DossierStorage:
             "assay_status",
             "assay_wt_percent",
             "assay_warning",
+            "assay_check",
         ]
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
 
         lines = (dossier.get("explainability") or {}).get("lines", [])
         provenance = dossier.get("provenance") or {}
-        predictions = {
-            p["species"]: p for p in (dossier.get("quantitative") or {}).get("predictions", [])
-        }
+        quantitative = dossier.get("quantitative") or {}
+        predictions = {p["species"]: p for p in quantitative.get("predictions", [])}
         for line in lines:
             row = dict(line)
             for key in ("series_id", "input_sha256", "transfer_profile_id"):
@@ -474,6 +493,7 @@ class DossierStorage:
                 assay_status=pred.get("status"),
                 assay_wt_percent=pred.get("value_wt_percent"),
                 assay_warning=pred.get("warning"),
+                assay_check=check_code(assay_check(quantitative.get("model_version"), pred)),
             )
             row["interfering_elements"] = ";".join(row.get("interfering_elements", []))
             writer.writerow(row)

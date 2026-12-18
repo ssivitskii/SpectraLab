@@ -7,6 +7,7 @@ import { BatchAssayCard } from "../components/BatchAssayCard";
 
 const mockAssayMatrix: BatchAssayResponse = {
   batch_id: "batch_123",
+  model_version: "4",
   summary: {
     total_samples: 3,
     in_domain_count: 2,
@@ -14,7 +15,7 @@ const mockAssayMatrix: BatchAssayResponse = {
     out_of_domain_count: 0,
     unavailable_count: 0,
     partial_count: 0,
-    mean_concentrations: { FeOT: 14.5, MgO: 6.2, CaO: 5.1 },
+    mean_concentrations: { FeOT: 14.5, MgO: 6.2, CaO: 5.1, SiO2: 47.3 },
     mean_total_mass_wt_percent: 25.8,
     confidence_level: 0.95,
   },
@@ -98,6 +99,26 @@ describe("BatchAssayCard", () => {
     expect(screen.getByText("14.50 wt%")).toBeInTheDocument();
     expect(screen.getByText("in_domain")).toBeInTheDocument();
     expect(screen.getByText("near_boundary")).toBeInTheDocument();
+  });
+
+  it("marks oxides that failed the ChemCam check", async () => {
+    renderWithQuery(<BatchAssayCard batchId="batch_123" />);
+
+    const failed = await screen.findByText("SiO2 (среднее)");
+    expect(failed.parentElement).toHaveTextContent("Проверка на ChemCam не пройдена, средняя ошибка 11.5 wt%");
+    expect(screen.getByText("FeOT (среднее)").parentElement).toHaveTextContent("Проверка на ChemCam пройдена");
+    expect(screen.getByRole("columnheader", { name: /SiO2/ })).toHaveTextContent("проверка не пройдена");
+    expect(screen.getByRole("columnheader", { name: /FeOT/ })).not.toHaveTextContent("проверка");
+    // No sample has a TiO2 estimate, so there is nothing the check could qualify.
+    expect(screen.getByRole("columnheader", { name: /TiO2/ })).not.toHaveTextContent("проверка");
+  });
+
+  it("does not transfer the check to another model version", async () => {
+    vi.spyOn(api, "batchAssayMatrix").mockResolvedValue({ ...mockAssayMatrix, model_version: "5" });
+    renderWithQuery(<BatchAssayCard batchId="batch_123" />);
+
+    await screen.findByText("SiO2 (среднее)");
+    expect(screen.queryByText(/проверка/i)).not.toBeInTheDocument();
   });
 
   it("handles confidence level change and calls API with new confidence", async () => {

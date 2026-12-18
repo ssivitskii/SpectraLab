@@ -1014,6 +1014,8 @@ export interface components {
         BatchAssayResponse: {
             /** Batch Id */
             batch_id: string;
+            /** Model Version */
+            model_version: string;
             summary: components["schemas"]["BatchAssaySummaryDto"];
             /** Samples */
             samples: components["schemas"]["BatchSampleAssayDto"][];

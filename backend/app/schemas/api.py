@@ -1180,6 +1180,7 @@ class BatchAssaySummaryDto(BaseModel):
 
 class BatchAssayResponse(BaseModel):
     batch_id: str
+    model_version: str
     summary: BatchAssaySummaryDto
     samples: list[BatchSampleAssayDto]
 

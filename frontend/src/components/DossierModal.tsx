@@ -5,6 +5,7 @@ import {
 } from "../api/client";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
+import { OxideCheck } from "./OxideCheck";
 import "./dossier.css";
 
 export function DossierModal({
@@ -323,6 +324,7 @@ export function DossierModal({
                         <th className="center">Доверительный интервал</th>
                         <th className="center">Область применимости</th>
                         <th className="num">Leverage h(x)</th>
+                        <th>Проверка на ChemCam</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -337,6 +339,7 @@ export function DossierModal({
                             <span className={`badge ${domainBadge(pred.status)}`}>{pred.status}</span>
                           </td>
                           <td className="num">{(pred.leverage?.toFixed(2) ?? "—")}</td>
+                          <td>{pred.value_wt_percent == null ? "—" : <OxideCheck modelVersion={dossier.quantitative?.model_version ?? ""} species={pred.species} />}</td>
                         </tr>
                       ))}
                     </tbody>
