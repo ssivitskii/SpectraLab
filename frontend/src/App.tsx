@@ -8,6 +8,7 @@ import { ShotSeries } from "./pages/ShotSeries";
 import { Generator } from "./pages/Generator";
 import { Compare } from "./pages/Compare";
 import { Methods } from "./pages/Methods";
+import { Stress } from "./pages/Stress";
 import { Experiments } from "./pages/Experiments";
 import { BatchAnalysis } from "./pages/BatchAnalysis";
 import { SystemStatus } from "./pages/SystemStatus";
@@ -29,6 +30,7 @@ const groups: SectionGroup[] = [
   ] },
   { title: "Изучить", items: [
     { path: "/methods", label: "Как работает анализ", hint: "Схема и модели", icon: "info" },
+    { path: "/stress", label: "Сломай модель", hint: "Кто ошибётся первым", icon: "activity" },
     { path: "/generator", label: "Генератор", hint: "Собрать свой образец", icon: "flask" },
     { path: "/compare", label: "Сравнение спектров", hint: "Наложить два сигнала", icon: "layers" },
   ] },
@@ -153,6 +155,7 @@ export function App() {
             <Route path="/analysis" element={<Analysis />} />
             <Route path="/compare" element={<Compare />} />
             <Route path="/methods" element={<Methods />} />
+            <Route path="/stress" element={<Stress />} />
             <Route path="/measured" element={<Measured />} />
             <Route path="/series" element={<ShotSeries />} />
             <Route path="/generator" element={<Generator />} />

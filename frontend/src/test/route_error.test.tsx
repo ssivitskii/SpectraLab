@@ -14,8 +14,9 @@ vi.mock("../pages/Compare", () => ({
   },
 }));
 vi.mock("../pages/Analysis", () => ({ Analysis: () => <h1>Анализ спектра работает</h1> }));
-// Methods embeds a report from docs/, outside the test server's allowed files.
+// These pages embed reports from outside the test server's allowed files.
 vi.mock("../pages/Methods", () => ({ Methods: () => null }));
+vi.mock("../pages/Stress", () => ({ Stress: () => null }));
 
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 

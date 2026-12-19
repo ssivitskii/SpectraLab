@@ -1,0 +1,76 @@
+/* Two classes: the general .panel and .page-title rules are loaded later. */
+.stress-page .page-title { margin-bottom: 14px; }
+.stress-page .page-title div > p { max-width: 80ch; margin-top: 6px; }
+.stress-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.panel.stress-controls { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.stress-samples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stress-label { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.stress-samples button { min-height: 40px; padding: 6px 2px; font-size: 13px; white-space: nowrap; }
+.stress-samples button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.stress-slider { display: grid; }
+.stress-slider > span { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 500; }
+.stress-slider b { color: var(--accent); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stress-slider input { width: 100%; min-height: 30px; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); cursor: grab; }
+.stress-slider input:active { cursor: grabbing; }
+.stress-slider input:focus-visible { outline-offset: -3px; }
+.stress-slider small { color: var(--muted); font-size: 12px; line-height: 1.3; }
+.stress-slider:last-of-type small { min-height: 2.6em; }
+.stress-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stress-actions .primary { flex: 1; white-space: nowrap; }
+.stress-page .page-title .stress-score { display: flex; flex-shrink: 0; align-items: center; gap: 12px; max-width: 15em; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.stress-score strong { flex-shrink: 0; color: var(--ink); font-size: 46px; font-weight: 600; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.stress-score strong span { color: var(--muted); font-size: 22px; letter-spacing: 0; }
+
+.stress-stage { display: grid; min-width: 0; }
+.panel.stress-signal { display: flex; flex-direction: column; padding: 16px 20px; }
+.stress-overview { display: block; width: 100%; height: 76px; }
+.stress-overview path { fill: var(--accent); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.stress-place { fill: var(--ink); fill-opacity: .09; }
+.stress-axis { display: flex; justify-content: space-between; color: var(--subtle); font-size: 11px; font-variant-numeric: tabular-nums; }
+.stress-lenses { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.stress-lenses figure { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.stress-lenses figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; margin-bottom: 6px; color: var(--muted); font-size: 13px; }
+.stress-lenses figcaption strong { color: var(--ink); font-size: 18px; }
+.stress-lenses figcaption span { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.stress-lenses svg { display: block; width: 100%; flex: 1 0 140px; height: 140px; background: var(--input); border-radius: 8px; }
+.stress-curve { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.stress-reference { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
+.stress-gap { fill: var(--warning); fill-opacity: .13; }
+.stress-caption { margin: 10px 0 0; color: var(--subtle); font-size: 12px; }
+.stress-reference-key { display: inline-block; width: 20px; margin-right: 4px; border-top: 2px dashed var(--ink); vertical-align: middle; }
+
+.stress-models { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 14px 0 16px; padding: 0; list-style: none; }
+.panel.stress-model { display: flex; flex-direction: column; gap: 10px; padding: 12px; transition: border-color var(--duration); }
+.panel.stress-model[data-state="broken"] { border-color: var(--danger); }
+.stress-model header { display: flex; flex-direction: column-reverse; gap: 3px; }
+.stress-model h2 { min-height: 2.6em; font-size: 14px; line-height: 1.3; }
+.stress-verdict { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; font-weight: 600; }
+[data-state="right"] .stress-verdict { color: var(--success); }
+[data-state="broken"] .stress-verdict { color: var(--danger); }
+.stress-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+.stress-chips > span { min-width: 36px; padding: 2px 6px; border: 1px solid transparent; border-radius: 4px; font-size: 16px; font-weight: 600; text-align: center; }
+.stress-found { background: var(--success-soft); color: var(--success); }
+.stress-chips > .stress-missed { border: 1px dashed var(--danger); color: var(--danger); }
+.stress-chips > .stress-extra { background: var(--warning-soft); color: var(--warning); }
+.stress-strength svg { display: block; width: 100%; height: 72px; }
+.stress-strength rect { fill: var(--accent); cursor: pointer; }
+.stress-strength .stress-here { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.stress-strength p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.stress-strength p strong { color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
+.stress-why { margin: 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.stress-notes p { max-width: 90ch; color: var(--muted); }
+
+.stress-other { margin: 0; color: var(--muted); font-size: 13px; }
+.stress-page :is(.stress-signal, .stress-models, .stress-score) { transition: opacity var(--duration); }
+/* A slow answer: what is shown still belongs to the previous position of the sliders. */
+.stress-page[data-waiting] :is(.stress-signal, .stress-models, .stress-score) { opacity: .45; transition-delay: .15s; }
+
+@media (max-width: 1180px) { .stress-models { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .stress-layout { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .stress-models { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stress-lenses { gap: 8px; }
+  .stress-lenses figcaption span { display: none; }
+  .panel.stress-signal { padding: 14px; }
+}
+@media (max-height: 800px) and (min-width: 1001px) { .stress-overview { height: 54px; } }

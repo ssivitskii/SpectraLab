@@ -84,6 +84,7 @@ small { display: block; font-size: 12px; line-height: 1.55; }
 code, pre { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
 code { font-size: .9em; padding: 2px 5px; background: var(--input); border-radius: 4px; overflow-wrap: anywhere; }
 pre { padding: 18px; margin: 16px 0 0; border-radius: var(--radius-control); background: var(--input); color: var(--muted); overflow: auto; font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: fixed; top: -100px; left: 18px; z-index: 50; padding: 12px 18px; background: var(--accent); color: var(--accent-ink); border-radius: 6px; }
 .skip-link:focus { top: 16px; }
 .app-shell { min-height: 100dvh; }

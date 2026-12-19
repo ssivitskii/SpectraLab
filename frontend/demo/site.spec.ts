@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { noises, samples, shifts, stressPath } from "../src/lib/stress";
 
 type Body = Record<string, unknown>;
 type Saved = { status: number; type: string; body: string };
@@ -93,6 +94,14 @@ async function walk(page: Page) {
   await page.goto("compare");
   await page.getByRole("button", { name: "Открыть пример со сдвигом" }).click();
   await expect(page.getByRole("button", { name: "Скачать сравнение" })).toBeVisible();
+
+  await page.goto("stress");
+  await expect(page.getByText(/^6 из 6/)).toBeVisible();
+  await page.getByRole("slider", { name: "Сдвиг шкалы" }).fill("10");
+  await page.getByRole("slider", { name: "Шум" }).fill("5");
+  await expect(page.getByText(/^0 из 6/)).toBeVisible();
+  await page.getByRole("button", { name: "He · Na · Ca" }).click();
+  await settled(page);
 
   await page.goto("generator");
   for (const element of ["Mg", "Ca"]) await page.getByRole("button", { name: new RegExp(`^${element} · `) }).click();
@@ -188,6 +197,9 @@ async function recordOptions(page: Page, requests: { path: string; body: Body }[
       await post(page, path, { ...body, spectrum_id: id });
     for (const other of ids) if (other !== id) await post(page, "/spectra/compare", { left_id: id, right_id: other });
   }
+  // Every position of both sliders for every offered sample.
+  for (const sample of samples) for (const shift of shifts) for (const { snr } of noises)
+    await get(page, stressPath(sample, shift, snr));
   // The generator with its default settings: any element or pair, in the order of clicks.
   const generator = requests.find(({ path, body }) => path === "/spectra/generate" && String(body.elements) === "Mg,Ca")!;
   const { elements: symbols } = await get(page, "/elements") as { elements: string[] };

@@ -13,6 +13,7 @@ const demoMixture = ["H", "Na", "Fe"] as const;
 
 const paths: { to: string; icon: IconName; title: string; text: string }[] = [
   { to: "/series", icon: "series", title: "Проверить реальный образец", text: "Настоящее измерение ChemCam и паспортный состав для сверки" },
+  { to: "/stress", icon: "activity", title: "Сломать модель", text: "Добавьте шум и сдвиг и смотрите, кто ошибётся первым" },
   { to: "/generator", icon: "flask", title: "Собрать свой образец", text: "Выберите элементы и посмотрите, какой у них спектр" },
   { to: "/compare", icon: "layers", title: "Сравнить два спектра", text: "Наложите сигналы и найдите, где они расходятся" },
   { to: "/methods#libs", icon: "info", title: "Как получают спектр", text: "Анимированная схема: от лазерного импульса до линий" },

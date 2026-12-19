@@ -1,4 +1,5 @@
 import type { components } from "./schema";
+import { stressPath } from "../lib/stress";
 export type Spectrum = components["schemas"]["SpectrumResponse"] & {
   units?: string;
   wavelength_medium?: string;
@@ -15,6 +16,7 @@ export type Aggregate = components["schemas"]["SeriesAggregate"];
 export type Experiment = components["schemas"]["ExperimentDetail"];
 export type MeasurementMetadata = components["schemas"]["MeasurementMetadata"];
 export type SpectrumComparison = components["schemas"]["SpectrumComparison"];
+export type StressResponse = components["schemas"]["StressResponse"];
 export type SpectrumSummary = components["schemas"]["SpectrumSummary"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 export type Capabilities = components["schemas"]["ServiceCapabilities"];
@@ -181,6 +183,8 @@ export const api = {
       json({ left_id: leftId, right_id: rightId } satisfies components["schemas"]["SpectrumComparisonRequest"]),
       options,
     ),
+  stress: (elements: string[], shiftNm: number, snrDb: number | null, options?: RequestOptions) =>
+    request<StressResponse>(stressPath(elements, shiftNm, snrDb), {}, options),
   spectra: (cursor?: string, options?: RequestOptions) =>
     request<Page<SpectrumSummary>>(
       `/spectra?${queryString({ limit: 20, cursor })}`,

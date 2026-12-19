@@ -10,7 +10,7 @@ test("a newcomer is led from the start screen to a result", async ({ page }, inf
 
   // Every section is in the menu; the research ones open on demand.
   const menu = page.getByRole("navigation", { name: "Основная навигация" });
-  await expect(menu.getByRole("link")).toHaveCount(7);
+  await expect(menu.getByRole("link")).toHaveCount(8);
   await menu.getByText("Для исследователя").click();
   await menu.getByRole("link", { name: /Состояние системы/ }).press("Enter");
   await expect(menu.getByRole("link", { name: /Состояние системы/ })).toBeFocused();

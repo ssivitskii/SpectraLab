@@ -165,4 +165,4 @@ body { isolation: isolate; }
 .welcome-paths .icon { color: var(--accent); }
 .welcome-paths strong { color: var(--ink); font-size: 14px; font-weight: 600; }
 @container (min-width: 480px) { .welcome-paths ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container (min-width: 980px) { .welcome-paths ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 980px) { .welcome-paths ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
