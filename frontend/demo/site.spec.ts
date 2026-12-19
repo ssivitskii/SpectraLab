@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { steps } from "../src/lib/show";
 import { noises, samples, shifts, stressPath } from "../src/lib/stress";
 
 type Body = Record<string, unknown>;
@@ -102,6 +103,17 @@ async function walk(page: Page) {
   await expect(page.getByText(/^0 из 6/)).toBeVisible();
   await page.getByRole("button", { name: "He · Na · Ca" }).click();
   await settled(page);
+
+  // Finished frames: the build machine draws 3D without a video card. The requests are the same.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("show");
+  for (const step of steps) {
+    await expect(page.getByRole("heading", { level: 1, name: step.title })).toBeVisible();
+    await settled(page);
+    await expect(page.locator(".notice.error, .notice-error")).toHaveCount(0);
+    await page.keyboard.press("PageDown");
+  }
+  await page.emulateMedia({ reducedMotion: null });
 
   await page.goto("generator");
   for (const element of ["Mg", "Ca"]) await page.getByRole("button", { name: new RegExp(`^${element} · `) }).click();
