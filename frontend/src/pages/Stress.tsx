@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type StressResponse } from "../api/client";
+import type { StressResponse } from "../api/client";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { elementNames } from "../elementNames";
 import { contestants, holdsUpTo, noises, samples, shifts, TRAINED_NOISE, verdict, type StressMap } from "../lib/stress";
 import { loadStressMap } from "../lib/stressMap";
+import { stressQuery } from "../lib/stressQuery";
 import { wavelengthToCss } from "../lib/spectralColor";
 import "./Stress.css";
 
@@ -26,12 +27,6 @@ const readPlace = (params: URLSearchParams) => ({
   noise: position(params.get("noise"), noises.length),
 });
 type Place = ReturnType<typeof readPlace>;
-
-const stressQuery = (elements: string[], shift: number, snr: number | null) => ({
-  queryKey: ["stress", elements, shift, snr],
-  queryFn: ({ signal }: { signal: AbortSignal }) => api.stress(elements, shift, snr, { signal }),
-  staleTime: Infinity,
-});
 
 export function Stress() {
   const [params, setParams] = useSearchParams();
@@ -158,7 +153,7 @@ export function Stress() {
 const line = (x: number[], y: number[]) => x.map((value, index) => `${index ? "L" : "M"}${value.toFixed(2)} ${y[index].toFixed(2)}`).join("");
 
 /** Whole spectrum on top, and a magnifier on the brightest line of every element below. */
-function Signal({ data }: { data: StressResponse }) {
+export function Signal({ data }: { data: StressResponse }) {
   const { overview, lenses } = data;
   const top = Math.max(1.1, ...overview.high);
   const bottom = Math.min(0, ...overview.low);
@@ -229,7 +224,7 @@ function Models({ data, map, onPick }: {
   );
 }
 
-function ModelCard({ id, truth, found, children }: { id: string; truth: string[]; found?: string[]; children: React.ReactNode }) {
+export function ModelCard({ id, truth, found, children }: { id: string; truth: string[]; found?: string[]; children?: React.ReactNode }) {
   const { missed, extra } = verdict(truth, found ?? truth);
   const broken = Boolean(missed.length || extra.length);
   const card = useRef<HTMLLIElement>(null);

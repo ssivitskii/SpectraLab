@@ -6,7 +6,8 @@ import { assemblyEnds, drawAssembly } from "../lib/assemblyScene";
 import { ErrorNotice, Loading } from "./Feedback";
 import { Icon } from "./Icon";
 import { elementColor } from "./peakExamples";
-import { StagedScene, type SceneDraw } from "./StagedScene";
+import type { SceneDraw } from "./sceneClock";
+import { StagedScene } from "./StagedScene";
 import "./NnlsAssembly.css";
 
 const two = new Intl.NumberFormat("ru", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

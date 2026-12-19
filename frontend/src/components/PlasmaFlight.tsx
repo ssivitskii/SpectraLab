@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { parseSeriesCsvPreview } from "../api/client";
-import { atomColors, atomShares, buildPlasma, LAND, type PlasmaParticles } from "../lib/plasmaData";
+import { atomColors, LAND, type PlasmaParticles } from "../lib/plasmaData";
+import { flightQuery, sampleShares } from "../lib/plasmaSample";
 import { createFlight, FLIGHT_ENDS, type FlightScene } from "../lib/plasmaScene";
-import { loadRealSample, realSample } from "../lib/realSample";
+import { realSample } from "../lib/realSample";
 import { ErrorNotice, Loading } from "./Feedback";
 import { Icon, SpectrumMark } from "./Icon";
 import "./PlasmaFlight.css";
@@ -26,26 +26,24 @@ const steps = [
 /** Strong lines of elements the profile finds in this sample; wavelengths are the measured peaks. */
 const lines = [{ element: "Mg", nm: 279.6 }, { element: "Ca", nm: 393.5 }, { element: "Na", nm: 589.2 }];
 const ticks = [300, 400, 500, 600, 700, 800, 900];
-const shares = atomShares(realSample.composition);
-
-async function loadParticles(): Promise<PlasmaParticles> {
-  const { previewWavelengths, previewShots } = parseSeriesCsvPreview(await (await loadRealSample()).text());
-  const particles = buildPlasma(previewWavelengths, previewShots, realSample.composition);
-  if (!particles) throw new Error("В файле образца нет спектров.");
-  return particles;
-}
-
-function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (stage: number) => void }) {
+/** With `step` the scene only draws: its stages and captions belong to the caller. */
+export function Flight({ particles, onStage, step: shown, caption }: {
+  particles: PlasmaParticles;
+  onStage?: (stage: number) => void;
+  step?: number;
+  caption?: RefObject<HTMLElement | null>;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
-  const captionRef = useRef<HTMLDivElement>(null);
+  const ownCaption = useRef<HTMLDivElement>(null);
+  const captionRef = caption ?? ownCaption;
   const clock = useRef({ story: reducedMotion() ? END : 0, until: END as number, idle: STILL_IDLE, yaw: 0, pitch: 0 });
   const redraw = useRef(() => {});
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [stage, setStage] = useState(() => stageAt(clock.current.story));
   const [failed, setFailed] = useState<Error | null>(null);
 
-  useEffect(() => onStage(stage), [stage, onStage]);
+  useEffect(() => onStage?.(stage), [stage, onStage]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -82,7 +80,9 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
         (label as HTMLElement).style.transform = `translate(${at.x * canvas.clientWidth}px, ${at.y * canvas.clientHeight}px) translate(-50%, -50%)`;
         // The caption stands at the lower left; a number under it would be unreadable.
         const { right = 0, top = 0 } = captionRef.current?.getBoundingClientRect() ?? {};
-        (label as HTMLElement).style.visibility = tick && at.x * canvas.clientWidth < right + 24 && at.y * canvas.clientHeight > top - 12 ? "hidden" : "";
+        const covered = at.x * canvas.clientWidth < right + 24 && at.y * canvas.clientHeight > top - 12;
+        // The talk keeps its progress bar along the whole lower edge.
+        (label as HTMLElement).style.visibility = tick && (covered || (caption && at.y > 0.91)) ? "hidden" : "";
       }
     };
     const tick = (now: number) => {
@@ -121,7 +121,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
       redraw.current = () => {};
       flight.dispose();
     };
-  }, [particles]);
+  }, [particles, captionRef, caption]);
 
   const play = useCallback((index: number, until = index) => {
     const state = clock.current;
@@ -131,8 +131,12 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
     redraw.current();
   }, []);
 
+  const driven = shown !== undefined;
+  useEffect(() => { if (shown !== undefined) play(shown); }, [play, shown]);
+
   // Presentation remotes send PageUp and PageDown.
   useEffect(() => {
+    if (driven) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const move = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
       if (!move) return;
@@ -141,7 +145,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [play]);
+  }, [driven, play]);
 
   const onPointerMove = (event: PointerEvent) => {
     if (!drag.current) return;
@@ -162,14 +166,14 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
         {ticks.map((nm) => <span key={nm} data-nm={nm} data-kind="tick">{nm === 900 ? "900 нм" : nm}</span>)}
         {lines.map(({ element, nm }) => <strong key={element} data-nm={nm} data-kind="line">{element}</strong>)}
       </div>
-      <div className="flight-story">
-        <div className="flight-caption" ref={captionRef} aria-live="polite">
+      {!driven && <div className="flight-story">
+        <div className="flight-caption" ref={ownCaption} aria-live="polite">
           <div key={stage}>
           <h2>{steps[stage].name}</h2>
           <p>{steps[stage].text}</p>
           {stage === 0 && (
             <ul className="flight-legend">
-              {shares.map(({ element, share }) => (
+              {sampleShares.map(({ element, share }) => (
                 <li key={element}><i style={{ background: atomColors[element] }} />{element} {share < 0.01 ? "<1" : Math.round(share * 100)}%</li>
               ))}
             </ul>
@@ -190,7 +194,7 @@ function Flight({ particles, onStage }: { particles: PlasmaParticles; onStage: (
             ? "Высота — квадратный корень из интенсивности, краевой выброс около 241 нм скрыт. Путь каждой частицы условный."
             : "Художественная сцена: размеры, орбиты и движение условные. Доли элементов посчитаны по шести оксидам паспорта."}
         </p>
-      </div>
+      </div>}
     </>
   );
 }
@@ -200,7 +204,7 @@ export default function PlasmaFlight({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState(0);
-  const particles = useQuery({ queryKey: ["plasma-flight"], queryFn: loadParticles, staleTime: Infinity, retry: false });
+  const particles = useQuery(flightQuery);
 
   useLayoutEffect(() => {
     const dialog = ref.current;

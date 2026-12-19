@@ -2,21 +2,11 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Data, Layout } from "plotly.js";
 import { checkedOxides, oxideLabels, type CheckedOxide } from "../lib/assayValidation";
-import reportUrl from "../../../reports/chemcam_assay_external_v1/summary.json?url";
+import { assayReportQuery, isAnswered, reportUrl } from "../lib/assayReport";
 import { Chart } from "./Chart";
 import { chartColors } from "./chartTheme";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
-
-type Row = {
-  target: string;
-  oxide: string;
-  truth: number;
-  v4_value: number | null;
-  v4_low: number | null;
-  v4_high: number | null;
-};
-type Answered = Row & { v4_value: number; v4_low: number; v4_high: number };
 
 const order: CheckedOxide[] = ["Al2O3", "MgO", "FeOT", "CaO", "SiO2", "TiO2"];
 
@@ -39,19 +29,10 @@ const criteria = [
 const number = (value: number, digits = 1) =>
   value.toLocaleString("ru", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const percent = (value: number) => value.toLocaleString("ru", { maximumFractionDigits: 3 });
-const isAnswered = (row: Row): row is Answered => row.v4_value !== null;
 
 export function AssayValidation() {
   const [oxide, setOxide] = useState<CheckedOxide>("Al2O3");
-  const report = useQuery<{ predictions: Row[] }>({
-    queryKey: ["assayExternalCheck"],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(reportUrl, { signal });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    },
-    staleTime: Infinity,
-  });
+  const report = useQuery(assayReportQuery);
   const entry = checkedOxides[oxide];
   const label = oxideLabels[oxide].display;
   const rows = useMemo(

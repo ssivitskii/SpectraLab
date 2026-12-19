@@ -1,14 +1,6 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { reducedMotion, stageAt, useSceneClock, type SceneDraw } from "./sceneClock";
 import "./StagedScene.css";
-
-export type SceneDraw = (context: CanvasRenderingContext2D, width: number, height: number, time: number, font: string) => void;
-
-const stageAt = (time: number, ends: readonly number[]) => {
-  const index = ends.findIndex((end) => time <= end);
-  return index < 0 ? ends.length - 1 : index;
-};
-
-const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
  * A drawn scene told in steps: it plays once when it comes into view, every step can be replayed
@@ -28,72 +20,22 @@ export function StagedScene({ id, title, label, ends, draw: drawFrame, steps, no
   const titleId = useId();
   const sceneEnd = ends[ends.length - 1];
   const rootRef = useRef<HTMLElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const clock = useRef({ time: reducedMotion() ? sceneEnd : 0, until: 0, last: 0, frame: 0, started: false });
-  const [stage, setStage] = useState(() => stageAt(clock.current.time, ends));
-
-  const draw = useCallback(() => {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context || !canvas.clientWidth) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const width = Math.round(canvas.clientWidth * ratio);
-    const height = Math.round(canvas.clientHeight * ratio);
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawFrame(context, canvas.clientWidth, canvas.clientHeight, clock.current.time, getComputedStyle(canvas).fontFamily);
-  }, [drawFrame]);
-
-  const play = useCallback((from: number, until: number) => {
-    const state = clock.current;
-    state.started = true;
-    cancelAnimationFrame(state.frame);
-    if (reducedMotion()) {
-      state.time = until;
-      setStage(stageAt(until, ends));
-      draw();
-      return;
-    }
-    Object.assign(state, { time: from, until, last: performance.now() });
-    const step = (now: number) => {
-      // A background tab pauses frames; the cap keeps the scene from jumping when it returns.
-      state.time = Math.min(state.until, state.time + Math.min(0.05, Math.max(0, now - state.last) / 1000));
-      state.last = now;
-      setStage(stageAt(state.time, ends));
-      draw();
-      if (state.time < state.until) state.frame = requestAnimationFrame(step);
-    };
-    // Just past the boundary, so the chosen step is marked at once.
-    state.time = from + 0.001;
-    state.frame = requestAnimationFrame(step);
-  }, [draw, ends]);
+  const { canvasRef, clock, stage, play } = useSceneClock(drawFrame, ends);
 
   const showStage = (index: number) => play(index ? ends[index - 1] : 0, ends[index]);
 
+  // Plays once, when the scene is actually on screen and no step has been chosen yet.
   useEffect(() => {
     const canvas = canvasRef.current;
-    const state = clock.current;
-    draw();
-    const stop = () => cancelAnimationFrame(state.frame);
-    if (!canvas || typeof ResizeObserver === "undefined" || typeof IntersectionObserver === "undefined") return stop;
-    const resize = new ResizeObserver(draw);
-    resize.observe(canvas);
-    // Plays once, when the scene is actually on screen and no step has been chosen yet.
+    if (!canvas || typeof IntersectionObserver === "undefined") return;
     const seen = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       seen.disconnect();
-      if (!reducedMotion() && !state.started) play(0, sceneEnd);
+      if (!reducedMotion() && !clock.current.started) play(0, sceneEnd);
     }, { threshold: 0.6 });
     seen.observe(canvas);
-    return () => {
-      resize.disconnect();
-      seen.disconnect();
-      stop();
-    };
-  }, [draw, play, sceneEnd]);
+    return () => seen.disconnect();
+  }, [canvasRef, clock, play, sceneEnd]);
 
   // Presentation remotes send PageUp and PageDown. The clock is read directly, so quick presses all count.
   const onKeyDown = (event: KeyboardEvent) => {
