@@ -67,6 +67,42 @@ class SpectrumResponse(BaseModel):
     reference_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class StressOverview(BaseModel):
+    """Lowest and highest signal in equal wavelength bins of the whole spectrum."""
+
+    wavelength_nm: list[float]
+    low: list[float]
+    high: list[float]
+
+
+class StressLens(BaseModel):
+    element: str
+    line_nm: float
+    reference_nm: list[float]
+    wavelength_nm: list[float]
+    intensity: list[float]
+
+
+class StressAnswer(BaseModel):
+    model_id: str
+    # Tells whether the published map was computed for a model trained on the same compositions.
+    training_split: str | None
+    detected: list[str]
+
+
+class StressResponse(BaseModel):
+    """Signals are relative to the highest clean peak, so that noise is seen growing."""
+
+    elements: list[str]
+    shift_nm: float
+    snr_db: float | None
+    seed: int
+    reference_source: str
+    overview: StressOverview
+    lenses: list[StressLens]
+    answers: list[StressAnswer]
+
+
 class SpectrumComparisonRequest(StrictModel):
     left_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     right_id: str = Field(pattern=r"^[a-f0-9]{32}$")

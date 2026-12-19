@@ -209,6 +209,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stress
+         * @description One known mixture spoiled by noise and a shift, with the answer of every ready model.
+         *
+         *     Nothing is stored: the same request always gives the same spectrum.
+         */
+        get: operations["stress_api_v1_stress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/predict": {
         parameters: {
             query?: never;
@@ -3160,6 +3182,61 @@ export interface components {
             quota_headroom_bytes?: number | null;
             disk: components["schemas"]["DiskUsageStatus"];
         };
+        /** StressAnswer */
+        StressAnswer: {
+            /** Model Id */
+            model_id: string;
+            /** Training Split */
+            training_split: string | null;
+            /** Detected */
+            detected: string[];
+        };
+        /** StressLens */
+        StressLens: {
+            /** Element */
+            element: string;
+            /** Line Nm */
+            line_nm: number;
+            /** Reference Nm */
+            reference_nm: number[];
+            /** Wavelength Nm */
+            wavelength_nm: number[];
+            /** Intensity */
+            intensity: number[];
+        };
+        /**
+         * StressOverview
+         * @description Lowest and highest signal in equal wavelength bins of the whole spectrum.
+         */
+        StressOverview: {
+            /** Wavelength Nm */
+            wavelength_nm: number[];
+            /** Low */
+            low: number[];
+            /** High */
+            high: number[];
+        };
+        /**
+         * StressResponse
+         * @description Signals are relative to the highest clean peak, so that noise is seen growing.
+         */
+        StressResponse: {
+            /** Elements */
+            elements: string[];
+            /** Shift Nm */
+            shift_nm: number;
+            /** Snr Db */
+            snr_db: number | null;
+            /** Seed */
+            seed: number;
+            /** Reference Source */
+            reference_source: string;
+            overview: components["schemas"]["StressOverview"];
+            /** Lenses */
+            lenses: components["schemas"]["StressLens"][];
+            /** Answers */
+            answers: components["schemas"]["StressAnswer"][];
+        };
         /** SubsetMetrics */
         SubsetMetrics: {
             /** Count */
@@ -4670,6 +4747,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient Storage */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stress_api_v1_stress_get: {
+        parameters: {
+            query: {
+                element: string[];
+                shift_nm?: number;
+                snr_db?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StressResponse"];
                 };
             };
             /** @description Bad Request */

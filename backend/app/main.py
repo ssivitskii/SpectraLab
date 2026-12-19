@@ -27,6 +27,7 @@ from app.api.routes import (
     quantitative,
     series,
     spectra,
+    stress,
     system,
     transfer,
 )
@@ -98,6 +99,7 @@ app.add_middleware(
 for router in (
     system.router,
     spectra.router,
+    stress.router,
     predict.router,
     plasma.router,
     quantitative.router,
