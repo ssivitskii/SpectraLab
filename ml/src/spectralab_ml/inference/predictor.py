@@ -95,6 +95,7 @@ class ModelRegistry:
                         "calibrated": manifest.calibrated,
                         "data_source": manifest.data_source,
                         "applicability": manifest.applicability,
+                        "split_hash": manifest.split_hash,
                         "unavailable_reason": None,
                         "diagnostic_code": None,
                     }

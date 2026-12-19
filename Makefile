@@ -24,8 +24,13 @@ line-model-robust:
 	$(RUN) python scripts/train_line_classifier.py --profile line_robust_v1
 line-model-trace-benchmark:
 	$(RUN) python scripts/benchmark_line_trace.py
+.PHONY: stress-map
+# Needs `make demo line-model line-model-robust` first.
+stress-map:
+	$(RUN) python scripts/benchmark_stress_map.py
+# Every recognition model learns from the same 144 compositions, so the «Сломай модель» page compares methods, not data.
 demo:
-	$(RUN) spectralab demo
+	$(RUN) spectralab demo --base-samples 144
 	$(RUN) python scripts/smoke.py
 api:
 	$(RUN) uvicorn app.main:app --host 127.0.0.1 --port 8000
