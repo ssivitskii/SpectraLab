@@ -12,7 +12,11 @@ if (import.meta.env.VITE_DEMO) {
   await installDemo(import.meta.env.VITE_DEMO);
 }
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  // The API usually runs on this computer, so a lost network must not pause requests.
+  defaultOptions: {
+    queries: { retry: 1, refetchOnWindowFocus: false, networkMode: "always" },
+    mutations: { networkMode: "always" },
+  },
 });
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
