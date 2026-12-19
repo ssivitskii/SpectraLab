@@ -267,7 +267,7 @@ export function drawLibsScene(context: CanvasRenderingContext2D, width: number, 
   }
 
   label("Лазер", sx + head * 0.8, laser + head * 0.75, MUTED, "left");
-  label("Образец", sx, sy + tilt + thick + text * 1.5);
+  label("Образец", sx, Math.min(sy + tilt + thick + text * 1.5, height - text * 0.4));
   label(wide ? "Дифракционная решётка" : "Решётка", grating.x, grating.y - size * (wide ? 0.28 : 0.42), MUTED);
   if (growth > 0.5 && time < 7) {
     context.globalAlpha = part(time, 2.6, 3.1) * (1 - part(time, 6.6, 7));
