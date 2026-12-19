@@ -1,0 +1,147 @@
+/* A projector page: one scene, one phrase. The same near-black as the 3D flight, so chapters do not flash. */
+/* <main> has its own width and padding in the app shell. */
+.show { position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; overflow: hidden; color: var(--ink); font-size: clamp(14px, 1.15vw, 22px); }
+/* Behind everything: the title leaves room for the drifting atoms, which live in the body. */
+:root:has(.show) { background: #05090c; }
+.show-bar { z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 16px 32px 10px; }
+.show-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.show-controls { display: flex; gap: 8px; }
+.show-bar button { min-height: 40px; border-color: rgb(228 237 241 / .2); background: rgb(5 9 12 / .55); color: var(--muted); font-size: 14px; }
+.show-bar button:hover { color: var(--ink); }
+.show-scene { position: relative; display: grid; min-width: 0; min-height: 0; padding: 0 32px; animation: show-in 600ms var(--ease-out) both; }
+/* The flight fills the window behind the words; an animated transform would tie "fixed" to this box. */
+.show[data-chapter="1"] .show-scene { position: static; animation: none; }
+.show .plasma-flight { z-index: -1; }
+/* The words stay readable over bright particles. */
+.show .plasma-flight::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(5 9 12 / .62) 45%, rgb(5 9 12 / .94) 88%); pointer-events: none; }
+/* The axis stays above the shade that keeps the words readable. */
+.show .flight-labels { z-index: 1; }
+.show .flight-labels strong { font-size: clamp(20px, 2vw, 36px); }
+.show .flight-labels span { font-size: clamp(13px, 1.1vw, 20px); }
+.show-canvas { display: block; width: 100%; height: 100%; min-height: 0; }
+.show-message { display: grid; place-content: center; justify-items: center; gap: 14px; }
+.show-title { align-self: end; width: min(100%, 1500px); }
+.show-title .spectral-hero figcaption { display: none; }
+.show-title .spectral-hero svg { max-height: 46vh; }
+
+.show-caption { z-index: 1; padding: 14px 32px 18px; pointer-events: none; }
+.show-caption > div { width: fit-content; min-height: 5.2em; animation: show-rise 600ms var(--ease-out) both; }
+.show-caption h1 { margin: 0; max-width: 24em; font-size: clamp(28px, 3.5vw, 68px); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+.show-caption p { margin: .5em 0 0; max-width: 62em; color: var(--muted); font-size: clamp(16px, 1.55vw, 30px); line-height: 1.4; }
+.show .flight-legend { font-size: inherit; }
+.show[data-chapter="0"] .show-caption h1 { font-size: clamp(38px, 6vw, 116px); }
+
+.show-footer { z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 28px; padding: 0 32px 18px; }
+.show-kind { grid-column: 1 / -1; margin: 0; color: var(--subtle); font-size: clamp(13px, 1vw, 19px); }
+.show-footer ol { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.show-footer li { flex: 1 1 0; min-width: 0; }
+.show-footer li button { display: grid; width: 100%; min-height: 44px; align-content: end; justify-content: stretch; gap: 8px; padding: 8px 0 4px; border: 0; background: none; color: var(--subtle); font-size: clamp(12px, .95vw, 18px); font-weight: 400; text-align: left; }
+.show-footer li button:hover, .show-footer li button[aria-current] { color: var(--ink); }
+.show-footer li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.show-footer li i { display: block; height: 4px; overflow: hidden; border-radius: 2px; background: rgb(228 237 241 / .16); }
+.show-footer li b { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 320ms var(--ease-out); }
+.show-turn { display: flex; align-items: center; gap: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.show-turn button { width: 44px; padding: 0; border-color: rgb(228 237 241 / .2); background: none; }
+.show-turn button:first-child .icon { transform: scaleX(-1); }
+
+/* Real sample: one scale for all oxides, so the width of an interval is honest. */
+.show-sample { --label: 5.4em; --numbers: 21em; align-self: center; width: 100%; max-width: 1640px; margin: 0 auto; }
+.show-sample ul { display: grid; gap: clamp(6px, 1.5vh, 20px); margin: 0; padding: 0; list-style: none; }
+.show-sample li { display: grid; grid-template-columns: var(--label) minmax(0, 1fr) calc(var(--numbers) / 2) calc(var(--numbers) / 2); align-items: center; font-size: clamp(16px, 1.5vw, 30px); font-variant-numeric: tabular-nums; animation: show-rise 500ms var(--ease-out) var(--delay) both; }
+.show-sample { font-size: clamp(16px, 1.5vw, 30px); }
+.show-sample small { display: inline; color: var(--subtle); font-size: .72em; }
+.show-track { position: relative; height: 1.6em; border-radius: 6px; background: rgb(228 237 241 / .05); }
+.show-track > * { position: absolute; top: 0; bottom: 0; }
+.show-track i { left: calc(var(--low) * 1.1%); width: calc((var(--high) - var(--low)) * 1.1%); border-radius: 6px; background: var(--accent); opacity: .24; transform-origin: left; animation: show-grow 800ms var(--ease-out) calc(var(--delay) + 150ms) both; }
+.show-track b { left: calc(var(--value) * 1.1%); width: .8em; height: .8em; margin: auto 0 auto -.4em; border-radius: 50%; background: var(--accent); }
+.show-track em { left: calc(var(--truth) * 1.1%); top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); animation: show-drop 500ms var(--ease-out) var(--delay) both; }
+.show-estimate, .show-passport { padding-left: 1em; white-space: nowrap; }
+.show-estimate { color: var(--accent); }
+.show-scale { position: relative; height: 1.5em; margin: 8px var(--numbers) 0 var(--label); color: var(--subtle); font-size: 1em; }
+.show-scale span { position: absolute; left: calc(var(--value) * 1.1%); font-size: .72em; transform: translateX(-.5em); white-space: nowrap; }
+.show-result { min-height: 1.6em; margin: .4em 0 0; }
+.show-result strong { color: var(--success); font-size: 1.3em; }
+
+/* «Сломай модель» without its controls. */
+.show-stress { display: grid; grid-template: "score signal" minmax(0, 1fr) "models models" auto / minmax(190px, 17vw) minmax(0, 1fr); gap: 12px 24px; min-height: 0; }
+.show-stress .stress-score { grid-area: score; align-self: center; margin: 0; color: var(--muted); font-size: clamp(16px, 1.4vw, 26px); line-height: 1.35; }
+.show-stress .stress-score strong { display: block; font-size: clamp(54px, 7vw, 130px); }
+.show-stress .stress-score strong span { font-size: .42em; }
+.show-stress .stress-score small { margin-top: .8em; color: var(--subtle); font-size: .8em; }
+.show-stress .panel { border-color: rgb(228 237 241 / .14); background: rgb(24 38 45 / .5); }
+.show-stress .panel.stress-signal { grid-area: signal; min-height: 0; overflow: hidden; padding: 12px 18px 14px; }
+.show-stress .stress-caption { display: none; }
+.show-stress .stress-overview { height: clamp(40px, 9vh, 110px); }
+.show-stress .stress-lenses { min-height: 0; }
+.show-stress .stress-lenses figure { min-height: 0; }
+.show-stress .stress-lenses svg { flex: 1 1 60px; min-height: 30px; height: 60px; }
+.show-stress .stress-lenses figcaption { font-size: clamp(13px, 1.05vw, 20px); }
+.show-stress .stress-lenses figcaption strong { font-size: 1.4em; }
+.show-stress .stress-models { grid-area: models; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; }
+.show-stress .panel.stress-model { gap: 8px; padding: 10px 12px; }
+.show-stress .panel.stress-model[data-state="broken"] { border-color: var(--danger); }
+.show-stress .stress-model h2 { font-size: clamp(13px, 1.1vw, 21px); }
+.show-stress .stress-verdict { font-size: clamp(13px, 1vw, 19px); }
+.show-stress .stress-chips > span { font-size: clamp(15px, 1.25vw, 24px); }
+.show-stress .stress-why { display: none; }
+.show-stress [data-state="absent"] .stress-why { display: block; overflow-wrap: anywhere; }
+
+.show-strengths { align-self: center; width: 100%; max-width: 1640px; margin: 0 auto; border-collapse: collapse; font-size: clamp(16px, 1.5vw, 30px); font-variant-numeric: tabular-nums; }
+.show-strengths :is(th, td) { padding: clamp(6px, 1.5vh, 20px) 18px clamp(6px, 1.5vh, 20px) 0; border: 0; background: none; font-weight: 400; text-align: left; white-space: nowrap; }
+.show-strengths thead th { color: var(--subtle); font-size: .78em; }
+.show-strengths td { width: 34%; }
+.show-strengths td span { display: inline-block; width: 62%; height: .8em; margin-right: .5em; overflow: hidden; border-radius: 4px; background: rgb(228 237 241 / .08); vertical-align: baseline; }
+.show-strengths td i { display: block; width: calc(var(--part) * 100%); height: 100%; background: var(--subtle); transform-origin: left; animation: show-grow 800ms var(--ease-out) var(--delay) both; }
+.show-strengths [data-best] { color: var(--accent); }
+.show-strengths [data-best] th { font-weight: 600; }
+.show-strengths [data-best] i { background: var(--accent); }
+
+.show-checks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(12px, 1.8vw, 36px); align-self: center; max-width: 1800px; margin: 0 auto; padding: 0; width: 100%; list-style: none; }
+.show-checks h2 { margin: 0; font-size: clamp(20px, 2.1vw, 42px); }
+.show-checks p { margin: 0; color: var(--muted); font-size: clamp(13px, 1.05vw, 21px); }
+.show-checks p strong { color: var(--ink); white-space: nowrap; }
+.show-checks .stress-verdict { margin-bottom: 10px; }
+.show-checks [data-state="right"] .stress-verdict { color: var(--success); }
+.show-checks [data-state="broken"] .stress-verdict { color: var(--warning); }
+.show-checks svg { display: block; width: 100%; overflow: visible; border-radius: 6px; background: rgb(228 237 241 / .05); }
+.show-checks line { stroke: var(--subtle); stroke-width: 1; stroke-dasharray: 3 3; }
+.show-checks circle { fill: var(--accent); fill-opacity: .75; animation: show-appear 400ms var(--ease-out) both; }
+.show-checks [data-state="broken"] circle { fill: var(--warning); }
+.show-checks .show-axis { display: flex; justify-content: space-between; margin: 4px 0 8px; color: var(--subtle); font-size: clamp(11px, .85vw, 17px); }
+
+.show-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 4vh, 60px) clamp(30px, 5vw, 110px); align-self: center; max-width: 1640px; margin: 0 auto; padding: 0; list-style: none; }
+.show-limits li { padding-top: 16px; border-top: 1px solid var(--border-strong); animation: show-rise 600ms var(--ease-out) var(--delay) both; }
+.show-limits h2 { margin: 0 0 .3em; font-size: clamp(22px, 2.3vw, 44px); }
+.show-limits p { margin: 0; color: var(--muted); font-size: clamp(16px, 1.5vw, 29px); line-height: 1.4; }
+
+@keyframes show-in { from { opacity: 0; } }
+@keyframes show-appear { from { opacity: 0; } }
+@keyframes show-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes show-drop { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes show-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .show :is(.show-scene, .show-caption > div, li, i, em, circle) { animation: none; } }
+
+/* A phone opens the same talk from the site: scenes scroll when they do not fit. */
+@media (max-width: 760px) {
+  .show-bar { padding: 10px 16px; }
+  .show-bar button:not(:last-child) { display: none; }
+  .show-scene { padding: 0 16px; overflow-y: auto; }
+  .show-caption { padding: 10px 16px; }
+  .show-footer { padding: 0 16px 12px; }
+  .show-footer li span { display: none; }
+  .show-sample { --label: 3.6em; --numbers: 0em; }
+  .show-sample li { grid-template-columns: var(--label) 1fr 1fr; row-gap: 4px; }
+  .show-sample li .show-track { grid-column: 2 / -1; }
+  .show-sample .show-estimate { grid-column: 2; }
+  .show-estimate, .show-passport { padding-left: 0; }
+  .show-stress { grid-template: "score" auto "signal" auto "models" auto / minmax(0, 1fr); align-content: start; }
+  .show-stress .panel.stress-signal { min-height: auto; overflow: visible; }
+  .show-stress .stress-lenses svg { flex: none; height: 110px; }
+  .show-stress .stress-models, .show-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .show-strengths { font-size: 13px; }
+  .show-strengths :is(th, td) { padding-right: 8px; white-space: normal; }
+  .show-strengths td { width: 32%; }
+  .show-strengths td span { display: block; width: 100%; }
+  .show-checks, .show-limits { align-self: start; }
+  .show-limits { grid-template-columns: 1fr; }
+}

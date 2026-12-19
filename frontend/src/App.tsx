@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useMatch } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api/client";
 import { Analysis } from "./pages/Analysis";
@@ -45,7 +45,16 @@ const sections = [...groups.flatMap((group) => group.items), ...service];
 const isDemo = Boolean(import.meta.env.VITE_DEMO);
 const REPOSITORY = "https://github.com/ssivitskii/SpectraLab";
 
+const Show = lazy(() => import("./pages/Show"));
+
 export function App() {
+  // The talk takes the whole window, without the menu and the status line.
+  return useMatch("/show")
+    ? <RouteErrorBoundary><Suspense fallback={null}><Show /></Suspense></RouteErrorBoundary>
+    : <Shell />;
+}
+
+function Shell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();

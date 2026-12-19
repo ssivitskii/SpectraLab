@@ -59,6 +59,9 @@ export function AnalysisWelcome({ onDemo, loading, disabled, error }: AnalysisWe
             {loading ? "Генерация примера…" : "Открыть пример H · Na · Fe"}
             <Icon name="arrowRight" size={18} />
           </button>
+          <Link className="button" to="/show" onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}>
+            <Icon name="projector" size={16} />Показ проекта
+          </Link>
           <button type="button" className="flight-open" aria-haspopup="dialog" onClick={() => setFlight(true)}>
             <Icon name="play" size={16} />Полёт в плазму
           </button>
