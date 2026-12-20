@@ -73,10 +73,17 @@ def test_dossier_generate_and_downloads(client):
     assert html_res.status_code == 200
     assert "text/html" in html_res.headers["content-type"]
     assert f'filename="{dossier_id}.html"' in html_res.headers["content-disposition"]
+    # The PLS oxides need the whole ChemCam range: the report states the reason.
+    for report in (html_res.text, data["markdown_report"]):
+        assert "не хватает диапазона спектра" in report
     html_text = html_res.text
     assert "<!DOCTYPE html>" in html_text
     assert f"Измерительное досье — {dossier_id}" in html_text
-    assert "Количественный анализ состава (Assay)" in html_text
+    assert "Состав: оксиды" in html_text
+    for text in (html_text, data["markdown_report"]):
+        # The reader sees words and symbols, not formula source or internal codes.
+        assert "$" not in text and "\\lambda" not in text
+        assert "in_domain" not in text and "out_of_domain" not in text
 
     assert plasma["stark"]["status_message"] in html_text
     assert plasma["temperature_message"] in html_text

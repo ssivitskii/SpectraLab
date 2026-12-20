@@ -111,7 +111,7 @@ class ModelRegistry:
                 AttributeError,
             ) as exc:
                 if model_id == "cnn-1d" and not cnn_available():
-                    code, reason = "optional_runtime_missing", "Установите optional extra cnn"
+                    code, reason = "optional_runtime_missing", "Не установлен PyTorch"
                 elif isinstance(exc, FileNotFoundError):
                     code, reason = "artifact_missing", "Модель ещё не обучена"
                 else:
@@ -306,7 +306,7 @@ class ModelRegistry:
                 else "Оценки не калиброваны и не являются вероятностями."
             ),
             (
-                "Линии сопоставлены с пиками в пределах 1 nm. "
+                "Линии сопоставлены с пиками в пределах 1 нм. "
                 "Это диагностика, а не доказанное объяснение решения модели."
             ),
             (

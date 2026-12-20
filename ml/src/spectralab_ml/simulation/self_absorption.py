@@ -429,7 +429,7 @@ def compute_cf_libs_inversion(
     # Sort by weight percent descending
     elem_results.sort(key=lambda x: x.weight_fraction_wt, reverse=True)
 
-    summary_parts = [f"{e.element}: {e.weight_fraction_wt:.1f} wt%" for e in elem_results]
+    summary_parts = [f"{e.element}: {e.weight_fraction_wt:.1f} мас.%" for e in elem_results]
     summary = (
         f"Относительные массовые доли среди обнаруженных нейтральных атомов при {temp:.0f} K: "
         + ", ".join(summary_parts)

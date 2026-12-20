@@ -31,6 +31,21 @@ def mcwhirter_label(value: bool | None) -> str:
     }[value]
 
 
+DOMAIN_LABELS = {
+    "in_domain": "в калибровке",
+    "near_boundary": "на границе калибровки",
+    "out_of_domain": "вне калибровки",
+    "below_lod": "ниже предела обнаружения",
+    "not_covered": "нет оценки: не хватает диапазона спектра",
+    "no_signal": "нет оценки: нет сигнала линий",
+    "insufficient_calibration": "нет оценки: мало образцов для интервала",
+}
+
+
+def domain_label(status: str) -> str:
+    return DOMAIN_LABELS.get(status, "нет оценки")
+
+
 def display_number(value: float | None, digits: int = 3) -> str:
     return "—" if value is None else f"{value:.{digits}f}"
 
@@ -113,7 +128,6 @@ class DossierStorage:
         provenance["assay_pls_sha256"] = regressor.pls_sha256
 
         # 5. Executive summary synthesis
-        elem_count = len(explain_report.detected_elements)
         t_val = plasma_summary["temperature_k"]
         t_err = plasma_summary["temperature_uncertainty_k"]
         te_str = (
@@ -139,11 +153,10 @@ class DossierStorage:
         )
 
         exec_summary = (
-            f"Комплексное досье спектрального измерения: обнаружено {elem_count} элементов "
-            f"({explain_report.summary}). "
+            f"{explain_report.summary} "
             f"Параметры плазмы: {te_str}{ne_str} ({lte_str}). "
             "Исследовательская калибровка ChemCam LANL. "
-            f"Сумма оценённых оксидов: {quant_mass} wt%. Уровень {confidence_level:.0%}."
+            f"Сумма оценённых оксидов: {quant_mass} мас.%. Уровень {confidence_level:.0%}."
             f"{failed_text}"
         )
 
@@ -151,7 +164,7 @@ class DossierStorage:
         quant_header = (
             f"**Модель:** `{quant_report.model_id}` | "
             f"**Доверие:** {confidence_level:.0%} | "
-            f"**Сумма оксидов:** {quant_mass} wt%"
+            f"**Сумма оксидов:** {quant_mass} мас.%"
         )
         elements_str = (
             ", ".join(explain_report.detected_elements)
@@ -173,22 +186,22 @@ class DossierStorage:
             exec_summary,
             "",
             "## 2. Физическое состояние плазмы (LTE)",
-            f"- **Электронная температура $T_e$:** {te_str}",
-            f"- **Электронная плотность $n_e$:** {density_text}",
+            f"- **Температура электронов Te:** {te_str}",
+            f"- **Плотность электронов ne:** {density_text}",
             f"- Hα: {density_message}",
             f"- **Критерий МакВиртера (LTE):** {lte_str}",
-            f"- **Коэффициент детерминации $R^2$ графика Больцмана:** "
+            f"- **Согласие точек с прямой Больцмана, R²:** "
             f"{display_number(plasma_summary['boltzmann_r_squared'], 4)}",
             f"- {plasma_summary['temperature_message']}",
             "",
             f"### CF-LIBS · температура по {cf_report.temperature_element}",
             cf_report.summary,
             "",
-            "## 3. Количественный состав (Assay)",
+            "## 3. Состав: оксиды",
             quant_header,
             "",
-            "| Оксид | Концентрация (wt%) | Доверительный интервал | Статус области (AD) | "
-            "Leverage $h(x)$ | Проверка на ChemCam |",
+            "| Оксид | Содержание (мас.%) | Доверительный интервал | Область применимости | "
+            "Отклонение h | Проверка на ChemCam |",
             "| :--- | :---: | :---: | :---: | :---: | :--- |",
         ]
         for pred in quant_report.predictions:
@@ -196,20 +209,20 @@ class DossierStorage:
                 f"| **{pred.species}** | {display_number(pred.value_wt_percent)} | "
                 f"[{display_number(pred.lower_wt_percent)} – "
                 f"{display_number(pred.upper_wt_percent)}] | "
-                f"`{pred.status}` | {display_number(pred.leverage, 2)} | "
+                f"{domain_label(pred.status)} | {display_number(pred.leverage, 2)} | "
                 f"{check_label(checks[pred.species])} |"
             )
 
         md_lines.extend(
             [
                 "",
-                "## 4. Спектральная атрибуция аналитических линий",
+                "## 4. Линии элементов",
                 f"- **Чистота спектра:** {explain_report.spectral_purity_score:.1%}",
                 f"- **Обнаруженные элементы:** {elements_str}",
                 f"- **Число обнаруженных спектральных наложений:** {explain_report.blend_count}",
                 "",
-                "| Линия (NIST) | $\\lambda_{vac}$ (нм) | $\\lambda_{meas}$ (нм) | Peak | "
-                "Фон | Net | SBR | Наложение |",
+                "| Линия (NIST) | λ в вакууме (нм) | λ измеренная (нм) | Пик | "
+                "Фон | Пик − фон | Сигнал/фон | Наложение |",
                 "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
             ]
         )
@@ -301,7 +314,7 @@ class DossierStorage:
                 f"<td style='font-weight:600;'>{p['species']}</td>"
                 f"<td>{display_number(val)}</td>"
                 f"<td>[{display_number(low)} – {display_number(high)}]</td>"
-                f"<td><span style='{badge_style}'>{st}</span></td>"
+                f"<td><span style='{badge_style}'>{domain_label(st)}</span></td>"
                 f"<td>{display_number(lev, 2)}</td>"
                 f"<td style='{check_style}'>{check_label(check)}</td>"
                 f"</tr>"
@@ -373,7 +386,7 @@ class DossierStorage:
         wl_str = f"{wl_range[0]:.2f} – {wl_range[1]:.2f} нм ({n_pts} точек)"
         purity_str = (
             f"<strong>Чистота спектра:</strong> {purity_val:.1%} | "
-            f"<strong>Бленды/наложения:</strong> {blend_num}"
+            f"<strong>Наложения линий:</strong> {blend_num}"
         )
         html = f"""<!DOCTYPE html>
 <html lang="ru">
@@ -397,24 +410,24 @@ class DossierStorage:
 
   <h2>2. Физическое состояние плазмы (LTE)</h2>
   <ul>
-    <li><strong>Электронная температура $T_e$:</strong> {temperature}</li>
+    <li><strong>Температура электронов T<sub>e</sub>:</strong> {temperature}</li>
     <li>{message}</li>
-    <li><strong>Плотность электронов $n_e$:</strong> {ne_val} {stark_message}</li>
+    <li><strong>Плотность электронов n<sub>e</sub>:</strong> {ne_val} {stark_message}</li>
     <li><strong>Критерий МакВиртера:</strong> {lte_txt}</li>
-    <li><strong>Коэффициент Больцмана $R^2$:</strong> {r2_text}</li>
+    <li><strong>Согласие точек с прямой Больцмана, R²:</strong> {r2_text}</li>
   </ul>
 
   {cf_section}
 
-  <h2>3. Количественный анализ состава (Assay)</h2>
+  <h2>3. Состав: оксиды</h2>
   <table>
     <thead>
       <tr>
         <th>Оксид</th>
-        <th>Массовая доля (wt%)</th>
-        <th>Конформный доверительный интервал</th>
+        <th>Содержание (мас.%)</th>
+        <th>Доверительный интервал</th>
         <th>Область применимости</th>
-        <th>Leverage $h(x)$</th>
+        <th>Отклонение h</th>
         <th>Проверка на ChemCam</th>
       </tr>
     </thead>
@@ -423,18 +436,18 @@ class DossierStorage:
     </tbody>
   </table>
 
-  <h2>4. Спектральная атрибуция аналитических линий NIST</h2>
+  <h2>4. Линии элементов по справочнику NIST</h2>
   <p>{purity_str}</p>
   <table>
     <thead>
       <tr>
         <th>Переход NIST</th>
-        <th>$\\lambda_{{vac}}$ (нм)</th>
-        <th>$\\lambda_{{meas}}$ (нм)</th>
+        <th>λ в вакууме (нм)</th>
+        <th>λ измеренная (нм)</th>
         <th>Пик</th>
         <th>Фон</th>
-        <th>Net</th>
-        <th>SBR</th>
+        <th>Пик − фон</th>
+        <th>Сигнал/фон</th>
         <th>Наложение</th>
       </tr>
     </thead>

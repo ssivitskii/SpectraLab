@@ -34,4 +34,4 @@ def check_code(check: tuple[bool, float] | None) -> str:
 def check_label(check: tuple[bool, float] | None) -> str:
     if check is None:
         return "—"
-    return f"{'пройдена' if check[0] else 'не пройдена'}, средняя ошибка {check[1]:.1f} wt%"
+    return f"{'пройдена' if check[0] else 'не пройдена'}, средняя ошибка {check[1]:.1f} мас.%"

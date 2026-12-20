@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from spectralab_ml.data.chemcam_measurements import read_chemcam_ccs
 
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = next((ROOT / "frontend/public/examples").glob("*.gz"))
+EXAMPLE = next((ROOT / "frontend/public/examples").glob("*_ccs.csv.gz"))
 
 
 @pytest.fixture
@@ -74,8 +74,8 @@ def test_dossier_exports_carry_the_check(client, spectrum):
             )
             for species in CHECKED_OXIDES
         }
-        assert "не пройдена, средняя ошибка 11.5 wt%" in rows["SiO2"]
-        assert "не пройдена, средняя ошибка 1.6 wt%" in rows["TiO2"]
+        assert "не пройдена, средняя ошибка 11.5 мас.%" in rows["SiO2"]
+        assert "не пройдена, средняя ошибка 1.6 мас.%" in rows["TiO2"]
         assert "не пройдена" not in rows["MgO"] and "пройдена" in rows["MgO"]
 
     checks = {
