@@ -152,6 +152,9 @@ async function walk(page: Page) {
 
   await page.goto("measured");
   await page.getByRole("button", { name: "Реальный образец" }).click();
+  await expect(page).toHaveURL(/measured\?prediction=/);
+  // After a reload the result can only come from the saved answer, so that one is recorded too.
+  await page.reload();
   await expect(page.getByTestId("measured-sample-note")).toContainText("SaA1");
 
   await page.goto("batch");
