@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { api, type PlasmaHeating } from "../api/client";
+import type { PlasmaHeating } from "../api/client";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
 import { PlasmaCloud } from "../components/PlasmaCloud";
 import { elementColor } from "../components/peakExamples";
 import { reducedMotion } from "../components/sceneClock";
 import { elementNames } from "../elementNames";
-import { ATOMS, bestAt, brightestLine, frameAt, glowColor, lostOf, particle, type HeatingFrame } from "../lib/heating";
+import { ATOMS, bestAt, heatingQuery, kelvins, particle, plasmaAt, type HeatingFrame } from "../lib/heating";
 import { spectralStops, wavelengthToCss } from "../lib/spectralColor";
 import "./Heating.css";
 
 const KELVIN_PER_SECOND = 700;
-const kelvins = (value: number) => `${Math.round(value).toLocaleString("ru")}\u00a0K`;
 const nm = (value: number) => `${Math.round(value)} нм`;
 // Violet and blue are too dark on graphite as they are.
 const lineColor = (value: number) => `color-mix(in srgb, ${wavelengthToCss(value)} 68%, white)`;
@@ -25,11 +24,7 @@ const times = (value: number) => {
 };
 
 export function Heating() {
-  const series = useQuery({
-    queryKey: ["plasmaHeating"],
-    queryFn: ({ signal }) => api.plasmaHeating({ signal }),
-    staleTime: Infinity,
-  });
+  const series = useQuery(heatingQuery);
   return (
     <div className="heat-page">
       <header className="page-title">
@@ -71,11 +66,7 @@ function Furnace({ data }: { data: PlasmaHeating }) {
   const atEnd = kelvin >= hottest;
   if (playing && atEnd) setPlaying(false);
 
-  const frame = useMemo(() => frameAt(data, kelvin), [data, kelvin]);
-  const color = useMemo(() => glowColor(data.wavelength_nm, frame.spectrum), [data, frame]);
-  const perKind = ATOMS / elements.length;
-  const lost = frame.ionized.reduce((sum, share) => sum + lostOf(share, perKind), 0);
-  const brightest = data.lines[brightestLine(data, frame.spectrum)];
+  const { frame, color, glow, lost, brightest } = useMemo(() => plasmaAt(data, kelvin), [data, kelvin]);
   const choose = (value: number) => { setPlaying(false); setKelvin(value); };
 
   return <>
@@ -96,9 +87,8 @@ function Furnace({ data }: { data: PlasmaHeating }) {
 
     <div className="heat-stage">
       <section className="panel heat-cloud" aria-label="Атомы в плазме">
-        <h2><b data-testid="heat-lost">{lost}</b> из {ATOMS} атомов {lost % 10 === 1 && lost !== 11 ? "потерял" : "потеряли"} электрон</h2>
-        <PlasmaCloud elements={elements} ionized={frame.ionized} kelvin={kelvin} color={color}
-          glow={Math.log(frame.brightness) / Math.log(data.brightness[data.brightness.length - 1])} />
+        <h2><Lost count={lost} /></h2>
+        <PlasmaCloud elements={elements} ionized={frame.ionized} kelvin={kelvin} color={color} glow={glow} />
         <ul className="heat-shares" aria-label="Доля атомов без электрона">
           {elements.map((element, index) => (
             <li key={element}><i style={{ background: elementColor(element) }} />{elementNames[element]} <b>{Math.round(100 * frame.ionized[index])}%</b></li>
@@ -106,7 +96,7 @@ function Furnace({ data }: { data: PlasmaHeating }) {
         </ul>
       </section>
       <section className="panel heat-spectrum" aria-label="Спектр при этой температуре">
-        <h2>Ярче всего светит {brightest.ion_stage > 1 ? "ион" : "атом"} {particle(brightest)}, {nm(brightest.wavelength_nm)}</h2>
+        <h2><Brightest line={brightest} /></h2>
         <Spectrum data={data} frame={frame} />
         <p className="heat-caption">Высота — корень из яркости, иначе слабых линий не видно. Самый высокий пик всегда достаёт до верха. {frame.brightness > 1.05
           ? `Света в этом диапазоне в ${times(frame.brightness)} больше, чем при ${kelvins(coldest)}.` : "Нагревайте: света станет больше."}</p>
@@ -143,9 +133,15 @@ function Furnace({ data }: { data: PlasmaHeating }) {
   </>;
 }
 
+export const Lost = ({ count }: { count: number }) =>
+  <><b data-testid="heat-lost">{count}</b> из {ATOMS} атомов {count % 10 === 1 && count !== 11 ? "потерял" : "потеряли"} электрон</>;
+
+export const Brightest = ({ line }: { line: PlasmaHeating["lines"][number] }) =>
+  <>Ярче всего светит {line.ion_stage > 1 ? "ион" : "атом"} {particle(line)}, {nm(line.wavelength_nm)}</>;
+
 const outline = (points: [number, number][]) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
 
-function Spectrum({ data, frame }: { data: PlasmaHeating; frame: HeatingFrame }) {
+export function Spectrum({ data, frame }: { data: PlasmaHeating; frame: HeatingFrame }) {
   const axis = data.wavelength_nm;
   const [from, to] = [axis[0], axis[axis.length - 1]];
   const x = (value: number) => (1000 * (value - from)) / (to - from);

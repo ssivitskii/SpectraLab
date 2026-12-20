@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import check from "../../../reports/chemcam_assay_external_v1/summary.json";
 import map from "../../../reports/model_stress_v1/summary.json";
-import { api, type PredictionAssembly, type StressResponse } from "../api/client";
+import { api, type PlasmaHeating, type PredictionAssembly, type StressResponse } from "../api/client";
 import { steps, stepFromAddress } from "../lib/show";
 import { holdsUpTo, type StressMap } from "../lib/stress";
 import Show from "../pages/Show";
@@ -38,6 +38,11 @@ beforeEach(() => {
   vi.spyOn(api, "generate").mockResolvedValue({ spectrum_id: "s" } as never);
   vi.spyOn(api, "predict").mockResolvedValue({ prediction_id: "p" } as never);
   vi.spyOn(api, "getAssembly").mockResolvedValue({ fit_quality: 0.87, wavelength_nm: [350, 800], signal: [0, 1], components: [] } as unknown as PredictionAssembly);
+  vi.spyOn(api, "plasmaHeating").mockResolvedValue({
+    elements: ["Na", "Ca"], temperatures_k: [4000, 7500, 11000], ionized: [[0, 0], [0.8, 0.6], [1, 1]], brightness: [1, 4, 12],
+    wavelength_nm: [393, 589], spectra: [[0, 1], [1, 0.25], [1, 0]],
+    lines: [{ element: "Na", ion_stage: 1, wavelength_nm: 589, brightness: [1, 0.5, 0] }, { element: "Ca", ion_stage: 2, wavelength_nm: 393, brightness: [0, 0.5, 1] }],
+  } as unknown as PlasmaHeating);
   vi.spyOn(api, "stress").mockImplementation(async (elements, shift, snr): Promise<StressResponse> => ({
     elements, shift_nm: shift, snr_db: snr, seed: 42, reference_source: "demo_fixture",
     overview: { wavelength_nm: [350, 800], low: [0, 0], high: [1, 1] },
@@ -86,6 +91,21 @@ it("jumps to a part, and the space bar then goes on from there", async () => {
   expect(title()).toContain("уехали на 1 нм");
   await waitFor(() => expect(screen.getByText("назвали состав верно", { exact: false })).toHaveTextContent("0 из 1"));
   expect(screen.getByText(/Сдвиг 1,0 нм/)).toBeVisible();
+});
+
+it("heats the same mixture with every press and cools it on the way back", async () => {
+  const user = userEvent.setup();
+  open();
+  await user.click(screen.getByRole("button", { name: "Нагрев" }));
+  expect(await screen.findByText(/Ярче всего светит атом Na, 589 нм/)).toBeVisible();
+  expect(screen.getByTestId("heat-lost")).toHaveTextContent(/^0$/);
+  await user.keyboard("{PageDown}");
+  expect(screen.getByText(/Ярче всего светит ион Ca⁺, 393 нм/)).toBeVisible();
+  expect(screen.getByTestId("heat-lost")).toHaveTextContent(/^70$/);
+  await user.keyboard("{PageDown}");
+  expect(screen.getByText(/^11.000.K$/)).toBeVisible();
+  await user.keyboard("{PageUp}{PageUp}");
+  expect(screen.getByText(/^4.000.K$/)).toBeVisible();
 });
 
 it("keeps the certified values hidden until the next press", async () => {

@@ -1,17 +1,21 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import type { PlasmaHeating } from "../api/client";
+import { Brightest, Lost, Spectrum } from "../pages/Heating";
 import { ModelCard, Signal } from "../pages/Stress";
 import { assayReportQuery, isAnswered, type AnsweredRow } from "../lib/assayReport";
 import { checkedOxides, oxideLabels, type CheckedOxide } from "../lib/assayValidation";
 import { assemblyEnds, drawAssembly } from "../lib/assemblyScene";
 import { drawLibsScene, STAGE_ENDS } from "../lib/libsScene";
+import { heatingQuery, kelvins, plasmaAt } from "../lib/heating";
 import { flightQuery } from "../lib/plasmaSample";
 import { realSample } from "../lib/realSample";
-import { assemblyQuery, mapQuery, mixture, places, strong } from "../lib/showQueries";
+import { assemblyQuery, mapQuery, mixture, places, strong, temperatures } from "../lib/showQueries";
 import { contestants, holdsUpTo, noises, shifts } from "../lib/stress";
 import { stressQuery } from "../lib/stressQuery";
 import { AtomField } from "./AtomField";
 import { ErrorNotice, Loading } from "./Feedback";
+import { PlasmaCloud } from "./PlasmaCloud";
 import { Flight } from "./PlasmaFlight";
 import { reducedMotion, useSceneClock, type SceneDraw } from "./sceneClock";
 import { SpectralHero } from "./SpectralHero";
@@ -49,6 +53,40 @@ function Drawn({ draw, ends, from, until, label }: { draw: SceneDraw; ends: read
 export function LinesScene({ at }: { at: number }) {
   return <Drawn draw={drawLibsScene} ends={STAGE_ENDS} from={STAGE_ENDS[at + 1]} until={STAGE_ENDS[at + 2]}
     label="Схема: решётка раскладывает свет плазмы на линии водорода, натрия и железа" />;
+}
+
+export function HeatingScene({ at }: { at: number }) {
+  const series = useQuery(heatingQuery);
+  return <Ready query={series}>{(data) => <Heated data={data} from={temperatures[Math.max(0, at - 1)]} goal={temperatures[at]} />}</Ready>;
+}
+
+/** A press of the remote sends the gas to the next temperature; a press back cools it. */
+function Heated({ data, from, goal }: { data: PlasmaHeating; from: number; goal: number }) {
+  const [kelvin, setKelvin] = useState(() => (reducedMotion() ? goal : from));
+  useEffect(() => {
+    if (reducedMotion()) return setKelvin(goal);
+    let last = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const move = Math.min(0.05, Math.max(0, now - last) / 1000) * 900;
+      last = now;
+      setKelvin((value) => (value < goal ? Math.min(goal, value + move) : Math.max(goal, value - move)));
+      frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [goal]);
+  const { frame, color, glow, lost, brightest } = useMemo(() => plasmaAt(data, kelvin), [data, kelvin]);
+  return (
+    <div className="show-heat">
+      <div>
+        <p><strong>{kelvins(kelvin)}</strong> <span><Lost count={lost} /></span></p>
+        <PlasmaCloud elements={data.elements} ionized={frame.ionized} kelvin={kelvin} color={color} glow={glow} />
+      </div>
+      <div>
+        <p><Brightest line={brightest} /></p>
+        <Spectrum data={data} frame={frame} />
+      </div>
+    </div>
+  );
 }
 
 export function AssemblyScene({ at }: { at: number }) {

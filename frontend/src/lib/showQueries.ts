@@ -22,6 +22,8 @@ export const mapQuery = {
 };
 
 export const mixture = samples[0];
+/** Temperatures of the steps about heating, K. */
+export const temperatures = [4000, 7500, 11000];
 /** Places of the sliders for the first three steps of the chapter. */
 export const places = [{ shift: 0, noise: 0 }, { shift: shifts.length - 1, noise: 0 }, { shift: 0, noise: 3 }];
 export const strong = noises[3];

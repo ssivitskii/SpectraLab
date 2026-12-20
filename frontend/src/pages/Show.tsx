@@ -2,8 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Icon, SpectrumMark } from "../components/Icon";
-import { AssemblyScene, CheckScene, FlightScene, LinesScene, SampleScene, StressScene, TitleScene } from "../components/ShowScenes";
+import { AssemblyScene, CheckScene, FlightScene, HeatingScene, LinesScene, SampleScene, StressScene, TitleScene } from "../components/ShowScenes";
 import { assayReportQuery } from "../lib/assayReport";
+import { heatingQuery } from "../lib/heating";
 import { sampleShares, flightQuery } from "../lib/plasmaSample";
 import { atomColors } from "../lib/plasmaData";
 import { chapters, chapterStart, stepFromAddress, steps } from "../lib/show";
@@ -37,7 +38,7 @@ export default function Show() {
   useEffect(() => {
     let wanted = true;
     void (async () => {
-      const queue = [flightQuery, assayReportQuery, mapQuery, assemblyQuery, ...stressPreload] as Parameters<typeof client.prefetchQuery>[0][];
+      const queue = [flightQuery, heatingQuery, assayReportQuery, mapQuery, assemblyQuery, ...stressPreload] as Parameters<typeof client.prefetchQuery>[0][];
       for (const query of queue) if (wanted) await client.prefetchQuery({ ...query, gcTime: Infinity });
     })();
     return () => { wanted = false; };
@@ -100,10 +101,11 @@ export default function Show() {
         {step.chapter === 0 && <TitleScene />}
         {step.chapter === 1 && <FlightScene at={step.at} caption={caption} />}
         {step.chapter === 2 && <LinesScene at={step.at} />}
-        {step.chapter === 3 && <AssemblyScene at={step.at} />}
-        {step.chapter === 4 && <SampleScene at={step.at} />}
-        {step.chapter === 5 && <StressScene at={step.at} />}
-        {step.chapter === 6 && <CheckScene at={step.at} />}
+        {step.chapter === 3 && <HeatingScene at={step.at} />}
+        {step.chapter === 4 && <AssemblyScene at={step.at} />}
+        {step.chapter === 5 && <SampleScene at={step.at} />}
+        {step.chapter === 6 && <StressScene at={step.at} />}
+        {step.chapter === 7 && <CheckScene at={step.at} />}
       </div>
 
       <div className="show-caption" aria-live="polite">

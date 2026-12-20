@@ -1,5 +1,11 @@
-import type { PlasmaHeating } from "../api/client";
+import { api, type PlasmaHeating } from "../api/client";
 import { wavelengthToRgb } from "./spectralColor";
+
+export const heatingQuery = {
+  queryKey: ["plasmaHeating"],
+  queryFn: ({ signal }: { signal: AbortSignal }) => api.plasmaHeating({ signal }),
+  staleTime: Infinity,
+};
 
 /** One temperature between the calculated ones: a straight line between the two neighbours. */
 export type HeatingFrame = {
@@ -24,6 +30,8 @@ export function frameAt(data: PlasmaHeating, kelvin: number): HeatingFrame {
     lines: data.lines.map((line) => between(line.brightness[next - 1], line.brightness[next])),
   };
 }
+
+export const kelvins = (value: number) => `${Math.round(value).toLocaleString("ru")}\u00a0K`;
 
 /** The scene shows a hundred atoms, so one atom is one percent. */
 export const ATOMS = 100;
@@ -53,4 +61,17 @@ export function glowColor(wavelengths: number[], spectrum: number[]): [number, n
   wavelengths.forEach((nm, index) => wavelengthToRgb(nm).forEach((channel, c) => { sum[c] += channel * spectrum[index]; }));
   const top = Math.max(...sum, 1e-9);
   return sum.map((value) => Math.round((255 * value) / top)) as [number, number, number];
+}
+
+/** Everything a picture of one temperature needs. */
+export function plasmaAt(data: PlasmaHeating, kelvin: number) {
+  const frame = frameAt(data, kelvin);
+  const perKind = ATOMS / data.elements.length;
+  return {
+    frame,
+    color: glowColor(data.wavelength_nm, frame.spectrum),
+    glow: Math.log(frame.brightness) / Math.log(data.brightness[data.brightness.length - 1]),
+    lost: frame.ionized.reduce((sum, share) => sum + lostOf(share, perKind), 0),
+    brightest: data.lines[brightestLine(data, frame.spectrum)],
+  };
 }

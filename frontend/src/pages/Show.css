@@ -44,6 +44,18 @@
 .show-turn button { width: 44px; padding: 0; border-color: rgb(228 237 241 / .2); background: none; }
 .show-turn button:first-child .icon { transform: scaleX(-1); }
 
+/* «Нагрей плазму» without its controls. */
+.show-heat { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 60px); min-height: 0; }
+.show-heat > div { display: flex; flex-direction: column; min-height: 0; }
+.show-heat > div > p { display: flex; align-items: center; gap: .8em; min-height: 2.6em; margin: 0; color: var(--muted); font-size: clamp(16px, 1.4vw, 26px); line-height: 1.2; }
+.show-heat p strong { color: var(--ink); font-size: 2em; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.show-heat p b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.show-heat canvas { display: block; flex: 1 1 0; width: 100%; min-height: 0; }
+.show-heat .heat-plot { min-height: 0; }
+.show-heat .heat-plot svg { flex: 1 1 0; min-height: 0; height: 0; background: rgb(228 237 241 / .05); }
+.show-heat .heat-marks { height: 1.7em; margin: 0; font-size: clamp(15px, 1.2vw, 24px); }
+.show-heat .heat-axis { font-size: clamp(13px, 1vw, 19px); }
+
 /* Real sample: one scale for all oxides, so the width of an interval is honest. */
 .show-sample { --label: 5.4em; --numbers: 21em; align-self: center; width: 100%; max-width: 1640px; margin: 0 auto; }
 .show-sample ul { display: grid; gap: clamp(6px, 1.5vh, 20px); margin: 0; padding: 0; list-style: none; }
@@ -129,6 +141,9 @@
   .show-caption { padding: 10px 16px; }
   .show-footer { padding: 0 16px 12px; }
   .show-footer li span { display: none; }
+  .show-heat { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; }
+  .show-heat canvas { flex: none; height: 230px; }
+  .show-heat .heat-plot svg { flex: none; height: 110px; }
   .show-sample { --label: 3.6em; --numbers: 0em; }
   .show-sample li { grid-template-columns: var(--label) 1fr 1fr; row-gap: 4px; }
   .show-sample li .show-track { grid-column: 2 / -1; }
