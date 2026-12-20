@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import type { StressResponse } from "../api/client";
 import { ErrorNotice, Loading } from "../components/Feedback";
 import { Icon } from "../components/Icon";
+import { reducedMotion } from "../components/sceneClock";
 import { elementNames } from "../elementNames";
 import { contestants, holdsUpTo, noises, samples, shifts, TRAINED_NOISE, verdict, type StressMap } from "../lib/stress";
 import { loadStressMap } from "../lib/stressMap";
@@ -231,7 +232,7 @@ export function ModelCard({ id, truth, found, children }: { id: string; truth: s
   const before = useRef(broken);
   useEffect(() => {
     // Only the moment of breaking shakes, not every later step of the slider.
-    if (broken && !before.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (broken && !before.current && !reducedMotion())
       card.current?.animate?.(
         [0, -5, 4, -3, 2, 0].map((offset) => ({ transform: `translateX(${offset}px)` })), { duration: 320, easing: "ease-out" });
     before.current = broken;
