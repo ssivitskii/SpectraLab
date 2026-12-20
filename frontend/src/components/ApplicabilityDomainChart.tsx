@@ -6,23 +6,11 @@ import { Chart } from "./Chart";
 import { chartColors, photonChartLayout } from "./chartTheme";
 import { Icon } from "./Icon";
 import { Loading } from "./Feedback";
+import { domainStatus } from "../lib/assayValidation";
 import "./research-cards.css";
 
 // Photon state tokens (chartColors has no state roles): --success, --warning, --danger.
 const stateColors = { success: "#97d9bb", warning: "#edc485", danger: "#f2a5a5" } as const;
-
-function getStatusBadge(status: ApplicabilitySpaceResponse["status"]) {
-  switch (status) {
-    case "in_domain":
-      return <span className="badge badge-success">Внутри области (AD)</span>;
-    case "near_boundary":
-      return <span className="badge badge-warning">Граница AD (95%)</span>;
-    case "out_of_domain":
-      return <span className="badge badge-danger">Экстраполяция (OOD)</span>;
-    default:
-      return <span className="badge">{status}</span>;
-  }
-}
 
 export function ApplicabilityDomainChart({
   spectrumId,
@@ -169,7 +157,7 @@ export function ApplicabilityDomainChart({
       hoverinfo: "text",
       hovertext: [
         `Текущий образец<br>` +
-          `Статус: ${data.status}<br>` +
+          `${domainStatus(data.status).label}<br>` +
           `PC1: ${data.sample_pc1.toFixed(2)}<br>` +
           `PC2: ${data.sample_pc2.toFixed(2)}<br>` +
           `T²: ${data.t_squared.toFixed(2)} (порог 95%: ${data.t_squared_limit_95.toFixed(2)})<br>` +
@@ -213,29 +201,29 @@ export function ApplicabilityDomainChart({
         <div className="module-title">
           <Icon name="search" className="icon-accent" />
           <div>
-            <h4>Пространство применимости (PCA & Hotelling T²)</h4>
+            <h4>Похож ли образец на калибровочные</h4>
             <span className="module-subtitle">
-              Многомерный хемометрический контроль экстраполяции и ортогональных Q-невязок
+              Каждая точка — спектр, сжатый до двух главных компонент (PCA). За пределами пунктира оценка состава ненадёжна.
             </span>
           </div>
         </div>
 
         {data && (
           <div className="cluster">
-            {getStatusBadge(data.status)}
+            <span className={`badge ${domainStatus(data.status).badge}`}>{domainStatus(data.status).label}</span>
           </div>
         )}
       </div>
 
       {query.isLoading && (
         <div className="center-state">
-          <Loading>Построение хемометрической проекции...</Loading>
+          <Loading>Сравниваем образец с калибровочными…</Loading>
         </div>
       )}
 
       {query.isError && (
         <div className="notice notice-error">
-          <span>Не удалось построить пространство применимости.</span> {query.error instanceof Error && query.error.message}
+          <span>Не удалось сравнить образец с калибровочными.</span> {query.error instanceof Error && query.error.message}
         </div>
       )}
 
@@ -244,7 +232,7 @@ export function ApplicabilityDomainChart({
           <div className="metric-grid">
             <div className="metric-box">
               <div className="metric-label">
-                Hotelling T² (порог 95%)
+                Расстояние T² (порог 95%)
               </div>
               <div className="metric-value metric-value-sm">
                 {data.t_squared.toFixed(2)}{" "}
@@ -256,7 +244,7 @@ export function ApplicabilityDomainChart({
 
             <div className="metric-box">
               <div className="metric-label">
-                Q-residual (порог 95%)
+                Необъяснённый остаток Q (порог 95%)
               </div>
               <div className="metric-value metric-value-sm">
                 {data.q_residual.toFixed(2)}{" "}
@@ -268,7 +256,7 @@ export function ApplicabilityDomainChart({
 
             <div className="metric-box">
               <div className="metric-label">
-                Координаты проекции
+                Положение на графике
               </div>
               <div className="metric-value metric-value-sm">
                 PC1: {data.sample_pc1.toFixed(2)}, PC2: {data.sample_pc2.toFixed(2)}
@@ -287,7 +275,7 @@ export function ApplicabilityDomainChart({
                 onClick={() => setShowContributions(!showContributions)}
               >
                 <span className="inset-heading">
-                  Вклад спектральных линий в невязку (Influence decomposition)
+                  Какие линии отличают образец
                 </span>
                 <span className="icon-accent text-small">
                   {showContributions ? "Скрыть" : "Показать"}
@@ -301,7 +289,7 @@ export function ApplicabilityDomainChart({
                       <div>
                         <strong>{c.species}</strong> ({c.line_wl_nm.toFixed(2)} нм)
                         <div className="metric-note">
-                          {c.deviation_direction === "high" ? "Превышение нормы" : "Ниже нормы"}
+                          {c.deviation_direction === "high" ? "Ярче, чем в калибровке" : "Слабее, чем в калибровке"}
                         </div>
                       </div>
                       <span className={c.contribution_percent > 30 ? "status-danger" : undefined}>

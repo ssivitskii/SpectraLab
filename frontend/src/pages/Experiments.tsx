@@ -22,7 +22,7 @@ const metricNames = {
   macro_f1: "macro-F1",
   exact_match_accuracy: "Exact match",
   hamming_loss: "Hamming loss",
-  inference_ms_per_spectrum: "Время, ms/спектр",
+  inference_ms_per_spectrum: "Время, мс/спектр",
 };
 type Metric = keyof typeof metricNames;
 type Subset = "all" | "single" | "mixture";
@@ -31,6 +31,13 @@ const protocolNames: Record<string, string> = {
   controlled_sweep: "Устойчивость к условиям",
   unseen_combinations: "Новые сочетания элементов",
 };
+const runStatuses: Record<string, string> = {
+  completed: "Завершён",
+  running: "Выполняется",
+  failed: "Ошибка",
+  incomplete: "Не завершён",
+};
+const runStatus = (status: string) => runStatuses[status] ?? status;
 const runTitle = (run: Pick<Experiment, "artifact_type" | "protocol">) =>
   `${run.artifact_type === "experiment_series" ? "Серия" : "Прогон"} · ${
     protocolNames[run.protocol] ?? "Исследование"
@@ -249,7 +256,7 @@ export function Experiments() {
             }}>
               <option value="">Все статусы</option>
               {["completed", "running", "failed", "incomplete"].map((value) => (
-                <option key={value}>{value}</option>
+                <option key={value} value={value}>{runStatus(value)}</option>
               ))}
             </select>
           </label>
@@ -344,7 +351,7 @@ export function Experiments() {
                             <strong>{runTitle(item)}</strong>
                             <small>
                               {runDate(item.created_at)} ·{" "}
-                              {item.status}
+                              {runStatus(item.status)}
                             </small>
                           </button>
                           {id && id !== item.run_id && (
@@ -521,7 +528,7 @@ function RunDetail({
           {runTitle(run)}
         </h2>
         <span className="tag" data-status={run.status}>
-          {run.status}
+          {runStatus(run.status)}
         </span>
       </div>
       <p className="muted">{runDate(run.created_at)}</p>
@@ -663,7 +670,7 @@ function RunDetail({
                           "—"
                         )}
                       </td>
-                      <td>{item.status}</td>
+                      <td>{runStatus(item.status)}</td>
                       <td>
                         {item.error
                           ? typeof item.error === "string"

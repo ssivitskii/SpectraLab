@@ -15,14 +15,14 @@ import { elementNames } from "../elementNames";
 import { ElementBarcode } from "../components/ElementBarcode";
 import { EmissionGlyph } from "../components/EmissionGlyph";
 const controls = [
-  ["instrumental_fwhm_nm", "Аппаратная FWHM, nm", 0.001, undefined, 0.001],
-  ["sampling_step_nm", "Шаг дискретизации, nm", undefined, undefined, 0.001],
-  ["snr_db", "SNR, dB", undefined, undefined, 1],
+  ["instrumental_fwhm_nm", "Ширина линии прибора, нм", 0.001, undefined, 0.001],
+  ["sampling_step_nm", "Шаг по длине волны, нм", undefined, undefined, 0.001],
+  ["snr_db", "Сигнал/шум, дБ", undefined, undefined, 1],
   ["background_level", "Уровень фона", undefined, undefined, 0.01],
-  ["background_slope", "Наклон фона / nm", undefined, undefined, 0.001],
-  ["calibration_shift_nm", "Сдвиг калибровки, nm", undefined, undefined, 0.01],
-  ["amplitude_variation", "Вариация амплитуд", 0, undefined, 0.01],
-  ["seed", "Random seed", undefined, undefined, 1],
+  ["background_slope", "Наклон фона на 1 нм", undefined, undefined, 0.001],
+  ["calibration_shift_nm", "Сдвиг шкалы, нм", undefined, undefined, 0.01],
+  ["amplitude_variation", "Разброс высоты линий", 0, undefined, 0.01],
+  ["seed", "Номер случайного шума", undefined, undefined, 1],
 ] as const;
 type Params = Record<(typeof controls)[number][0], number>;
 type Physics = Pick<
@@ -61,8 +61,7 @@ export function Generator() {
           <span className="tag">
             {capabilities.data.spectrum.wavelength_start_nm}–
             {capabilities.data.spectrum.wavelength_end_nm}{" "}
-            {capabilities.data.spectrum.units} ·{" "}
-            {capabilities.data.spectrum.wavelength_medium}
+            нм · вакуум
           </span>
         )}
       </header>
@@ -178,7 +177,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
       setClean(value.clean);
       setPresetError(null);
       setPresetMessage(
-        "Параметры восстановлены. Сгенерируйте спектр с тем же seed.",
+        "Параметры восстановлены. Сгенерируйте спектр с тем же номером шума.",
       );
     } catch (error) {
       setPresetError(
@@ -365,7 +364,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
             </label>
             {physics.profile === "voigt" && (
               <label>
-                Лоренцева FWHM, nm
+                Лоренцева ширина, нм
                 <input
                   type="number"
                   min="0"
@@ -416,7 +415,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
                   />
                 </label>
                 <label>
-                  Шум считывания, std
+                  Шум считывания (СКО)
                   <input
                     type="number"
                     min="0"
@@ -432,8 +431,7 @@ function GeneratorForm({ capability }: { capability: Capabilities; }) {
                   />
                 </label>
                 <p className="muted">
-                  Poisson/read noise задаётся масштабом фотонов и шумом
-                  считывания.
+                  Этот шум задаётся масштабом фотонов и шумом считывания.
                 </p>
               </>
             )}

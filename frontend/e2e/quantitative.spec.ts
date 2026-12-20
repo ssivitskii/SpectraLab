@@ -25,7 +25,7 @@ test("Quantitative assay card displays oxide predictions, conformal intervals an
   await expect(assayCard).toBeVisible();
   await expect(
     assayCard.getByRole("heading", {
-      name: "Количественный анализ (Assay & Конформные интервалы)",
+      name: "Состав образца: оксиды",
     }),
   ).toBeVisible();
 
@@ -34,7 +34,7 @@ test("Quantitative assay card displays oxide predictions, conformal intervals an
   await expect(assayCard.getByTestId("oxide-card-MgO")).toBeVisible();
 
   // Total detected mass summary
-  await expect(assayCard.getByText("Сумма определенных оксидов:")).toBeVisible();
+  await expect(assayCard.getByText("Сумма оценённых оксидов:")).toBeVisible();
 
   // Verify changing confidence level to 99% triggers API request
   const predictRequestPromise = page.waitForResponse(
@@ -55,7 +55,7 @@ test("Quantitative assay card displays oxide predictions, conformal intervals an
   // Toggle table view
   const toggleBtn = assayCard.getByTestId("toggle-table-btn");
   await toggleBtn.click();
-  await expect(assayCard.getByText("Оценка (wt%)")).toBeVisible();
-  await expect(assayCard.getByText("Leverage h(x)")).toBeVisible();
+  await expect(assayCard.getByText("Оценка (мас.%)")).toBeVisible();
+  await expect(assayCard.getByText("Отклонение h", { exact: true })).toBeVisible();
 });
 

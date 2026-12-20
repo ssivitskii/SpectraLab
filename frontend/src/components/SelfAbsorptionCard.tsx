@@ -14,7 +14,7 @@ function getDoubletStatusBadge(status: DoubletAbsorptionDto["status"]) {
     case "absorbed":
       return <span className="badge badge-warning">Самопоглощение (τ₀ ≥ 0.2)</span>;
     case "thin":
-      return <span className="badge badge-success">Оптически тонкий</span>;
+      return <span className="badge badge-success">Поглощение слабое</span>;
     case "not_detected":
       return <span className="badge">Не обнаружен</span>;
     case "not_covered":
@@ -101,7 +101,7 @@ export function SelfAbsorptionCard({
   return (
     <section className="absorption-panel" data-testid="self-absorption-card">
       <header className="diagnostics-header">
-        <h3>Оптическая толщина и CF-LIBS (LTE)</h3>
+        <h3>Самопоглощение и состав без калибровки</h3>
         {saData?.mean_self_absorption_factor != null && (
           <span className="tag">Среднее пропускание · {(100 * saData.mean_self_absorption_factor).toFixed(1)}%</span>
         )}
@@ -118,8 +118,8 @@ export function SelfAbsorptionCard({
                 {getDoubletStatusBadge(d.status)}
                 {d.observed_ratio != null && <dl className="doublet-values">
                   <div><dt>Измеренное отношение</dt><dd>{d.observed_ratio.toFixed(2)}</dd></div>
-                  <div><dt>Тонкий предел</dt><dd>{d.theoretical_ratio.toFixed(2)}</dd></div>
-                  {d.tau_line1 != null && <div><dt>Толщина τ₀</dt><dd>{d.tau_line1.toFixed(3)}</dd></div>}
+                  <div><dt>Без поглощения было бы</dt><dd>{d.theoretical_ratio.toFixed(2)}</dd></div>
+                  {d.tau_line1 != null && <div><dt>Оптическая толщина τ₀</dt><dd>{d.tau_line1.toFixed(3)}</dd></div>}
                   {d.sa_factor_line1 != null && <div><dt>Пропускание</dt><dd>{(d.sa_factor_line1 * 100).toFixed(1)}%</dd></div>}
                   {d.line1_i_corrected != null && d.line1_i_obs != null && (
                     <div><dt>Поправка I → I₀</dt><dd>{d.line1_i_obs.toFixed(2)} → {d.line1_i_corrected.toFixed(2)}</dd></div>
@@ -136,7 +136,7 @@ export function SelfAbsorptionCard({
         </>
       )}
       <div className="cf-results">
-        <h4>Бескалибровочный элементный состав (CF-LIBS)</h4>
+        <h4>Доли элементов без калибровки (CF-LIBS)</h4>
         {cfLibsQuery.isLoading && <Loading>Расчёт долей нейтральных атомов…</Loading>}
         {cfLibsQuery.isError && <p className="notice error" role="alert">Ошибка расчёта CF-LIBS.</p>}
         {cfData && <>

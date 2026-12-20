@@ -130,11 +130,11 @@ describe("SelfAbsorptionCard", () => {
     });
     expect(screen.getByText("Самопоглощение (τ₀ ≥ 0.2)")).toBeInTheDocument();
     expect(screen.getByText("Ca II 393.48 / 396.96 нм")).toBeInTheDocument();
-    expect(screen.getByText("Оптически тонкий")).toBeInTheDocument();
+    expect(screen.getByText("Поглощение слабое")).toBeInTheDocument();
     expect(screen.getByText("Не обнаружен")).toBeInTheDocument();
 
     // CF-LIBS elements
-    expect(screen.getByText("Бескалибровочный элементный состав (CF-LIBS)")).toBeInTheDocument();
+    expect(screen.getByText("Доли элементов без калибровки (CF-LIBS)")).toBeInTheDocument();
     expect(screen.getByText("42.1%")).toBeInTheDocument();
     expect(screen.getByText("57.9%")).toBeInTheDocument();
   });

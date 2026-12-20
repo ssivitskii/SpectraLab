@@ -126,7 +126,7 @@ describe("DossierModal", () => {
 
     expect(screen.getByText("50.0%")).toBeInTheDocument(); // purity
     expect(screen.getByText("9500 K")).toBeInTheDocument(); // Te
-    expect(screen.getByText("26.70 wt%")).toBeInTheDocument(); // mass
+    expect(screen.getByText("26.70 мас.%")).toBeInTheDocument(); // mass
   });
 
   it("switches tabs between lines, assay and markdown protocol", async () => {
@@ -136,7 +136,7 @@ describe("DossierModal", () => {
     await waitFor(() => expect(screen.getByText("Fe I 373.59")).toBeInTheDocument());
 
     // Switch to Assay tab
-    const assayTab = screen.getByRole("button", { name: /Оксидный состав/i });
+    const assayTab = screen.getByRole("button", { name: "Состав: оксиды" });
     await user.click(assayTab);
     expect(screen.getByText("FeOT")).toBeInTheDocument();
     expect(screen.getByText("18.500")).toBeInTheDocument();
@@ -158,8 +158,8 @@ describe("DossierModal", () => {
     vi.spyOn(api, "dossierGenerate").mockResolvedValue({ ...mockDossier, quantitative });
     render(<DossierModal isOpen={true} onClose={vi.fn()} spectrumId="test" />);
 
-    await user.click(await screen.findByRole("button", { name: /Оксидный состав/i }));
-    expect(screen.getByRole("row", { name: /SiO2/ })).toHaveTextContent("Проверка на ChemCam не пройдена, средняя ошибка 11.5 wt%");
+    await user.click(await screen.findByRole("button", { name: "Состав: оксиды" }));
+    expect(screen.getByRole("row", { name: /SiO2/ })).toHaveTextContent("Проверка на ChemCam не пройдена, средняя ошибка 11.5 мас.%");
     expect(screen.getByRole("row", { name: /FeOT/ })).toHaveTextContent("Проверка на ChemCam пройдена");
     expect(screen.getByRole("row", { name: /TiO2/ })).not.toHaveTextContent("Проверка");
   });

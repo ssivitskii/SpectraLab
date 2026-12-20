@@ -25,7 +25,7 @@ test("Self-absorption and CF-LIBS card displays doublet optical depth and CF-LIB
   await expect(card).toBeVisible();
   await expect(
     card.getByRole("heading", {
-      name: "Оптическая толщина и CF-LIBS (LTE)",
+      name: "Самопоглощение и состав без калибровки",
     }),
   ).toBeVisible();
 
@@ -35,7 +35,7 @@ test("Self-absorption and CF-LIBS card displays doublet optical depth and CF-LIB
 
   // CF-LIBS section
   await expect(
-    card.getByText("Бескалибровочный элементный состав (CF-LIBS)"),
+    card.getByText("Доли элементов без калибровки (CF-LIBS)"),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Плазма", exact: true }).click();

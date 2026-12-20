@@ -111,7 +111,7 @@ describe("QuantitativeAssayCard", () => {
     );
 
     expect(
-      screen.getByText("Количественный анализ (Assay & Конформные интервалы)"),
+      screen.getByText("Состав образца: оксиды"),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -119,12 +119,12 @@ describe("QuantitativeAssayCard", () => {
     });
 
     // Check FeOT details
-    expect(screen.getByText("18.42 wt%")).toBeInTheDocument();
+    expect(screen.getByText("18.42 мас.%")).toBeInTheDocument();
     expect(screen.getByText("(184 200 ppm)")).toBeInTheDocument();
-    expect(screen.getByText("[15.20 — 21.64] wt%")).toBeInTheDocument();
+    expect(screen.getByText("[15.20 — 21.64] мас.%")).toBeInTheDocument();
 
     // Check total detected mass
-    expect(screen.getByText("74.35 wt%")).toBeInTheDocument();
+    expect(screen.getByText("74.35 мас.%")).toBeInTheDocument();
 
     // Check applicability summary
     expect(
@@ -169,19 +169,19 @@ describe("QuantitativeAssayCard", () => {
     });
 
     // Initially table is hidden
-    expect(screen.queryByText("Оценка (wt%)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Оценка (мас.%)")).not.toBeInTheDocument();
 
     // Click toggle button
     await userEvent.click(screen.getByTestId("toggle-table-btn"));
 
     // Now table headers and rows are visible
-    expect(screen.getByText("Оценка (wt%)")).toBeInTheDocument();
-    expect(screen.getByText("Leverage h(x)")).toBeInTheDocument();
-    expect(screen.getByText("Статус AD")).toBeInTheDocument();
+    expect(screen.getByText("Оценка (мас.%)")).toBeInTheDocument();
+    expect(screen.getByText("Отклонение h")).toBeInTheDocument();
+    expect(screen.getByText("Область применимости")).toBeInTheDocument();
 
     // Click again to hide
     await userEvent.click(screen.getByTestId("toggle-table-btn"));
-    expect(screen.queryByText("Оценка (wt%)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Оценка (мас.%)")).not.toBeInTheDocument();
   });
 
   it("displays below_lod and out_of_domain badges correctly", async () => {
@@ -194,17 +194,17 @@ describe("QuantitativeAssayCard", () => {
     });
 
     // Below LOD
-    expect(screen.getByText("< 0.04 wt%")).toBeInTheDocument();
-    expect(screen.getByText("< LOD")).toBeInTheDocument();
+    expect(screen.getByText("< 0.04 мас.%")).toBeInTheDocument();
+    expect(screen.getByText("Ниже предела обнаружения")).toBeInTheDocument();
 
     // Out of domain
-    expect(screen.getByText("Экстраполяция (OOD)")).toBeInTheDocument();
+    expect(screen.getByText("Вне калибровки")).toBeInTheDocument();
     expect(
       screen.getByText("Образец вне калибровочной области (OOD, высокий leverage)"),
     ).toBeInTheDocument();
 
     // Near boundary
-    expect(screen.getByText("Граница AD")).toBeInTheDocument();
+    expect(screen.getByText("На границе калибровки")).toBeInTheDocument();
   });
 
   it("handles error state gracefully", async () => {
@@ -231,10 +231,10 @@ describe("QuantitativeAssayCard", () => {
     renderWithClient(<QuantitativeAssayCard spectrumId="demo-spec-id" />);
 
     expect(await screen.findByTestId("oxide-card-MgO")).toHaveTextContent(
-      "Проверка на ChemCam пройдена, средняя ошибка 1.9 wt%",
+      "Проверка на ChemCam пройдена, средняя ошибка 1.9 мас.%",
     );
     expect(screen.getByTestId("oxide-card-SiO2")).toHaveTextContent(
-      "Проверка на ChemCam не пройдена, средняя ошибка 11.5 wt%",
+      "Проверка на ChemCam не пройдена, средняя ошибка 11.5 мас.%",
     );
     expect(screen.getByRole("link", { name: "Результаты и график" })).toHaveAttribute(
       "href",
@@ -248,7 +248,7 @@ describe("QuantitativeAssayCard", () => {
       <QuantitativeAssayCard spectrumId="demo-spec-id"
         certified={{ name: "SaA1", composition: { FeOT: 30, MgO: 8 } }} />,
     );
-    expect(await screen.findByTestId("oxide-card-FeOT")).toHaveTextContent("Паспорт: 30.00 wt%, вне интервала");
+    expect(await screen.findByTestId("oxide-card-FeOT")).toHaveTextContent("Паспорт: 30.00 мас.%, вне интервала");
     expect(screen.getByText(/известный состав стандарта SaA1/)).toBeInTheDocument();
     expect(screen.getByTestId("oxide-card-CaO")).not.toHaveTextContent("Паспорт");
   });

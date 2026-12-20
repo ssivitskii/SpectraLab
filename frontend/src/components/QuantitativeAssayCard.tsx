@@ -9,7 +9,7 @@ import {
 import { ApplicabilityDomainChart } from "./ApplicabilityDomainChart";
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
-import { assayCheck, oxideLabels } from "../lib/assayValidation";
+import { assayCheck, domainStatus, oxideLabels } from "../lib/assayValidation";
 import { OxideCheck } from "./OxideCheck";
 import type { CertifiedSample } from "../lib/realSample";
 import "./research-cards.css";
@@ -23,22 +23,8 @@ function formatSpeciesName(species: string): string {
 }
 
 function getStatusBadge(status: QuantitativePredictionDto["status"]) {
-  switch (status) {
-    case "in_domain":
-      return <span className="badge badge-success">В калибровке</span>;
-    case "near_boundary":
-      return <span className="badge badge-warning">Граница AD</span>;
-    case "out_of_domain":
-      return <span className="badge badge-danger">Экстраполяция (OOD)</span>;
-    case "no_signal":
-    case "not_covered":
-    case "insufficient_calibration":
-      return <span className="badge">Оценка недоступна</span>;
-    case "below_lod":
-      return <span className="badge">&lt; LOD</span>;
-    default:
-      return <span className="badge">{status}</span>;
-  }
+  const { label, badge } = domainStatus(status);
+  return <span className={`badge ${badge}`}>{label}</span>;
 }
 
 export function QuantitativeAssayCard({
@@ -105,10 +91,10 @@ export function QuantitativeAssayCard({
           <Icon name="flask" size={20} className="icon-accent" />
           <div>
             <h3>
-              Количественный анализ (Assay & Конформные интервалы)
+              Состав образца: оксиды
             </h3>
             <span className="module-subtitle">
-              Модель v4 по измерениям ChemCam LANL: PLS по всему спектру для SiO₂, Al₂O₃ и MgO, Ridge по линиям для FeOT, CaO и TiO₂. Проверяются покрытие линий и область применимости.
+              Модель v4 по измерениям ChemCam LANL: PLS по всему спектру для SiO₂, Al₂O₃ и MgO, Ridge по линиям для FeOT, CaO и TiO₂. Оценка даётся, если спектр содержит нужные линии и похож на те, по которым обучали модель.
             </span>
           </div>
         </div>
@@ -116,7 +102,7 @@ export function QuantitativeAssayCard({
         {/* Controls */}
         <div className="module-tools">
           <label htmlFor="confidence-select">
-            Доверие (1-α):
+            Уровень доверия:
           </label>
           <select
             id="confidence-select"
@@ -126,8 +112,8 @@ export function QuantitativeAssayCard({
             onChange={(e) => setConfidenceLevel(Number(e.target.value))}
           >
             <option value={0.9}>90%</option>
-            <option value={0.95}>95% (стандарт)</option>
-            <option value={0.99}>99% (консервативный)</option>
+            <option value={0.95}>95% (обычный)</option>
+            <option value={0.99}>99% (строже)</option>
           </select>
         </div>
       </div>
@@ -135,7 +121,7 @@ export function QuantitativeAssayCard({
       {/* Loading state */}
       {query.isLoading && (
         <div className="center-state">
-          <Loading>Расчёт количественных концентраций и конформных интервалов...</Loading>
+          <Loading>Считаем содержание оксидов и интервалы…</Loading>
         </div>
       )}
 
@@ -169,10 +155,10 @@ export function QuantitativeAssayCard({
             <div className="module-tools">
               <div className="metric-box">
                 <span className="metric-label">
-                  Сумма определенных оксидов:
+                  Сумма оценённых оксидов:
                 </span>
                 <span className="metric-value metric-value-sm">
-                  {(report.total_detected_mass_wt_percent?.toFixed(2) ?? "—")} wt%
+                  {(report.total_detected_mass_wt_percent?.toFixed(2) ?? "—")} мас.%
                 </span>
               </div>
               <button
@@ -182,7 +168,7 @@ export function QuantitativeAssayCard({
                 onClick={() => setShowPCA(!showPCA)}
               >
                 <Icon name={showPCA ? "chevronDown" : "search"} size={14} />
-                {showPCA ? "Скрыть AD" : "Пространство AD (PCA)"}
+                {showPCA ? "Скрыть сравнение" : "Сравнить с калибровкой"}
               </button>
               <button
                 type="button"
@@ -228,7 +214,7 @@ export function QuantitativeAssayCard({
                   <strong>{formatSpeciesDisplay(p.species)}</strong>
                   <span className="metric-value is-empty" aria-hidden="true">—</span>
                   <p className="metric-note">{p.warning ?? "Оценка недоступна"}</p>
-                  {truth != null && <div className="metric-note">Паспорт: <strong className="text-ink">{truth.toFixed(2)} wt%</strong></div>}
+                  {truth != null && <div className="metric-note">Паспорт: <strong className="text-ink">{truth.toFixed(2)} мас.%</strong></div>}
                 </div>;
               }
               const ppmValue = Math.round(p.value_wt_percent * 10_000);
@@ -269,10 +255,10 @@ export function QuantitativeAssayCard({
                       <span className="metric-value">
                         {p.status === "below_lod" ? (
                           <span className="text-muted">
-                            &lt; {(p.lod_wt_percent?.toFixed(2) ?? "—")} wt%
+                            &lt; {(p.lod_wt_percent?.toFixed(2) ?? "—")} мас.%
                           </span>
                         ) : (
-                          `${(p.value_wt_percent?.toFixed(2) ?? "—")} wt%`
+                          `${(p.value_wt_percent?.toFixed(2) ?? "—")} мас.%`
                         )}
                       </span>
                       {p.status !== "below_lod" && (
@@ -285,7 +271,7 @@ export function QuantitativeAssayCard({
                     <div className="metric-note">
                       Интервал ({Math.round(confidenceLevel * 100)}%):{" "}
                       <strong className="text-ink">
-                        [{(p.lower_wt_percent?.toFixed(2) ?? "—")} — {(p.upper_wt_percent?.toFixed(2) ?? "—")}] wt%
+                        [{(p.lower_wt_percent?.toFixed(2) ?? "—")} — {(p.upper_wt_percent?.toFixed(2) ?? "—")}] мас.%
                       </strong>
                     </div>
                   </div>
@@ -309,7 +295,7 @@ export function QuantitativeAssayCard({
 
                   {truth != null && (
                     <div className="metric-note">
-                      Паспорт: <strong className="text-ink">{truth.toFixed(2)} wt%</strong>,{" "}
+                      Паспорт: <strong className="text-ink">{truth.toFixed(2)} мас.%</strong>,{" "}
                       {truth >= p.lower_wt_percent && truth <= p.upper_wt_percent ? "внутри интервала" : "вне интервала"}
                     </div>
                   )}
@@ -318,8 +304,8 @@ export function QuantitativeAssayCard({
 
                   {/* Leverage & Warning footer */}
                   <div className="cluster-between metric-note">
-                    <span>LOD: {(p.lod_wt_percent?.toFixed(2) ?? "—")} wt%</span>
-                    <span>h(x): {(p.leverage?.toFixed(2) ?? "—")}</span>
+                    <span>Предел обнаружения: {(p.lod_wt_percent?.toFixed(2) ?? "—")} мас.%</span>
+                    <span>Отклонение от калибровки h: {(p.leverage?.toFixed(2) ?? "—")}</span>
                   </div>
 
                   {p.warning && (
@@ -340,11 +326,11 @@ export function QuantitativeAssayCard({
                   <tr>
                     <th>Оксид</th>
                     <th>Элемент</th>
-                    <th className="num">Оценка (wt%)</th>
+                    <th className="num">Оценка (мас.%)</th>
                     <th className="num">Интервал ({Math.round(confidenceLevel * 100)}%)</th>
-                    <th className="num">LOD (wt%)</th>
-                    <th className="num">Leverage h(x)</th>
-                    <th>Статус AD</th>
+                    <th className="num">Предел обнаружения (мас.%)</th>
+                    <th className="num">Отклонение h</th>
+                    <th>Область применимости</th>
                   </tr>
                 </thead>
                 <tbody>

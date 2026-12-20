@@ -10,7 +10,7 @@ export function OxideCheck({ modelVersion, species }: { modelVersion: string; sp
     <div className={`oxide-check text-xs ${check.confirmed ? "status-success" : "status-warning"}`}>
       <Icon name={check.confirmed ? "check" : "info"} size={14} />
       <span>
-        Проверка на ChemCam {check.confirmed ? "пройдена" : "не пройдена"}, средняя ошибка {check.mae.toFixed(1)} wt%
+        Проверка на ChemCam {check.confirmed ? "пройдена" : "не пройдена"}, средняя ошибка {check.mae.toFixed(1)} мас.%
       </span>
     </div>
   );

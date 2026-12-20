@@ -548,7 +548,7 @@ function SpectrumMetadata({ spectrum }: { spectrum: Spectrum; }) {
           <dt>Справочник</dt><dd>{spectrum.reference_source}</dd>
           <dt>Число точек</dt><dd>{spectrum.wavelength_nm.length.toLocaleString("ru")}</dd>
           <dt>Шкала</dt><dd>{spectrum.parameters.wavelength_medium === "air" ? "Воздух" : "Вакуум"} · нм</dd>
-          <dt>SNR</dt><dd>{spectrum.origin === "uploaded" ? "Неизвестен"
+          <dt>Сигнал/шум</dt><dd>{spectrum.origin === "uploaded" ? "Неизвестен"
             : spectrum.parameters.noise_model === "poisson_read" ? "Пуассоновский шум и шум считывания"
             : spectrum.parameters.snr_db == null ? "Без шума" : `${spectrum.parameters.snr_db} дБ`}</dd>
         </dl>
@@ -630,10 +630,9 @@ function PredictionResult({ result }: { result: Prediction; }) {
       {result.detected_elements.length === 0 && <p>Поддерживаемые элементы не обнаружены.</p>}
       <ElementDecisionTable result={result} />
       <p className="score-explanation">
-        Тип оценки · <code>{result.score_kind}</code>.{" "}
         {result.calibrated
-          ? "Параметры калибровки указаны в описании модели."
-          : "Для этой модели вероятность присутствия не калибрована."}
+          ? "Оценка переведена в вероятность на отдельной выборке, условия указаны в описании модели."
+          : "Оценка — не вероятность: сравнивайте её только с порогом того же элемента."}
       </p>
       {result.prediction_id && result.score_kind === "nnls_coefficient_times_fit_quality"
         && <NnlsAssembly key={`assembly-${result.prediction_id}`} predictionId={result.prediction_id} />}
@@ -641,9 +640,10 @@ function PredictionResult({ result }: { result: Prediction; }) {
       <details className="source-details">
         <summary>Модель и происхождение результата</summary>
         <dl className="metadata">
-          <dt>Модель</dt><dd>{result.model_id} · v{result.model_version}</dd>
+          <dt>Модель</dt><dd>{result.model_id} · версия {result.model_version}</dd>
+          <dt>Тип оценки</dt><dd className="mono">{result.score_kind}</dd>
           <dt>Справочник</dt><dd>{result.reference_source}</dd>
-          <dt>Время обработки</dt><dd>{result.processing_time_ms.toFixed(1)} ms</dd>
+          <dt>Время обработки</dt><dd>{result.processing_time_ms.toFixed(1)} мс</dd>
         </dl>
       </details>
       {result.warnings.length > 0 && (

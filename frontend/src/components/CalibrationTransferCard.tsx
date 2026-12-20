@@ -15,13 +15,13 @@ import "./research-cards.css";
 function formatMethodName(method: string): string {
   switch (method) {
     case "pds":
-      return "PDS стандартизация";
+      return "Пересчёт отклика (PDS)";
     case "wavelength_alignment":
       return "Совмещение длин волн";
     case "combined":
-      return "PDS + Совмещение шкалы";
+      return "PDS и совмещение шкалы";
     case "identity":
-      return "Прямой спектр (Raw)";
+      return "Без изменений";
     default:
       return method;
   }
@@ -132,7 +132,7 @@ export function CalibrationTransferCard({
         y: diff,
         type: "scatter",
         mode: "lines",
-        name: "Разность (Δ = Corr - Raw)",
+        name: "Разность: после − до",
         line: { color: chartColors.active, width: 1.5 },
       });
     }
@@ -163,10 +163,10 @@ export function CalibrationTransferCard({
           <Icon name="sliders" size={20} className="icon-accent" />
           <div>
             <h3>
-              Калибровочный перенос спектра (Calibration Transfer / PDS)
+              Калибровочный перенос между приборами
             </h3>
             <span className="module-subtitle">
-              Адаптация к аппаратным сдвигам, размытию линий и межприборной чувствительности
+              Приводит спектр одного прибора к виду, в котором его снял бы другой: исправляет сдвиг шкалы, ширину линий и чувствительность (метод PDS).
             </span>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function CalibrationTransferCard({
       {/* Loading state */}
       {applyQuery.isLoading && (
         <div className="center-state">
-          <Loading>Применение калибровочной трансформации...</Loading>
+          <Loading>Пересчитываем спектр…</Loading>
         </div>
       )}
 
@@ -221,7 +221,7 @@ export function CalibrationTransferCard({
             Ошибка переноса:{" "}
             {applyQuery.error instanceof Error
               ? applyQuery.error.message
-              : "Не удалось применить трансформацию"}
+              : "Не удалось пересчитать спектр"}
           </span>
         </div>
       )}
@@ -233,7 +233,7 @@ export function CalibrationTransferCard({
           <div className="metric-grid">
             {/* Shift Card */}
             <div className="metric-box">
-              <span className="metric-label">Сдвиг оси длины волны (Δλ)</span>
+              <span className="metric-label">Сдвиг шкалы длин волн</span>
               <div className="metric-value">
                 {transferResult.diagnostics.shift_detected_nm !== 0
                   ? `${transferResult.diagnostics.shift_detected_nm > 0 ? "+" : ""}${transferResult.diagnostics.shift_detected_nm.toFixed(3)} нм`
@@ -241,36 +241,36 @@ export function CalibrationTransferCard({
               </div>
               <span className="metric-note">
                 {transferResult.diagnostics.shift_detected_nm !== 0
-                  ? "Скомпенсирован полиномом"
-                  : "Сдвиг не обнаружен / Identity"}
+                  ? "Исправлен"
+                  : "Сдвиг не обнаружен"}
               </span>
             </div>
 
             {/* RMSD Change Card */}
             <div className="metric-box">
-              <span className="metric-label">RMSD изменения формы</span>
+              <span className="metric-label">Насколько изменился спектр</span>
               <div className="metric-value">
                 {transferResult.diagnostics.rmsd_change.toFixed(2)}
               </div>
               <span className="metric-note">
-                СКО коррекции профиля
+                Среднеквадратичное отличие
               </span>
             </div>
 
             {/* Correction Factor Card */}
             <div className="metric-box">
-              <span className="metric-label">Множитель отклика PDS</span>
+              <span className="metric-label">Изменение чувствительности</span>
               <div className="metric-value">
                 {transferResult.diagnostics.mean_correction_factor.toFixed(3)}×
               </div>
               <span className="metric-note">
-                Медианный масштаб чувствительности
+                Медианный множитель интенсивности
               </span>
             </div>
 
             {/* Profile Status Card */}
             <div className="metric-box">
-              <span className="metric-label">Метод трансформации</span>
+              <span className="metric-label">Способ</span>
               <div className="cluster">
                 <span
                   className={`badge ${
@@ -281,9 +281,9 @@ export function CalibrationTransferCard({
                 </span>
               </div>
               <span className="metric-note">
-                {currentProfile?.target_instrument
-                  ? `${currentProfile.source_instrument} → ${currentProfile.target_instrument}`
-                  : "Без приборного переноса"}
+                {currentProfile?.target_instrument && !transferResult.is_identity
+                  ? `С прибора ${currentProfile.source_instrument} на ${currentProfile.target_instrument}`
+                  : "Спектр не меняется"}
               </span>
             </div>
           </div>
@@ -293,7 +293,7 @@ export function CalibrationTransferCard({
             <div className="inset">
               <div className="inset-heading">
                 <span>
-                  Визуальный контроль переноса
+                  Спектр до и после
                 </span>
                 <button
                   type="button"
@@ -302,7 +302,7 @@ export function CalibrationTransferCard({
                   onClick={() => setShowDiff(!showDiff)}
                 >
                   <Icon name="activity" size={14} />
-                  {showDiff ? "Скрыть разность (Δ)" : "Показать разность (Δ)"}
+                  {showDiff ? "Скрыть разность" : "Показать разность"}
                 </button>
               </div>
 

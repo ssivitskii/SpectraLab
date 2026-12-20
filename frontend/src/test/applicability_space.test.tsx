@@ -84,7 +84,7 @@ describe("ApplicabilityDomainChart", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Внутри области (AD)")).toBeInTheDocument();
+      expect(screen.getByText("В калибровке")).toBeInTheDocument();
     });
 
     expect(screen.getByText("2.35")).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe("ApplicabilityDomainChart", () => {
     // Top contributions
     expect(screen.getByText("FeOT")).toBeInTheDocument();
     expect(screen.getByText("42.5%")).toBeInTheDocument();
-    expect(screen.getByText("Превышение нормы")).toBeInTheDocument();
+    expect(screen.getByText("Ярче, чем в калибровке")).toBeInTheDocument();
   });
 
   it("toggles feature contributions visibility", async () => {
@@ -110,7 +110,7 @@ describe("ApplicabilityDomainChart", () => {
 
     await user.click(screen.getByText("Скрыть"));
     expect(screen.getByText("Показать")).toBeInTheDocument();
-    expect(screen.queryByText("Превышение нормы")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ярче, чем в калибровке")).not.toBeInTheDocument();
   });
 
   it("handles API failure gracefully", async () => {
@@ -120,7 +120,7 @@ describe("ApplicabilityDomainChart", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("Не удалось построить пространство применимости."),
+        screen.getByText("Не удалось сравнить образец с калибровочными."),
       ).toBeInTheDocument();
     });
   });

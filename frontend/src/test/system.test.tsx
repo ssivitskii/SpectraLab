@@ -33,7 +33,7 @@ describe("SystemStatus page scenarios", () => {
     wrap(<SystemStatus />);
 
     // Worker
-    expect(await screen.findByText("Активен (running)")).toBeInTheDocument();
+    expect(await screen.findByText("Работает")).toBeInTheDocument();
     expect(screen.getByText("worker-demo-1")).toBeInTheDocument();
     expect(screen.getByText("41234")).toBeInTheDocument();
     expect(screen.getByText("Генерация тестовой серии")).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe("SystemStatus page scenarios", () => {
 
     // Storage categories
     expect(screen.getByText("Спектры (артефакты)")).toBeInTheDocument();
-    expect(screen.getByText("Измерения (приборные)")).toBeInTheDocument();
+    expect(screen.getByText("Результаты измерений")).toBeInTheDocument();
     expect(screen.getByText("Входные CSV пакетов")).toBeInTheDocument();
 
     // Null quota handling: does NOT turn null into 0!
@@ -84,10 +84,10 @@ describe("SystemStatus page scenarios", () => {
 
     wrap(<SystemStatus />);
     expect(
-      await screen.findByText("Не запущен (absent)"),
+      await screen.findByText("Не запущен"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Worker has not recorded any heartbeat"),
+      screen.getByText("Обработка ещё не запускалась, задания ждут в очереди."),
     ).toBeInTheDocument();
     expect(screen.getByText("Не назначен")).toBeInTheDocument();
   });
@@ -110,7 +110,7 @@ describe("SystemStatus page scenarios", () => {
 
     wrap(<SystemStatus />);
     expect(
-      await screen.findByText("Устаревший heartbeat (stale)"),
+      await screen.findByText("Давно не отвечает"),
     ).toBeInTheDocument();
     expect(screen.getByText("worker-stale-1")).toBeInTheDocument();
   });
@@ -133,10 +133,10 @@ describe("SystemStatus page scenarios", () => {
 
     wrap(<SystemStatus />);
     expect(
-      await screen.findByText("Остановлен (stopped)"),
+      await screen.findByText("Остановлен"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Worker was stopped cleanly"),
+      screen.getByText("Обработка остановлена, задания ждут в очереди."),
     ).toBeInTheDocument();
   });
 
@@ -167,7 +167,7 @@ describe("SystemStatus page scenarios", () => {
     const fetchSpy = vi.spyOn(api, "systemStatus").mockResolvedValue(systemStatus);
     wrap(<SystemStatus />);
 
-    await screen.findByText("Активен (running)");
+    await screen.findByText("Работает");
 
     const refreshBtn = screen.getByRole("button", {
       name: "Обновить состояние системы",

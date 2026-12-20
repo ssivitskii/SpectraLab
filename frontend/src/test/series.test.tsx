@@ -146,15 +146,15 @@ describe("ShotSeries Page", () => {
     await waitFor(() => expect(analyzeSpy).toHaveBeenCalledTimes(1));
 
     // Verify summary status
-    expect(await screen.findByText("Успешно агрегирована")).toBeInTheDocument();
-    expect(screen.getByText("Принято QC")).toBeInTheDocument();
+    expect(await screen.findByText("Обработана")).toBeInTheDocument();
+    expect(screen.getByText("Годных")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
 
     // Verify shot diagnostics table
-    expect(screen.getByText("#6")).toBeInTheDocument();
-    expect(screen.getByText("#8")).toBeInTheDocument();
-    expect(screen.getByText("Низкий SNR")).toBeInTheDocument();
-    expect(screen.getByText("Аномалия формы (RMS outlier)")).toBeInTheDocument();
+    expect(screen.getByText("6")).toBeInTheDocument();
+    expect(screen.getByText("8")).toBeInTheDocument();
+    expect(screen.getByText("Слабый сигнал")).toBeInTheDocument();
+    expect(screen.getByText("Не похож на остальные")).toBeInTheDocument();
 
     // Verify export buttons
     expect(screen.getByRole("button", { name: /Скачать receipt.json/ })).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe("ShotSeries Page", () => {
     const analyzeSpy = vi.spyOn(api, "analyzeSeries").mockResolvedValue(mockSeriesResponse);
     wrap(<ShotSeries />);
     await userEvent.click(screen.getByRole("button", { name: "Реальный образец" }));
-    expect(await screen.findByText("Успешно агрегирована")).toBeInTheDocument();
+    expect(await screen.findByText("Обработана")).toBeInTheDocument();
     expect(screen.getByText("Реальный образец SaA1")).toBeInTheDocument();
 
     const own = Object.assign(new File([csv], "own.csv", { type: "text/csv" }), { text: async () => csv });
@@ -206,7 +206,7 @@ describe("ShotSeries Page", () => {
       measurement: { ...sample.realSample.metadata, input_sha256: "0".repeat(64) },
     });
     wrap(<ShotSeries />, "/series?series=test-series-uuid-1234");
-    expect(await screen.findByText("Успешно агрегирована")).toBeInTheDocument();
+    expect(await screen.findByText("Обработана")).toBeInTheDocument();
     expect(screen.queryByTestId("real-sample-note")).toBeNull();
   });
 

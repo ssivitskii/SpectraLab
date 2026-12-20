@@ -133,7 +133,7 @@ describe("PlasmaDiagnosticsCard component", () => {
     renderComponent({ spectrumId: "spec-test-1234" });
 
     // Header and title
-    expect(screen.getByText("Параметры плазмы и LTE")).toBeInTheDocument();
+    expect(screen.getByText("Температура и плотность плазмы")).toBeInTheDocument();
 
     // Temperature metric
     await waitFor(() => {

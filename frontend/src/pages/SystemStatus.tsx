@@ -36,11 +36,12 @@ function sanitizePath(value: string | null | undefined): string {
 
 const CATEGORY_NAMES: Record<string, string> = {
   spectra: "Спектры (артефакты)",
-  predictions: "Предикшены (синтетика)",
-  measured_predictions: "Измерения (приборные)",
+  predictions: "Результаты распознавания",
+  measured_predictions: "Результаты измерений",
   jobs: "Задания (генерация)",
   batches: "Пакеты (метаданные)",
   batch_inputs: "Входные CSV пакетов",
+  series: "Серии выстрелов",
   batch_cache: "Кэш вычислений пакетов",
   experiments: "Эксперименты (отчёты)",
 };
@@ -96,30 +97,30 @@ export function SystemStatus() {
 
 function WorkerCard({ worker }: { worker: WorkerStatus }) {
   const states = {
-    running: ["badge-success", "Активен (running)"],
-    stopped: ["badge-neutral", "Остановлен (stopped)"],
-    stale: ["badge-warning", "Устаревший heartbeat (stale)"],
-    absent: ["badge-danger", "Не запущен (absent)"],
+    running: ["badge-success", "Работает", "Задания из очереди выполняются."],
+    stopped: ["badge-neutral", "Остановлен", "Обработка остановлена, задания ждут в очереди."],
+    stale: ["badge-warning", "Давно не отвечает", "Процесс перестал подавать сигнал. Перезапустите приложение."],
+    absent: ["badge-danger", "Не запущен", "Обработка ещё не запускалась, задания ждут в очереди."],
   };
-  const [badgeClass, statusText] = states[worker.state] ?? ["badge-neutral", "Неизвестно"];
+  const [badgeClass, statusText, description] = states[worker.state] ?? ["badge-neutral", "Неизвестно", worker.message];
   return (
     <article className="panel status-panel" aria-label="Состояние воркера">
-      <div className="panel-heading status-heading"><h2><Icon name="activity" />Фоновый воркер</h2><span className={`badge ${badgeClass}`}>{statusText}</span></div>
-      <p className="status-description">{worker.message || "Нет дополнительного диагностического сообщения."}</p>
+      <div className="panel-heading status-heading"><h2><Icon name="activity" />Фоновая обработка</h2><span className={`badge ${badgeClass}`}>{statusText}</span></div>
+      <p className="status-description" title={worker.message || undefined}>{description}</p>
       <dl className="status-facts">
-        <div><dt>ID воркера</dt><dd>{worker.worker_id ? <code>{worker.worker_id}</code> : "Не назначен"}</dd></div>
-        <div><dt>PID процесса</dt><dd>{worker.pid ?? "—"}</dd></div>
-        <div><dt>Последний heartbeat</dt><dd>{formatDate(worker.updated_at)}</dd></div>
-        <div><dt>Интервал heartbeat</dt><dd>{worker.heartbeat_interval_seconds} сек</dd></div>
-        <div><dt>Порог устаревания</dt><dd>{worker.stale_threshold_seconds} сек</dd></div>
+        <div><dt>Идентификатор процесса</dt><dd>{worker.worker_id ? <code>{worker.worker_id}</code> : "Не назначен"}</dd></div>
+        <div><dt>PID</dt><dd>{worker.pid ?? "—"}</dd></div>
+        <div><dt>Последний сигнал</dt><dd>{formatDate(worker.updated_at)}</dd></div>
+        <div><dt>Сигнал каждые</dt><dd>{worker.heartbeat_interval_seconds} сек</dd></div>
+        <div><dt>Считать зависшим через</dt><dd>{worker.stale_threshold_seconds} сек</dd></div>
       </dl>
       <div className="status-task">
         <h3>Текущая задача</h3>
         {worker.current_task ? <>
-          <p><strong>{worker.current_task.kind === "job" ? "Задание (Job)" : "Пакет (Batch)"}</strong> · <code>{worker.current_task.task_id}</code></p>
+          <p><strong>{worker.current_task.kind === "job" ? "Задание" : "Пакет"}</strong> · <code>{worker.current_task.task_id}</code></p>
           {worker.current_task.description && <p className="muted">{worker.current_task.description}</p>}
           {worker.current_task.started_at && <small className="muted">Запущено: {formatDate(worker.current_task.started_at)}</small>}
-        </> : <p className="muted">{worker.state === "running" ? "Нет активной задачи (воркер в режиме ожидания)" : "Активная задача не зарегистрирована"}</p>}
+        </> : <p className="muted">{worker.state === "running" ? "Задач нет, ожидание" : "Активная задача не зарегистрирована"}</p>}
       </div>
     </article>
   );

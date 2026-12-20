@@ -56,12 +56,12 @@ test("Measurement Dossier modal generates comprehensive report and line attribut
   await expect(modal.getByRole("button", { name: /Линии NIST/i })).toBeVisible();
 
   // Switch to Assay tab
-  const assayTab = modal.getByRole("button", { name: /Оксидный состав \(Assay\)/i });
+  const assayTab = modal.getByRole("button", { name: "Состав: оксиды" });
   await assayTab.click();
   await expect(modal.getByText("FeOT")).toBeVisible();
 
   // Switch to Protocol tab
-  const protocolTab = modal.getByRole("button", { name: /Протокол \(Markdown\)/i });
+  const protocolTab = modal.getByRole("button", { name: "Протокол" });
   await protocolTab.click();
   await expect(modal.getByText(/# Измерительное досье спектра/)).toBeVisible();
 

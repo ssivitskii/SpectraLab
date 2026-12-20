@@ -19,9 +19,9 @@ test("generator → analysis → compare → export, history and preset", async 
   await page.getByText("Пресет генератора", { exact: true }).click();
   await page.getByRole("button", { name: "Сохранить пресет" }).click();
   await expect(page.getByText("Пресет сохранён.")).toBeVisible();
-  await page.getByLabel("Random seed").fill("43");
+  await page.getByLabel("Номер случайного шума").fill("43");
   await page.getByRole("button", { name: "Восстановить пресет" }).click();
-  await expect(page.getByLabel("Random seed")).toHaveValue("42");
+  await expect(page.getByLabel("Номер случайного шума")).toHaveValue("42");
   const generationPromise = page.waitForResponse(
     (response) =>
       response.url().includes("/spectra/generate") &&
@@ -69,6 +69,7 @@ test("generator → analysis → compare → export, history and preset", async 
   expect(prediction.reference_source).toBe(generated.reference_source);
   expect(prediction.model_id).toBe("builtin-nnls");
   const result = page.getByLabel("Результат распознавания", { exact: true });
+  await result.getByText("Модель и происхождение результата").click();
   await expect(
     result.getByText(prediction.score_kind, { exact: true }),
   ).toBeVisible();

@@ -6,6 +6,7 @@ import {
 import { Loading } from "./Feedback";
 import { Icon } from "./Icon";
 import { OxideCheck } from "./OxideCheck";
+import { domainStatus } from "../lib/assayValidation";
 import "./dossier.css";
 
 export function DossierModal({
@@ -119,12 +120,10 @@ export function DossierModal({
 
   const tabs = [
     { id: "lines", label: `Линии NIST (${dossier?.explainability.lines.length ?? 0})` },
-    { id: "assay", label: "Оксидный состав (Assay)" },
-    { id: "protocol", label: "Протокол (Markdown)" },
+    { id: "assay", label: "Состав: оксиды" },
+    { id: "protocol", label: "Протокол" },
   ] as const;
 
-  const domainBadge = (status: string) =>
-    status === "in_domain" ? "badge-success" : status === "near_boundary" ? "badge-warning" : "badge-danger";
 
   return (
     <div
@@ -184,16 +183,16 @@ export function DossierModal({
                   )}
 
                   <div className="dossier-fact">
-                    <span className="text-muted">LTE Критерий: </span>
+                    <span className="text-muted">Критерий МакВиртера (LTE): </span>
                     <strong className={dossier.plasma?.lte_valid ? "status-success" : "status-warning"}>
-                      {dossier.plasma?.lte_valid == null ? "Недостаточно данных" : dossier.plasma.lte_valid ? "Соблюден" : "Не соблюден"}
+                      {dossier.plasma?.lte_valid == null ? "Недостаточно данных" : dossier.plasma.lte_valid ? "Выполнен" : "Не выполнен"}
                     </strong>
                   </div>
 
                   <div className="dossier-fact">
                     <span className="text-muted">Масса оксидов: </span>
                     <strong>
-                      {dossier.quantitative?.total_detected_mass_wt_percent?.toFixed(2) ?? "—"} wt%
+                      {dossier.quantitative?.total_detected_mass_wt_percent?.toFixed(2) ?? "—"} мас.%
                     </strong>
                   </div>
 
@@ -269,12 +268,12 @@ export function DossierModal({
                       <thead>
                         <tr>
                           <th>Линия</th>
-                          <th className="num">λ vac (нм)</th>
-                          <th className="num">λ meas (нм)</th>
+                          <th className="num">λ в вакууме (нм)</th>
+                          <th className="num">λ измеренная (нм)</th>
                           <th className="num">Пик</th>
                           <th className="num">Фон</th>
-                          <th className="num">Net</th>
-                          <th className="num">SBR</th>
+                          <th className="num">Пик − фон</th>
+                          <th className="num">Сигнал/фон</th>
                           <th className="center">Статус</th>
                           <th>Наложение</th>
                         </tr>
@@ -299,7 +298,7 @@ export function DossierModal({
                             <td className="text-small">
                               {line.is_blend ? (
                                 <span className="status-danger">
-                                  Бленд ({line.interfering_elements.join(", ")})
+                                  Перекрыта ({line.interfering_elements.join(", ")})
                                 </span>
                               ) : (
                                 <span className="text-muted">Чистая</span>
@@ -320,10 +319,10 @@ export function DossierModal({
                     <thead>
                       <tr>
                         <th>Оксид</th>
-                        <th className="num">Массовая доля (wt%)</th>
+                        <th className="num">Массовая доля (мас.%)</th>
                         <th className="center">Доверительный интервал</th>
                         <th className="center">Область применимости</th>
-                        <th className="num">Leverage h(x)</th>
+                        <th className="num">Отклонение h</th>
                         <th>Проверка на ChemCam</th>
                       </tr>
                     </thead>
@@ -336,7 +335,7 @@ export function DossierModal({
                             [{(pred.lower_wt_percent?.toFixed(3) ?? "—")} – {(pred.upper_wt_percent?.toFixed(3) ?? "—")}]
                           </td>
                           <td className="center">
-                            <span className={`badge ${domainBadge(pred.status)}`}>{pred.status}</span>
+                            <span className={`badge ${domainStatus(pred.status).badge}`}>{domainStatus(pred.status).label}</span>
                           </td>
                           <td className="num">{(pred.leverage?.toFixed(2) ?? "—")}</td>
                           <td>{pred.value_wt_percent == null ? "—" : <OxideCheck modelVersion={dossier.quantitative?.model_version ?? ""} species={pred.species} />}</td>

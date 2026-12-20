@@ -25,7 +25,7 @@ test("Calibration transfer card displays PDS profiles, applies transformation an
   await expect(transferCard).toBeVisible();
   await expect(
     transferCard.getByRole("heading", {
-      name: "Калибровочный перенос спектра (Calibration Transfer / PDS)",
+      name: "Калибровочный перенос между приборами",
     }),
   ).toBeVisible();
 
@@ -52,13 +52,13 @@ test("Calibration transfer card displays PDS profiles, applies transformation an
   expect(data.diagnostics).toBeDefined();
 
   // Verify diagnostic metric cards
-  await expect(transferCard.getByText("PDS стандартизация")).toBeVisible();
-  await expect(transferCard.getByText("СКО коррекции профиля")).toBeVisible();
+  await expect(transferCard.getByText("Пересчёт отклика (PDS)")).toBeVisible();
+  await expect(transferCard.getByText("Среднеквадратичное отличие")).toBeVisible();
 
   // Toggle diff view
   const toggleDiffBtn = transferCard.getByTestId("toggle-diff-btn");
   await expect(toggleDiffBtn).toBeVisible();
   await toggleDiffBtn.click();
-  await expect(toggleDiffBtn).toHaveText("Скрыть разность (Δ)");
+  await expect(toggleDiffBtn).toHaveText("Скрыть разность");
 });
 

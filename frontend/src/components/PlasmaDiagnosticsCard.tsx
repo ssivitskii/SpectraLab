@@ -14,7 +14,7 @@ const lineStatusLabels = {
   unresolved_peak: "Недостаточно отсчётов вокруг центра",
   missing_background: "Фон измерен не с обеих сторон",
   no_signal: "Нет сигнала над фоном",
-  low_snr: "Сигнал ниже порога SNR",
+  low_snr: "Слишком слабый сигнал на фоне шума",
 };
 
 export function PlasmaDiagnosticsCard({
@@ -164,9 +164,9 @@ export function PlasmaDiagnosticsCard({
         <div className="module-title">
           <Icon name="flame" className="icon-accent" size={22} />
           <div>
-            <h3>Параметры плазмы и LTE</h3>
+            <h3>Температура и плотность плазмы</h3>
             <span className="module-subtitle">
-              График Больцмана (T<sub>e</sub>), штарковская плотность (n<sub>e</sub>) и критерий МакВиртера
+              Температура — по графику Больцмана, плотность электронов — по ширине линии H<sub>α</sub>. Критерий МакВиртера показывает, применима ли модель равновесной плазмы (LTE).
             </span>
           </div>
         </div>
@@ -174,7 +174,7 @@ export function PlasmaDiagnosticsCard({
         <div className="module-tools">
           <div className="inline-field">
             <label htmlFor="plasma-fwhm-select">
-              FWHM прибора:
+              Ширина линии прибора:
             </label>
             <select
               id="plasma-fwhm-select"
@@ -312,7 +312,7 @@ export function PlasmaDiagnosticsCard({
             <details>
               <summary>Отбор линий {summary.element} · {summary.boltzmann_points_count} из {summary.line_checks?.length}</summary>
               <div className="table-scroll"><table className="data-table">
-                <thead><tr><th className="num">λ, нм</th><th>Результат</th><th className="num">SNR</th></tr></thead>
+                <thead><tr><th className="num">λ, нм</th><th>Результат</th><th className="num">Сигнал/шум</th></tr></thead>
                 <tbody>{summary.line_checks?.map(line => (
                   <tr key={line.wavelength_nm}>
                     <td className="num">{line.wavelength_nm.toFixed(3)}</td>

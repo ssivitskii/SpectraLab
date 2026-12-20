@@ -20,9 +20,9 @@ import { EmissionGlyph } from "../components/EmissionGlyph";
 
 const REASON_LABELS: Record<string, string> = {
   saturated: "Насыщение детектора",
-  low_snr: "Низкий SNR",
-  shape_outlier: "Аномалия формы (RMS outlier)",
-  zero_dynamic_range: "Нулевой динамический диапазон",
+  low_snr: "Слабый сигнал",
+  shape_outlier: "Не похож на остальные",
+  zero_dynamic_range: "Нет сигнала",
 };
 
 const DEMO_SERIES_CSV = `# Synthetic demonstration only; not a real ChemCam measurement
@@ -361,7 +361,7 @@ export function ShotSeries() {
                 </div>
 
                 <div className="field-group">
-                  <label htmlFor={minSnrInputId}>Минимальный SNR аналитических линий</label>
+                  <label htmlFor={minSnrInputId}>Минимальное отношение сигнал/шум</label>
                   <input
                     id={minSnrInputId}
                     type="number"
@@ -370,7 +370,7 @@ export function ShotSeries() {
                     value={minSnr}
                     onChange={(e) => setMinSnr(Math.max(0, parseFloat(e.target.value) || 0))}
                   />
-                  <span className="field-hint">Порог отношения сигнал/шум для отсева слабых выстрелов</span>
+                  <span className="field-hint">Выстрелы слабее этого порога отбрасываются</span>
                 </div>
 
                 <div className="field-group">
@@ -382,11 +382,11 @@ export function ShotSeries() {
                     value={minAcceptedShots}
                     onChange={(e) => setMinAcceptedShots(Math.max(1, parseInt(e.target.value) || 1))}
                   />
-                  <span className="field-hint">Минимально допустимое число принятых выстрелов</span>
+                  <span className="field-hint">Если годных меньше, медиана не строится</span>
                 </div>
 
                 <div className="field-group">
-                  <label htmlFor={outlierInputId}>Порог выбросов формы (MAD Z-Score)</label>
+                  <label htmlFor={outlierInputId}>Порог непохожести выстрела</label>
                   <input
                     id={outlierInputId}
                     type="number"
@@ -395,11 +395,11 @@ export function ShotSeries() {
                     value={outlierMadZ}
                     onChange={(e) => setOutlierMadZ(Math.max(1, parseFloat(e.target.value) || 1))}
                   />
-                  <span className="field-hint">Отсечение аномалий формы лазерного факела</span>
+                  <span className="field-hint">Во сколько MAD форма может отличаться от типичной</span>
                 </div>
 
                 <div className="field-group">
-                  <label htmlFor={saturationInputId}>Порог насыщения детектора (опц.)</label>
+                  <label htmlFor={saturationInputId}>Порог насыщения детектора (не обязательно)</label>
                   <input
                     id={saturationInputId}
                     type="number"
@@ -407,7 +407,7 @@ export function ShotSeries() {
                     value={saturationCeiling}
                     onChange={(e) => setSaturationCeiling(e.target.value)}
                   />
-                  <span className="field-hint">Максимальный предел линейности АЦП</span>
+                  <span className="field-hint">Интенсивность, выше которой прибор пересвечен</span>
                 </div>
               </details>
 
@@ -482,7 +482,7 @@ export function ShotSeries() {
           )}
 
           {activeSeries && (
-            <div className="stack">
+            <div className="stack" id="series-result-view">
               {/* Сводка качества */}
               <div className="panel">
                 <div className="panel-heading">
@@ -493,7 +493,7 @@ export function ShotSeries() {
                         activeSeries.status === "completed" ? "badge-success" : "badge-danger"
                       }`}
                     >
-                      {activeSeries.status === "completed" ? "Успешно агрегирована" : "Недостаточно выстрелов"}
+                      {activeSeries.status === "completed" ? "Обработана" : "Недостаточно выстрелов"}
                     </span>
                   </div>
                   <span className="mono muted text-xs">
@@ -507,19 +507,19 @@ export function ShotSeries() {
                     <div className="metric-value">{activeSeries.shot_count}</div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-label">Принято QC</div>
+                    <div className="metric-label">Годных</div>
                     <div className="metric-value status-success">
                       {activeSeries.accepted_shot_count}
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-label">Отклонено QC</div>
+                    <div className="metric-label">Отброшено</div>
                     <div className={`metric-value ${rejectedCount > 0 ? "status-danger" : "is-empty"}`}>
                       {rejectedCount}
                     </div>
                   </div>
                   <div className="metric-box">
-                    <div className="metric-label">Зачистка (пропуск)</div>
+                    <div className="metric-label">Пропущено при зачистке</div>
                     <div className="metric-value">{activeSeries.discard_first_shots}</div>
                   </div>
                 </div>
@@ -558,7 +558,7 @@ export function ShotSeries() {
                 <div className="panel-heading">
                   <h2>Спектральный профиль серии</h2>
                   <span className="muted">
-                    Медиана, разброс MAD и отдельные выстрелы
+                    Медиана, разброс и отдельные выстрелы
                   </span>
                 </div>
                 <SeriesChart
@@ -585,7 +585,7 @@ export function ShotSeries() {
               {/* Таблица контроля качества по каждому выстрелу */}
               <div className="panel">
                 <div className="panel-heading">
-                  <h2>Диагностика каждого выстрела серии</h2>
+                  <h2>Проверка каждого выстрела</h2>
                   <span className="muted">
                     Наведите на строку для выделения выстрела на графике
                   </span>
@@ -595,11 +595,11 @@ export function ShotSeries() {
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Выстрел #</th>
+                        <th>Выстрел</th>
                         <th>Статус</th>
-                        <th>SNR</th>
-                        <th>Отклонение формы (RMS)</th>
-                        <th>Причина отбраковки</th>
+                        <th>Сигнал/шум</th>
+                        <th>Отличие формы</th>
+                        <th>Почему отброшен</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -614,7 +614,7 @@ export function ShotSeries() {
                             onMouseLeave={() => setActiveShotNumber(null)}
                           >
                             <td className="mono">
-                              <strong>#{shot.shot_number}</strong> (индекс {shot.shot_index})
+                              <strong>{shot.shot_number}</strong>
                             </td>
                             <td>
                               <span
@@ -657,11 +657,11 @@ export function ShotSeries() {
               {/* Экспорт артефактов и квитанций */}
               <div className="panel">
                 <div className="panel-heading">
-                  <h2>Экспорт воспроизводимых результатов</h2>
+                  <h2>Скачать результаты</h2>
                   <Icon name="download" />
                 </div>
                 <p className="muted">
-                  Все файлы зафиксированы контрольными суммами SHA-256 в квитанции исследования.
+                  Контрольные суммы SHA-256 всех файлов записаны в receipt.json.
                 </p>
 
                 <div className="export-actions">
@@ -747,7 +747,7 @@ export function ShotSeries() {
                               item.status === "completed" ? "badge-success" : "badge-danger"
                             }`}
                           >
-                            {item.status}
+                            {item.status === "completed" ? "Обработана" : "Мало годных выстрелов"}
                           </span>
                         </td>
                         <td className="mono">

@@ -34,7 +34,7 @@ test("Applicability domain space toggle displays PCA projection, Hotelling T2 el
   await expect(adCard).toBeVisible();
   await expect(
     adCard.getByRole("heading", {
-      name: "Пространство применимости (PCA & Hotelling T²)",
+      name: "Похож ли образец на калибровочные",
     }),
   ).toBeVisible();
 
@@ -56,7 +56,7 @@ test("a series covering the analytical lines displays the measured calibration P
   await page.getByRole("button", { name: "Состав оксидов", exact: true }).click();
   await page.getByTestId("toggle-pca-btn").click();
   const chart = page.getByTestId("applicability-domain-card");
-  await expect(chart.getByText("Hotelling T² (порог 95%)")).toBeVisible();
-  await expect(chart.getByText("Q-residual (порог 95%)")).toBeVisible();
-  await expect(chart.getByText("Вклад спектральных линий в невязку (Influence decomposition)")).toBeVisible();
+  await expect(chart.getByText("Расстояние T² (порог 95%)")).toBeVisible();
+  await expect(chart.getByText("Необъяснённый остаток Q (порог 95%)")).toBeVisible();
+  await expect(chart.getByText("Какие линии отличают образец")).toBeVisible();
 });

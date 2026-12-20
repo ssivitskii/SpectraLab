@@ -12,6 +12,20 @@ export const oxideLabels: Record<string, { display: string; name: string }> = {
   Al2O3: { display: "Al₂O₃", name: "Оксид алюминия" },
 };
 
+const domains: Record<string, { label: string; badge: string }> = {
+  in_domain: { label: "В калибровке", badge: "badge-success" },
+  near_boundary: { label: "На границе калибровки", badge: "badge-warning" },
+  out_of_domain: { label: "Вне калибровки", badge: "badge-danger" },
+  partial: { label: "Не все оксиды", badge: "badge-warning" },
+  below_lod: { label: "Ниже предела обнаружения", badge: "" },
+  not_covered: { label: "Не хватает диапазона спектра", badge: "" },
+  no_signal: { label: "Нет сигнала линий", badge: "" },
+  insufficient_calibration: { label: "Мало образцов для интервала", badge: "" },
+};
+
+/** Where the sample lies relative to the calibration standards, or why there is no estimate. */
+export const domainStatus = (status: string) => domains[status] ?? { label: "Нет оценки", badge: "" };
+
 export type CheckedOxide = keyof typeof oxides;
 export const checkedOxides = oxides;
 

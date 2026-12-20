@@ -99,7 +99,7 @@ export function SeriesChart({
         fill: "tonexty",
         fillcolor: MAD_BAND_FILL,
         line: { color: "transparent", width: 0 },
-        name: "Коридор ±1 MAD",
+        name: "Разброс ±1 MAD",
         hoverinfo: "skip",
       });
     }
@@ -111,7 +111,7 @@ export function SeriesChart({
         y: aggregate.map((p) => p.intensity),
         type: "scatter",
         mode: "lines",
-        name: "Медианный агрегированный спектр",
+        name: "Медиана годных выстрелов",
         line: {
           color: chartColors.observed,
           width: 2.5,
@@ -172,7 +172,7 @@ export function SeriesChart({
             aria-pressed={showMadBand}
           >
             <Icon name="activity" size={14} />
-            <span>Коридор дисперсии (±1 MAD)</span>
+            <span>Разброс выстрелов (±1 MAD)</span>
           </button>
         )}
         {previewShots && previewShots.length > 0 && (
@@ -211,7 +211,7 @@ export function SeriesChart({
         layout={{
           // Series are named by the legend chips and toggles above the plot.
           showlegend: false,
-          xaxis: { title: { text: `Длина волны (${units})` } },
+          xaxis: { title: { text: `Длина волны, ${units === "nm" ? "нм" : units}` } },
           yaxis: {
             title: { text: "Интенсивность" },
             ...(yRange && { range: yRange, autorange: false }),

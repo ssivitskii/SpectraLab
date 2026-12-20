@@ -89,23 +89,23 @@ describe("BatchAssayCard", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Количественный анализ оксидов и матричный аудит/i)
+        screen.getByText("Состав образцов: оксиды")
       ).toBeInTheDocument();
       expect(screen.getByText("sample_01.csv")).toBeInTheDocument();
       expect(screen.getByText("sample_02.csv")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("25.80 wt%")).toBeInTheDocument();
-    expect(screen.getByText("14.50 wt%")).toBeInTheDocument();
-    expect(screen.getByText("in_domain")).toBeInTheDocument();
-    expect(screen.getByText("near_boundary")).toBeInTheDocument();
+    expect(screen.getByText("25.80 мас.%")).toBeInTheDocument();
+    expect(screen.getByText("14.50 мас.%")).toBeInTheDocument();
+    expect(screen.getByText("В калибровке")).toBeInTheDocument();
+    expect(screen.getByText("На границе калибровки")).toBeInTheDocument();
   });
 
   it("marks oxides that failed the ChemCam check", async () => {
     renderWithQuery(<BatchAssayCard batchId="batch_123" />);
 
     const failed = await screen.findByText("SiO2 (среднее)");
-    expect(failed.parentElement).toHaveTextContent("Проверка на ChemCam не пройдена, средняя ошибка 11.5 wt%");
+    expect(failed.parentElement).toHaveTextContent("Проверка на ChemCam не пройдена, средняя ошибка 11.5 мас.%");
     expect(screen.getByText("FeOT (среднее)").parentElement).toHaveTextContent("Проверка на ChemCam пройдена");
     expect(screen.getByRole("columnheader", { name: /SiO2/ })).toHaveTextContent("проверка не пройдена");
     expect(screen.getByRole("columnheader", { name: /FeOT/ })).not.toHaveTextContent("проверка");

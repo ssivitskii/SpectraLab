@@ -99,7 +99,7 @@ describe("CalibrationTransferCard", () => {
     );
 
     expect(
-      screen.getByText("Калибровочный перенос спектра (Calibration Transfer / PDS)"),
+      screen.getByText("Калибровочный перенос между приборами"),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -111,7 +111,7 @@ describe("CalibrationTransferCard", () => {
       expect(screen.getByText("+0.045 нм")).toBeInTheDocument();
       expect(screen.getByText("2.35")).toBeInTheDocument();
       expect(screen.getByText("1.052×")).toBeInTheDocument();
-      expect(screen.getByText("PDS стандартизация")).toBeInTheDocument();
+      expect(screen.getByText("Пересчёт отклика (PDS)")).toBeInTheDocument();
     });
   });
 
@@ -167,10 +167,10 @@ describe("CalibrationTransferCard", () => {
     });
 
     const toggleBtn = screen.getByTestId("toggle-diff-btn");
-    expect(toggleBtn).toHaveTextContent("Показать разность (Δ)");
+    expect(toggleBtn).toHaveTextContent("Показать разность");
 
     await userEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveTextContent("Скрыть разность (Δ)");
+    expect(toggleBtn).toHaveTextContent("Скрыть разность");
   });
 
   it("handles transfer apply error gracefully", async () => {
