@@ -11,7 +11,7 @@ test("the talk opens full screen and a remote turns every step", async ({ page }
   await page.goto("/analysis");
   // Wi-Fi drops in the hall: the local server still answers, so no scene may wait for the network.
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-  await page.getByRole("link", { name: "Показ проекта" }).click();
+  await page.getByRole("link", { name: "Презентация проекта" }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
 
   for (const [index, step] of steps.entries()) {
@@ -20,9 +20,12 @@ test("the talk opens full screen and a remote turns every step", async ({ page }
     await expect(page.locator(".show .notice")).toHaveCount(0);
     // Nothing is cut off or hidden under the words on the smallest projector.
     const hidden = await page.locator(".show-scene").evaluate((scene) => scene.scrollHeight - scene.clientHeight);
-    expect(hidden, step.title).toBeLessThanOrEqual(0);
+    expect.soft(hidden, step.title).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath(`step-${index + 1}.png`) });
-    if (index < steps.length - 1) await page.keyboard.press("PageDown");
+    // The remote stops at the questions; the reserve opens from its part.
+    const next = steps[index + 1];
+    if (next?.extra && !step.extra) await page.getByRole("button", { name: "Запас" }).click();
+    else if (next) await page.keyboard.press("PageDown");
   }
 
   // A reload keeps the place; the first Esc leaves the full screen, the second one the talk.

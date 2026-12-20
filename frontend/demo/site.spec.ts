@@ -113,7 +113,8 @@ async function walk(page: Page) {
   // Finished frames: the build machine draws 3D without a video card. The requests are the same.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("show");
-  for (const step of steps) {
+  for (const [index, step] of steps.entries()) {
+    if (step.extra && !steps[index - 1].extra) await page.getByRole("button", { name: "Запас" }).click();
     await expect(page.getByRole("heading", { level: 1, name: step.title })).toBeVisible();
     await settled(page);
     await expect(page.locator(".notice.error, .notice-error")).toHaveCount(0);

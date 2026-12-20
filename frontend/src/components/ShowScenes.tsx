@@ -10,6 +10,7 @@ import { drawLibsScene, STAGE_ENDS } from "../lib/libsScene";
 import { heatingQuery, kelvins, plasmaAt } from "../lib/heating";
 import { flightQuery } from "../lib/plasmaSample";
 import { realSample } from "../lib/realSample";
+import { one } from "../lib/show";
 import { assemblyQuery, mapQuery, mixture, places, strong, temperatures } from "../lib/showQueries";
 import { contestants, holdsUpTo, noises, shifts } from "../lib/stress";
 import { stressQuery } from "../lib/stressQuery";
@@ -20,10 +21,8 @@ import { Flight } from "./PlasmaFlight";
 import { reducedMotion, useSceneClock, type SceneDraw } from "./sceneClock";
 import { SpectralHero } from "./SpectralHero";
 
-const one = (value: number) => value.toLocaleString("ru", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 /** A failed request spoils one scene, never the talk: the remote keeps turning the steps. */
-function Ready<T>({ query, children }: { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }) {
+export function Ready<T>({ query, children }: { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }) {
   if (query.data !== undefined) return children(query.data);
   if (query.isPending) return <div className="show-message"><Loading>Готовим сцену…</Loading></div>;
   return (
@@ -38,26 +37,26 @@ export function TitleScene() {
   return <><AtomField /><div className="show-title"><SpectralHero /></div></>;
 }
 
-export function FlightScene({ at, caption }: { at: number; caption: RefObject<HTMLElement | null> }) {
+export function FlightScene({ from, at, caption }: { from: number; at: number; caption: RefObject<HTMLElement | null> }) {
   const particles = useQuery(flightQuery);
-  return <Ready query={particles}>{(data) => <div className="plasma-flight"><Flight particles={data} step={at} caption={caption} /></div>}</Ready>;
+  return <Ready query={particles}>{(data) => <div className="plasma-flight"><Flight particles={data} step={from} until={at} caption={caption} /></div>}</Ready>;
 }
 
-function Drawn({ draw, ends, from, until, label }: { draw: SceneDraw; ends: readonly number[]; from: number; until: number; label: string }) {
+export function Drawn({ draw, ends, from, until, label }: { draw: SceneDraw; ends: readonly number[]; from: number; until: number; label: string }) {
   const { canvasRef, play } = useSceneClock(draw, ends);
   useEffect(() => play(from, until), [play, from, until]);
   return <canvas ref={canvasRef} className="show-canvas" role="img" aria-label={label} />;
 }
 
 /** The pulse and the plasma were just seen in 3D, so the scheme starts from the grating. */
-export function LinesScene({ at }: { at: number }) {
-  return <Drawn draw={drawLibsScene} ends={STAGE_ENDS} from={STAGE_ENDS[at + 1]} until={STAGE_ENDS[at + 2]}
+export function LinesScene({ from, at }: { from: number; at: number }) {
+  return <Drawn draw={drawLibsScene} ends={STAGE_ENDS} from={STAGE_ENDS[from + 1]} until={STAGE_ENDS[at + 2]}
     label="Схема: решётка раскладывает свет плазмы на линии водорода, натрия и железа" />;
 }
 
-export function HeatingScene({ at }: { at: number }) {
+export function HeatingScene({ from, at }: { from: number; at: number }) {
   const series = useQuery(heatingQuery);
-  return <Ready query={series}>{(data) => <Heated data={data} from={temperatures[Math.max(0, at - 1)]} goal={temperatures[at]} />}</Ready>;
+  return <Ready query={series}>{(data) => <Heated data={data} from={temperatures[from]} goal={temperatures[at]} />}</Ready>;
 }
 
 /** A press of the remote sends the gas to the next temperature; a press back cools it. */
@@ -89,17 +88,18 @@ function Heated({ data, from, goal }: { data: PlasmaHeating; from: number; goal:
   );
 }
 
-export function AssemblyScene({ at }: { at: number }) {
+export function AssemblyScene({ from, at }: { from: number; at: number }) {
   const assembly = useQuery(assemblyQuery);
   const draw = useCallback<SceneDraw>((...frame) => { if (assembly.data) drawAssembly(assembly.data, ...frame); }, [assembly.data]);
   const found = assembly.data?.components.filter((component) => component.detected).length ?? 0;
   const ends = useMemo(() => assemblyEnds(found), [found]);
   // The templates are added in one go: a press of the remote for each would slow the talk down.
+  // Stops: the bare spectrum, the templates, the part left unexplained.
   const moments = [0, ends[0], ends[found], ends[found + 1]];
   return (
     <Ready query={assembly}>
       {({ components, fit_quality: quality }) => (
-        <Drawn draw={draw} ends={ends} from={moments[at]} until={moments[at + 1]}
+        <Drawn draw={draw} ends={ends} from={moments[from]} until={moments[at + 1]}
           label={`Сборка спектра из шаблонов: ${components.filter(({ detected }) => detected).map(({ element }) => element).join(", ")}. Совпадение ${Math.round(quality * 100)}%.`} />
       )}
     </Ready>
@@ -214,10 +214,12 @@ const limits = [
   ["Сравнение моделей", "Оно сделано на искусственных спектрах и говорит об устойчивости к помехам, а не о точности на породах."],
 ];
 
-export function CheckScene({ at }: { at: number }) {
+export function LimitsScene() {
+  return <ul className="show-limits">{limits.map(([title, text], index) => <li key={title} style={{ "--delay": `${index * 120}ms` } as CSSProperties}><h2>{title}</h2><p>{text}</p></li>)}</ul>;
+}
+
+export function CheckScene() {
   const report = useQuery(assayReportQuery);
-  if (at === 1)
-    return <ul className="show-limits">{limits.map(([title, text], index) => <li key={title} style={{ "--delay": `${index * 120}ms` } as CSSProperties}><h2>{title}</h2><p>{text}</p></li>)}</ul>;
   return (
     <Ready query={report}>
       {({ predictions }) => (

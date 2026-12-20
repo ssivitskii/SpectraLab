@@ -27,10 +27,12 @@ const steps = [
 const lines = [{ element: "Mg", nm: 279.6 }, { element: "Ca", nm: 393.5 }, { element: "Na", nm: 589.2 }];
 const ticks = [300, 400, 500, 600, 700, 800, 900];
 /** With `step` the scene only draws: its stages and captions belong to the caller. */
-export function Flight({ particles, onStage, step: shown, caption }: {
+export function Flight({ particles, onStage, step: shown, until, caption }: {
   particles: PlasmaParticles;
   onStage?: (stage: number) => void;
   step?: number;
+  /** With `step`: the last stage played in one go. */
+  until?: number;
   caption?: RefObject<HTMLElement | null>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -132,7 +134,7 @@ export function Flight({ particles, onStage, step: shown, caption }: {
   }, []);
 
   const driven = shown !== undefined;
-  useEffect(() => { if (shown !== undefined) play(shown); }, [play, shown]);
+  useEffect(() => { if (shown !== undefined) play(shown, until ?? shown); }, [play, shown, until]);
 
   // Presentation remotes send PageUp and PageDown.
   useEffect(() => {

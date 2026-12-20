@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import check from "../../../reports/chemcam_assay_external_v1/summary.json";
+import cv from "../../../reports/chemcam_cv_v1/summary.json";
 import map from "../../../reports/model_stress_v1/summary.json";
 import { api, type PlasmaHeating, type PredictionAssembly, type StressResponse } from "../api/client";
-import { steps, stepFromAddress } from "../lib/show";
+import { questions, stepFromAddress, steps, talkLength } from "../lib/show";
 import { holdsUpTo, type StressMap } from "../lib/stress";
 import Show from "../pages/Show";
 
@@ -15,6 +16,10 @@ vi.mock("../lib/stressMap", () => ({ loadStressMap: async () => map }));
 vi.mock("../lib/assayReport", async () => ({
   reportUrl: "", isAnswered: (row: { v4_value: number | null }) => row.v4_value != null,
   assayReportQuery: { queryKey: ["assayExternalCheck"], queryFn: async () => check, staleTime: Infinity },
+}));
+vi.mock("../lib/sampleSpectrum", async (original) => ({
+  ...await original<typeof import("../lib/sampleSpectrum")>(),
+  sampleSpectrumQuery: { queryKey: ["sample-spectrum"], queryFn: async () => { throw new Error("Нет спектра образца"); }, retry: false },
 }));
 vi.mock("../lib/plasmaSample", () => ({
   sampleShares: [{ element: "O", share: 0.61 }],
@@ -66,7 +71,24 @@ it("says only what the reports say", () => {
   expect(atStrongNoise / strength.spectra_per_cell).toBeGreaterThanOrEqual(0.95);
 });
 
-it("counts every press of the remote and returns to the same step after a reload", async () => {
+it("shows on the data slides the counts of the reports", async () => {
+  open(`/show?step=${number("Родственные образцы держим вместе")}`);
+  const parts = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+  const count = (name: string) => Number(parts.find((text) => text?.includes(name))?.match(/\d+/)?.[0]);
+  expect(count("Обучение") + count("Интервалы") + count("Оценка")).toBe(cv.standards);
+  expect(count("Разовая проверка")).toBe(check.standards);
+  expect(cv.spectral_points).toBe(6144);
+  expect(steps.find((step) => step.scene === "unknown")?.title).toContain("6 144");
+});
+
+it("fits the talk in five to seven minutes and keeps the rest for questions", () => {
+  expect(talkLength).toBeLessThanOrEqual(20);
+  expect(steps.slice(0, talkLength).every((step) => !step.extra)).toBe(true);
+  expect(steps[talkLength - 1].scene).toBe("questions");
+  for (const { question, slide } of questions) if (slide) expect(steps.some((step) => step.scene === slide[0] && step.at === (slide[1] ?? 0)), question).toBe(true);
+});
+
+it("counts every press of the remote, stops at the questions and returns to the same step after a reload", async () => {
   const user = userEvent.setup();
   open();
   expect(title()).toBe(steps[0].title);
@@ -74,47 +96,60 @@ it("counts every press of the remote and returns to the same step after a reload
   expect(title()).toBe(steps[2].title);
   await waitFor(() => expect(screen.getByTestId("address")).toHaveTextContent("/show?step=3"));
   await user.keyboard("{End}{PageDown}");
-  expect(title()).toBe(steps.at(-1)!.title);
+  expect(title()).toBe("Спасибо! Вопросы?");
+  expect(screen.getByText(`${talkLength} / ${talkLength}`)).toBeVisible();
   await user.keyboard("{Home}{PageUp}");
   expect(title()).toBe(steps[0].title);
   expect(["7", "0", "99", "x", null].map(stepFromAddress)).toEqual([6, 0, 0, 0, 0]);
 });
 
-it("jumps to a part, and the space bar then goes on from there", async () => {
+it("opens the reserve from its part and turns it apart from the talk", async () => {
   const user = userEvent.setup();
   open();
-  await user.click(screen.getByRole("button", { name: "Сломай модель" }));
-  expect(title()).toBe("Шесть моделей, один образец");
-  const score = await screen.findByText("назвали состав верно", { exact: false });
-  expect(score).toHaveTextContent("1 из 1");
-  await user.keyboard(" ");
-  expect(title()).toContain("уехали на 1 нм");
+  await user.click(screen.getByRole("button", { name: "Запас" }));
+  expect(title()).toBe(steps[talkLength].title);
+  expect(screen.getByText(`Запас 1 / ${steps.length - talkLength}`)).toBeVisible();
+  await user.keyboard("{PageUp}");
+  expect(title()).toBe(steps[talkLength].title);
+  await user.keyboard("{End}");
+  expect(title()).toBe(steps.at(-1)!.title);
+  await user.click(screen.getByRole("button", { name: "К вопросам" }));
+  expect(title()).toBe("Спасибо! Вопросы?");
+  expect(screen.getByRole("button", { name: "Следующий шаг" })).toBeDisabled();
+});
+
+it("shows the slide that answers a question and comes back to the same answer", async () => {
+  const user = userEvent.setup();
+  open(`/show?step=${talkLength}`);
+  await user.click(screen.getByRole("button", { name: "Чем это лучше справочника линий?" }));
+  await user.click(screen.getByRole("button", { name: /Показать слайд/ }));
+  expect(title()).toBe("Почему окно надёжнее точки");
+  await user.click(screen.getByRole("button", { name: "К вопросам" }));
+  expect(title()).toBe("Спасибо! Вопросы?");
+  expect(screen.getByRole("heading", { level: 2, name: "Чем это лучше справочника линий?" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "К вопросам" })).toBeNull();
+});
+
+it("breaks the scale in one press, then shows the map", async () => {
+  const user = userEvent.setup();
+  open(`/show?step=${number("Сломаем: шкала прибора сбилась на 1 нм")}`);
   await waitFor(() => expect(screen.getByText("назвали состав верно", { exact: false })).toHaveTextContent("0 из 1"));
   expect(screen.getByText(/Сдвиг 1,0 нм/)).toBeVisible();
+  await user.keyboard(" ");
+  expect(title()).toBe("Дольше всех держится регрессия по окнам линий");
 });
 
-it("heats the same mixture with every press and cools it on the way back", async () => {
-  const user = userEvent.setup();
-  open();
-  await user.click(screen.getByRole("button", { name: "Нагрев" }));
-  expect(await screen.findByText(/Ярче всего светит атом Na, 589 нм/)).toBeVisible();
-  expect(screen.getByTestId("heat-lost")).toHaveTextContent(/^0$/);
-  await user.keyboard("{PageDown}");
+it("heats the mixture from the coldest to the hottest point in one press", async () => {
+  open(`/show?step=${number("Состав тот же, а спектр другой")}`);
+  expect(await screen.findByText(/^11.000.K$/)).toBeVisible();
   expect(screen.getByText(/Ярче всего светит ион Ca⁺, 393 нм/)).toBeVisible();
-  expect(screen.getByTestId("heat-lost")).toHaveTextContent(/^70$/);
-  await user.keyboard("{PageDown}");
-  expect(screen.getByText(/^11.000.K$/)).toBeVisible();
-  await user.keyboard("{PageUp}{PageUp}");
-  expect(screen.getByText(/^4.000.K$/)).toBeVisible();
+  expect(screen.getByTestId("heat-lost")).toHaveTextContent(/^100$/);
 });
 
-it("keeps the certified values hidden until the next press", async () => {
-  const user = userEvent.setup();
-  open(`/show?step=${number("Теперь настоящий образец SaA1")}`);
+it("puts the certified values next to the estimates of the real sample", async () => {
+  open(`/show?step=${number("Настоящий образец SaA1 и его паспорт")}`);
   const list = await screen.findByRole("list", { name: /Состав образца SaA1/ });
   expect(within(list).getByText("49,1%", { exact: false })).toBeVisible();
-  expect(within(list).queryByText("паспорт")).toBeNull();
-  await user.keyboard("{PageDown}");
   expect(within(list).getByText("46,0%", { exact: false })).toBeVisible();
   expect(screen.getByRole("status")).toHaveTextContent("6 из 6");
 });
@@ -130,10 +165,13 @@ it("goes on when a scene cannot be loaded, and Esc closes the talk", async () =>
   const user = userEvent.setup();
   vi.mocked(api.generate).mockRejectedValue(new Error("Сервер не отвечает"));
   open("/show?step=2");
+  expect(await screen.findByText("Нет спектра образца")).toBeVisible();
+  await user.keyboard("{PageDown}{PageDown}");
   expect(await screen.findByText("Нет файла образца")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Сборка спектра" }));
+  await user.click(screen.getByRole("button", { name: "Модели" }));
+  await user.keyboard("{PageDown}");
   expect(await screen.findByText("Сервер не отвечает")).toBeVisible();
-  await user.keyboard("{PageDown}{PageDown}{PageDown}");
+  await user.keyboard("{PageDown}{PageDown}{PageDown}{PageDown}");
   expect(await screen.findByRole("list", { name: /Состав образца SaA1/ })).toBeVisible();
   fireEvent.keyDown(window, { key: "Escape", repeat: true });
   expect(screen.getByTestId("address")).toHaveTextContent("/show");
