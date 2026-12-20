@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plasma/heating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plasma Heating
+         * @description One fixed mixture heated from 4000 to 11 000 K; calculated, nothing is stored.
+         */
+        get: operations["get_plasma_heating_api_v1_plasma_heating_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plasma/diagnostics": {
         parameters: {
             query?: never;
@@ -1984,6 +2004,20 @@ export interface components {
             /** Constraints */
             constraints?: string[];
         };
+        /**
+         * HeatingLine
+         * @description Brightness relative to the highest value of the same line.
+         */
+        HeatingLine: {
+            /** Element */
+            element: string;
+            /** Ion Stage */
+            ion_stage: number;
+            /** Wavelength Nm */
+            wavelength_nm: number;
+            /** Brightness */
+            brightness: number[];
+        };
         /** InferenceTiming */
         InferenceTiming: {
             /** Warmups */
@@ -2425,6 +2459,34 @@ export interface components {
             temperature_reasons?: string[];
             /** Line Checks */
             line_checks?: components["schemas"]["BoltzmannLineCheckDto"][];
+        };
+        /**
+         * PlasmaHeatingResponse
+         * @description Lists run over temperatures; every spectrum is relative to its own highest peak.
+         */
+        PlasmaHeatingResponse: {
+            /** Elements */
+            elements: string[];
+            /** Atoms Cm3 */
+            atoms_cm3: number;
+            /** Path Length Cm */
+            path_length_cm: number;
+            /** Instrumental Fwhm Nm */
+            instrumental_fwhm_nm: number;
+            /** Temperatures K */
+            temperatures_k: number[];
+            /** Electron Density Cm3 */
+            electron_density_cm3: number[];
+            /** Ionized */
+            ionized: number[][];
+            /** Brightness */
+            brightness: number[];
+            /** Wavelength Nm */
+            wavelength_nm: number[];
+            /** Spectra */
+            spectra: number[][];
+            /** Lines */
+            lines: components["schemas"]["HeatingLine"][];
         };
         /** PredictArraysRequest */
         PredictArraysRequest: {
@@ -5178,6 +5240,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Insufficient Storage */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_plasma_heating_api_v1_plasma_heating_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlasmaHeatingResponse"];
                 };
             };
             /** @description Bad Request */

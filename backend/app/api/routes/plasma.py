@@ -6,7 +6,11 @@ from typing import Annotated, Any
 import anyio.to_thread
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
-from spectralab_ml.simulation.diagnostics import analyze_plasma_diagnostics
+from spectralab_ml.simulation.diagnostics import (
+    analyze_plasma_diagnostics,
+    get_default_plasma_reference,
+)
+from spectralab_ml.simulation.heating import heating_series
 from spectralab_ml.simulation.self_absorption import (
     analyze_self_absorption,
     cf_libs_from_fit,
@@ -19,12 +23,19 @@ from app.schemas.api import (
     CFLibsResponse,
     PlasmaDiagnosticsRequest,
     PlasmaDiagnosticsResponse,
+    PlasmaHeatingResponse,
     SelfAbsorptionRequest,
     SelfAbsorptionResponse,
 )
 from app.services.container import Services
 
 router = APIRouter(tags=["plasma"])
+
+
+@router.get("/plasma/heating", response_model=PlasmaHeatingResponse)
+def get_plasma_heating() -> dict:
+    """One fixed mixture heated from 4000 to 11 000 K; calculated, nothing is stored."""
+    return heating_series(get_default_plasma_reference())
 
 
 def _extract_wave_flux_medium(

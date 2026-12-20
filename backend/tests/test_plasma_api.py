@@ -123,3 +123,19 @@ def test_plasma_diagnostics_validation_errors(client):
         json={"spectrum_id": "00000000000000000000000000000000"},
     )
     assert resp_notfound.status_code == 404
+
+
+def test_heating_series_is_complete_and_stores_nothing():
+    with TestClient(app) as client:
+        response = client.get("/api/v1/plasma/heating")
+        assert response.status_code == 200, response.text
+        body = response.json()
+    steps = len(body["temperatures_k"])
+    assert (body["temperatures_k"][0], body["temperatures_k"][-1]) == (4000, 11000)
+    for name in ("electron_density_cm3", "ionized", "brightness", "spectra"):
+        assert len(body[name]) == steps
+    assert all(len(row) == len(body["elements"]) for row in body["ionized"])
+    assert all(len(row) == len(body["wavelength_nm"]) for row in body["spectra"])
+    assert all(max(row) == 1 for row in body["spectra"])
+    assert all(len(line["brightness"]) == steps for line in body["lines"])
+    assert body["brightness"][0] == 1

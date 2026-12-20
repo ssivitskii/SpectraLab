@@ -103,6 +103,33 @@ class StressResponse(BaseModel):
     answers: list[StressAnswer]
 
 
+class HeatingLine(BaseModel):
+    """Brightness relative to the highest value of the same line."""
+
+    element: str
+    ion_stage: int
+    wavelength_nm: float
+    brightness: list[float]
+
+
+class PlasmaHeatingResponse(BaseModel):
+    """Lists run over temperatures; every spectrum is relative to its own highest peak."""
+
+    elements: list[str]
+    atoms_cm3: float
+    path_length_cm: float
+    instrumental_fwhm_nm: float
+    temperatures_k: list[int]
+    electron_density_cm3: list[float]
+    # Share of atoms without one electron, in the order of `elements`.
+    ionized: list[list[float]]
+    # All light of the range relative to the first temperature.
+    brightness: list[float]
+    wavelength_nm: list[float]
+    spectra: list[list[float]]
+    lines: list[HeatingLine]
+
+
 class SpectrumComparisonRequest(StrictModel):
     left_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     right_id: str = Field(pattern=r"^[a-f0-9]{32}$")
