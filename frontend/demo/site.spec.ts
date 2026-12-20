@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { batchExample } from "../src/lib/realSample";
 import { steps } from "../src/lib/show";
 import { noises, samples, shifts, stressPath } from "../src/lib/stress";
 
@@ -31,7 +33,7 @@ async function diagnostics(page: Page, { transfer = true } = {}) {
     await section("Плазма");
     await section("Самопоглощение");
     await section("Состав оксидов");
-    const space = page.getByRole("button", { name: "Пространство AD (PCA)" });
+    const space = page.getByRole("button", { name: "Сравнить с калибровкой" });
     if (await space.count()) await space.click();
     await settled(page);
     await page.getByTestId("generate-dossier-btn").click();
@@ -129,7 +131,7 @@ async function walk(page: Page) {
   for (const file of ["receipt.json", "aggregate.csv", "dispersion.csv", "metadata.json"]) await exported(page, new RegExp(file));
   await diagnostics(page);
   await page.getByRole("button", { name: "Состав оксидов", exact: true }).click();
-  await expect(page.getByTestId("oxide-card-MgO")).toContainText("Паспорт: 10.42 wt%, внутри интервала");
+  await expect(page.getByTestId("oxide-card-MgO")).toContainText("Паспорт: 10.42 мас.%, внутри интервала");
   const full = page.locator('a[href*="/measured?prediction="]');
   await full.click();
   for (const format of ["JSON", "CSV", "ZIP"]) await exported(page, `Экспорт ${format}`);
@@ -148,15 +150,19 @@ async function walk(page: Page) {
   await page.getByRole("tab", { name: /Фоновые/ }).click();
   await settled(page);
 
+  await page.goto("measured");
+  await page.getByRole("button", { name: "Реальный образец" }).click();
+  await expect(page.getByTestId("measured-sample-note")).toContainText("SaA1");
+
   await page.goto("batch");
-  await page.locator('a[href*="batch="], button', { hasText: "Пример пакета" }).first().click();
+  await page.getByRole("button", { name: "Открыть пример" }).click();
   const matrix = page.getByTestId("batch-assay-card");
   await expect(matrix).toBeVisible();
   for (const level of ["0.9", "0.99", "0.95"]) {
     await matrix.getByLabel(/Уровень доверия/i).selectOption(level);
     await settled(page);
     const file = page.waitForEvent("download");
-    await matrix.getByRole("link", { name: /Экспорт матрицы/ }).click();
+    await matrix.getByRole("link", { name: /Скачать таблицу/ }).click();
     await file;
   }
 
@@ -222,24 +228,20 @@ async function recordOptions(page: Page, requests: { path: string; body: Body }[
   }
 }
 
-/** A finished batch, so that the page has something to open. */
+/** The queue of the one-click example, already finished: the static site cannot replay its progress. */
 async function prepareBatch(request: APIRequestContext) {
-  const files = [];
-  for (const [name, symbols] of [["fe-mg-ca", ["Fe", "Mg", "Ca"]], ["h-na", ["H", "Na"]], ["he-fe", ["He", "Fe"]]] as const) {
-    const spectrum = await (await request.post(`${API}/spectra/generate`, { data: { elements: symbols, component_weights: symbols.map(() => 1), seed: 42,
-      measurement_metadata: { sample_id: symbols.join(" · ") } } })).json();
-    const buffer = await (await request.get(`${API}/spectra/${spectrum.spectrum_id}/export?format=csv`)).body();
-    files.push({ relative_path: `samples/${name}.csv`, buffer });
-  }
+  const files = await Promise.all(batchExample.files.map(async (relative_path) => ({
+    relative_path, buffer: gunzipSync(await readFile(join(import.meta.dirname, `../public/examples/${relative_path}.gz`))),
+  })));
   const created = await request.post(`${API}/batches`, { data: {
-    name: "Пример пакета", model_ids: ["builtin-nnls"], idempotency_key: "demo-site-batch",
+    ...batchExample.request,
     expected_files: files.map(({ relative_path, buffer }) => ({ relative_path, size_bytes: buffer.length, sha256: createHash("sha256").update(buffer).digest("hex") })),
   } });
   expect(created.ok(), await created.text()).toBe(true);
   const { batch_id: id } = await created.json();
   for (const { relative_path, buffer } of files) {
     const sent = await request.post(`${API}/batches/${id}/files`, { multipart: { relative_path, units: "nm", wavelength_medium: "vacuum",
-      file: { name: relative_path.split("/")[1], mimeType: "text/csv", buffer } } });
+      file: { name: relative_path, mimeType: "text/csv", buffer } } });
     expect(sent.ok(), await sent.text()).toBe(true);
   }
   await request.post(`${API}/batches/${id}/start`, { data: {} });
