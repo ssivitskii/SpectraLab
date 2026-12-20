@@ -106,6 +106,10 @@ async function walk(page: Page) {
   await page.getByRole("button", { name: "He · Na · Ca" }).click();
   await settled(page);
 
+  await page.goto("heat");
+  await page.getByRole("slider", { name: "Температура" }).fill("11000");
+  await expect(page.getByRole("heading", { name: /Ярче всего светит ион Ca/ })).toBeVisible();
+
   // Finished frames: the build machine draws 3D without a video card. The requests are the same.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("show");
