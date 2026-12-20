@@ -9,6 +9,7 @@ import { Generator } from "./pages/Generator";
 import { Compare } from "./pages/Compare";
 import { Methods } from "./pages/Methods";
 import { Stress } from "./pages/Stress";
+import { Heating } from "./pages/Heating";
 import { Experiments } from "./pages/Experiments";
 import { BatchAnalysis } from "./pages/BatchAnalysis";
 import { SystemStatus } from "./pages/SystemStatus";
@@ -31,6 +32,7 @@ const groups: SectionGroup[] = [
   { title: "Изучить", items: [
     { path: "/methods", label: "Как работает анализ", hint: "Схема и модели", icon: "info" },
     { path: "/stress", label: "Сломай модель", hint: "Кто ошибётся первым", icon: "activity" },
+    { path: "/heat", label: "Нагрей плазму", hint: "Как рождаются линии", icon: "flame" },
     { path: "/generator", label: "Генератор", hint: "Собрать свой образец", icon: "flask" },
     { path: "/compare", label: "Сравнение спектров", hint: "Наложить два сигнала", icon: "layers" },
   ] },
@@ -58,7 +60,8 @@ function Shell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const isGuide = location.pathname === "/methods";
+  // These pages explain their own method; the heated plasma also uses NIST data, not the teaching reference.
+  const isGuide = location.pathname === "/methods" || location.pathname === "/heat";
   const current = sections.find((section) => section.path === location.pathname) ?? sections[0];
   const onService = service.includes(current);
   const [serviceOpen, setServiceOpen] = useState(onService);
@@ -165,6 +168,7 @@ function Shell() {
             <Route path="/compare" element={<Compare />} />
             <Route path="/methods" element={<Methods />} />
             <Route path="/stress" element={<Stress />} />
+            <Route path="/heat" element={<Heating />} />
             <Route path="/measured" element={<Measured />} />
             <Route path="/series" element={<ShotSeries />} />
             <Route path="/generator" element={<Generator />} />

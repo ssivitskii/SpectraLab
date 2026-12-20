@@ -17,6 +17,7 @@ export type Experiment = components["schemas"]["ExperimentDetail"];
 export type MeasurementMetadata = components["schemas"]["MeasurementMetadata"];
 export type SpectrumComparison = components["schemas"]["SpectrumComparison"];
 export type StressResponse = components["schemas"]["StressResponse"];
+export type PlasmaHeating = components["schemas"]["PlasmaHeatingResponse"];
 export type SpectrumSummary = components["schemas"]["SpectrumSummary"];
 export type Page<T> = { items: T[]; next_cursor: string | null };
 export type Capabilities = components["schemas"]["ServiceCapabilities"];
@@ -185,6 +186,7 @@ export const api = {
     ),
   stress: (elements: string[], shiftNm: number, snrDb: number | null, options?: RequestOptions) =>
     request<StressResponse>(stressPath(elements, shiftNm, snrDb), {}, options),
+  plasmaHeating: (options?: RequestOptions) => request<PlasmaHeating>("/plasma/heating", {}, options),
   spectra: (cursor?: string, options?: RequestOptions) =>
     request<Page<SpectrumSummary>>(
       `/spectra?${queryString({ limit: 20, cursor })}`,

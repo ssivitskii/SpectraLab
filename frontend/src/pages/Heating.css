@@ -1,0 +1,55 @@
+/* Two classes: the general .panel and .page-title rules are loaded later. */
+.heat-page .page-title { margin-bottom: 14px; }
+.heat-page .page-title div > p { max-width: 85ch; margin-top: 6px; }
+.heat-page .panel { padding: 16px 18px; }
+.heat-page .panel h2 { font-size: 16px; }
+
+.panel.heat-controls { display: grid; grid-template-columns: auto 112px minmax(0, 1fr); gap: 20px; align-items: center; padding-block: 12px; }
+.heat-controls .primary { min-width: 148px; }
+.heat-kelvin { font-size: 26px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.heat-slider input { display: block; width: 100%; min-height: 34px; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); cursor: grab; }
+.heat-slider input:active { cursor: grabbing; }
+.heat-slider input:focus-visible { outline-offset: -3px; }
+.heat-slider div, .heat-axis { display: flex; justify-content: space-between; color: var(--subtle); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.heat-stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; margin: 16px 0; }
+.heat-stage .panel { display: flex; flex-direction: column; margin: 0; }
+.heat-cloud h2 b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.heat-cloud canvas { display: block; width: 100%; height: 300px; flex: 1 0 auto; margin: 8px 0; }
+.heat-shares { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; color: var(--muted); font-size: 13px; list-style: none; }
+.heat-shares i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+.heat-shares b { display: inline-block; min-width: 2.6em; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.heat-plot { display: flex; flex: 1; flex-direction: column; }
+.heat-plot svg { display: block; width: 100%; flex: 1 0 200px; height: 200px; background: var(--input); border-radius: 8px; }
+.heat-plot svg line { stroke: var(--ink); stroke-opacity: .16; vector-effect: non-scaling-stroke; }
+.heat-plot svg .heat-now { stroke-opacity: 1; stroke-width: 2; }
+.heat-curve { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.heat-axis { margin-top: 4px; }
+.heat-marks { position: relative; height: 24px; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.heat-marks span { position: absolute; transform: translateX(-50%); }
+.heat-caption { margin: 8px 0 0; color: var(--subtle); font-size: 12px; }
+.heat-spectrum .heat-caption { min-height: 3em; }
+
+.panel.heat-lines { display: grid; margin-bottom: 16px; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; }
+.heat-lines > div { display: flex; flex-direction: column; gap: 10px; }
+.heat-lines ul { display: grid; gap: 6px; align-content: center; margin: 0; padding: 0; list-style: none; }
+.heat-lines li button { display: grid; grid-template-columns: 7em minmax(50px, 1fr) 12.5em; gap: 12px; width: 100%; padding: 8px 12px; text-align: left; }
+.heat-line-name b { display: inline-block; min-width: 2em; font-size: 16px; }
+.heat-line-now { height: 8px; border-radius: 4px; background: var(--input); overflow: hidden; }
+.heat-line-now span { display: block; height: 100%; }
+.heat-lines small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.heat-notes p { max-width: 90ch; color: var(--muted); }
+
+@media (max-width: 1100px) { .panel.heat-lines { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .heat-stage { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .heat-marks { font-size: 12px; }
+  /* Calcium and iron stand eleven pixels apart here. */
+  .heat-marks span:nth-child(3) { transform: translateX(-15%); }
+  .panel.heat-controls { grid-template-columns: 1fr auto; gap: 10px; }
+  .heat-slider { grid-column: 1 / -1; }
+  .heat-lines li button { grid-template-columns: 6em minmax(0, 1fr); }
+  .heat-lines small { grid-column: 1 / -1; }
+}
+@media (max-height: 800px) and (min-width: 901px) { .heat-cloud canvas { height: 250px; } }
