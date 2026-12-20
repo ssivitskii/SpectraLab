@@ -40,7 +40,7 @@ export function SeriesProfileCard({ seriesId, recordedInstrument }: { seriesId: 
       <div className="panel-heading">
         <div className="module-title">
           <h2 id={`${confirmId}-title`}>Элементы по профилю ChemCam</h2>
-          <span className="badge badge-warning">development</span>
+          <span className="badge badge-warning">независимо не проверен</span>
         </div>
         <Icon name="spectrum" />
       </div>
@@ -51,8 +51,8 @@ export function SeriesProfileCard({ seriesId, recordedInstrument }: { seriesId: 
           <p className="muted">
             Профиль <code>{profile.profile_id}</code> оценивает {profile.supported_elements.join(", ")} и обучен на
             спектрах стенда <code>{instrument}</code>. Он применяется к среднему выстрелов{" "}
-            {"6…N"} исходного файла, как при обучении, а не к медиане после QC на графике выше. Проверен только на
-            development-данных, независимой проверки не было.
+            {"6…N"} исходного файла, как при обучении, а не к медиане годных выстрелов на графике выше. Его
+            проверяли только на тех же данных, на которых разрабатывали: независимой проверки не было.
           </p>
           {otherInstrument ? (
             <div className="notice warning" role="note">
@@ -103,7 +103,7 @@ export function SeriesProfileCard({ seriesId, recordedInstrument }: { seriesId: 
                 </div>
               </dl>
               <p className="muted">
-                Score — отклик модели, а не вероятность. «Не определено» означает отказ от классификации, а не
+                Оценка модели — не вероятность. «Не определено» означает отказ от классификации, а не
                 отсутствие элемента.
               </p>
               <MeasuredElementTable predictions={result.predictions} />

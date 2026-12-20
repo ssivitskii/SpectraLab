@@ -18,6 +18,8 @@ import {
   validateSelection,
   type PreparedBatchFile,
 } from "../lib/batchFiles";
+import { batchExample, loadBatchExample } from "../lib/realSample";
+import { modelMethod } from "../modelMethods";
 
 const statusNames: Record<string, string> = {
   draft: "Подготовка файлов",
@@ -32,6 +34,7 @@ const statusNames: Record<string, string> = {
   failed: "Ошибка",
   cancelled: "Отменено",
 };
+const isExampleBatch = (body: BatchInput) => body.idempotency_key === batchExample.request.idempotency_key;
 const draftStorageKey = "spectralab.batch-create.v1";
 function readPendingCreate(): BatchInput | null {
   try {
@@ -213,7 +216,7 @@ export function BatchAnalysis() {
             setIntakeErrors((current) => ({
               ...current,
               [entry.relative_path]:
-                "Содержимое изменилось: checksum или размер не совпадает с исходным файлом. Создайте новую очередь.",
+                "Содержимое изменилось: контрольная сумма или размер не совпадают с исходным файлом. Создайте новую очередь.",
             }));
             continue;
           }
@@ -280,6 +283,8 @@ export function BatchAnalysis() {
           ),
         };
       requestBody.current = body;
+      // The example can always be opened again; it must not replace the draft of the visitor's own queue.
+      if (isExampleBatch(body)) return api.createBatch(body);
       setRecovery(body);
       try {
         sessionStorage.setItem(draftStorageKey, JSON.stringify(body));
@@ -292,13 +297,31 @@ export function BatchAnalysis() {
       storeBatch(value);
       if (!active.current) return;
       setSearch({ batch: value.batch_id });
-      setRecovery(null);
-      try {
-        sessionStorage.removeItem(draftStorageKey);
-      } catch {
-        /* URL and server history remain authoritative */
+      if (!requestBody.current || !isExampleBatch(requestBody.current)) {
+        setRecovery(null);
+        try {
+          sessionStorage.removeItem(draftStorageKey);
+        } catch {
+          /* URL and server history remain authoritative */
+        }
       }
       if (prepared.length && value.status === "draft") intake.mutate(value);
+    },
+  });
+  const example = useMutation({
+    mutationFn: async () => {
+      if (!capabilities.data) throw new Error("Возможности сервиса ещё не загружены.");
+      const files = await loadBatchExample();
+      return Promise.all(files.map((file) => prepareBatchFile(file, capabilities.data)));
+    },
+    onSuccess: (values) => {
+      preparationVersion.current += 1;
+      setSelectionError(null);
+      setPrepared(values);
+      create.mutate({
+        ...batchExample.request,
+        expected_files: values.map(({ relative_path, sha256, size_bytes }) => ({ relative_path, sha256, size_bytes })),
+      });
     },
   });
   const action = useMutation({
@@ -319,7 +342,7 @@ export function BatchAnalysis() {
   const exported = useMutation({
     mutationFn: (format: string) => api.export("batches", id, format),
   });
-  const allBusy = busy || create.isPending || intake.isPending;
+  const allBusy = busy || create.isPending || intake.isPending || example.isPending;
   const beginNew = () => {
     setSearch({});
     setPrepared([]);
@@ -328,6 +351,7 @@ export function BatchAnalysis() {
     setIntakeErrors({});
     setSelectionError(null);
     requestBody.current = null;
+    example.reset();
     create.reset();
     intake.reset();
     action.reset();
@@ -339,6 +363,7 @@ export function BatchAnalysis() {
     setPage(0);
     setIntakeErrors({});
     setSelectionError(null);
+    example.reset();
     create.reset();
     intake.reset();
     action.reset();
@@ -453,10 +478,19 @@ export function BatchAnalysis() {
                   </p>
                 </div>
               </div>
+              <div className="inset cluster-between batch-example">
+                <p>
+                  Нет своих файлов? В примере три искусственных спектра, состав
+                  каждого указан в имени файла.
+                </p>
+                <button type="button" disabled={allBusy || !capabilities.data || limits?.enabled === false} onClick={() => example.mutate()}>
+                  <Icon name="play" />
+                  Открыть пример
+                </button>
+              </div>
+              <ErrorNotice error={example.error} />
               <p className="muted">
-                Файлы выбираются в браузере; путь к папке на сервере не нужен.
-                Некорректные CSV попадут в отчёт как ошибки, остальные продолжат
-                обработку.
+                Файлы с ошибками попадут в отчёт, остальные будут обработаны.
               </p>
               <div className="metadata-form control-section">
                 <label>
@@ -494,10 +528,14 @@ export function BatchAnalysis() {
                         requestBody.current = null;
                       }}
                     />
-                    {model.model_id} · v{model.version ?? "—"}
-                    {!model.ready && (
-                      <small>{model.unavailable_reason ?? "Недоступна"}</small>
-                    )}
+                    <span>
+                      {modelMethod(model.model_id)?.title ?? model.model_id}
+                      <small>
+                        {model.ready
+                          ? `${model.model_id} · версия ${model.version ?? "—"}`
+                          : (model.unavailable_reason ?? "Недоступна")}
+                      </small>
+                    </span>
                   </label>
                 ))}
               </fieldset>
@@ -513,10 +551,9 @@ export function BatchAnalysis() {
                     {(
                       capabilities.data.spectrum.max_upload_bytes / 1_000_000
                     ).toLocaleString("ru")}{" "}
-                    MB, {capabilities.data.spectrum.wavelength_medium},{" "}
-                    {capabilities.data.spectrum.units}.
+                    МБ. Длины волн — в нанометрах, шкала для вакуума.
                     {limits?.max_total_upload_bytes
-                      ? ` Общий объём принятых CSV — до ${(limits.max_total_upload_bytes / 1_000_000).toLocaleString("ru")} MB.`
+                      ? ` Общий объём принятых CSV — до ${(limits.max_total_upload_bytes / 1_000_000).toLocaleString("ru")} МБ.`
                       : ""}{" "}
                     Изменённый файл требует новой очереди.
                   </p>
@@ -569,7 +606,7 @@ export function BatchAnalysis() {
                 </span>
               </div>
               <p className="muted">
-                ID: <code>{batch.batch_id}</code> · {batch.model_ids.join(", ")}
+                ID: <code>{batch.batch_id}</code> · {batch.model_ids.map((model) => modelMethod(model)?.title ?? model).join(", ")}
               </p>
               <dl className="stage-summary">
                 <div>
@@ -654,8 +691,10 @@ export function BatchAnalysis() {
               </div>
               {["queued", "running"].includes(batch.status) && (
                 <p className="muted">
-                  Задание выполняет отдельный worker. Эта страница может быть
-                  закрыта; очередь остаётся на сервере.
+                  {batch.status === "running"
+                    ? "Расчёт идёт в фоне."
+                    : <>Очередь ждёт фонового обработчика. Если расчёт долго не начинается, проверьте его в разделе <Link to="/system">«Состояние системы»</Link>.</>}{" "}
+                  Страницу можно закрыть: очередь остаётся на сервере.
                 </p>
               )}
               {batch.error_message && (
@@ -900,7 +939,9 @@ function BatchFileRow({
         {results.length ? (
           results.map((result) => (
             <div className="batch-model-result" key={result.model_id}>
-              <strong>{result.model_id}</strong>
+              <strong title={result.model_id}>
+                {modelMethod(result.model_id)?.title ?? result.model_id}
+              </strong>
               <span>
                 {statusNames[result.status] ?? result.status}
                 {result.cache_hit ? " · сохранённый результат" : ""}
@@ -917,7 +958,7 @@ function BatchFileRow({
                       "порог не превышен"}
                   </p>
                   <small>
-                    v{result.prediction.model_version} ·{" "}
+                    версия {result.prediction.model_version} · справочник{" "}
                     {result.prediction.reference_source}
                   </small>
                   <details>
@@ -932,7 +973,7 @@ function BatchFileRow({
                       <thead>
                         <tr>
                           <th>Элемент</th>
-                          <th className="num">Score</th>
+                          <th className="num">Оценка</th>
                           <th className="num">Порог</th>
                         </tr>
                       </thead>

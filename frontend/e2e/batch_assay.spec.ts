@@ -67,7 +67,7 @@ test("Batch Quantitative Assay card renders matrix summary and allows CSV export
   const assayCard = page.getByTestId("batch-assay-card");
   await expect(assayCard).toBeVisible();
   await expect(
-    assayCard.getByText("Количественный анализ оксидов и матричный аудит применимости (Assay Matrix)")
+    assayCard.getByText("Состав образцов: оксиды")
   ).toBeVisible();
 
   // Check sample row and sample ID
@@ -75,7 +75,7 @@ test("Batch Quantitative Assay card renders matrix summary and allows CSV export
   await expect(assayCard.getByText("ID: E2E-SAMPLE-1")).toBeVisible();
 
   // Check Export button
-  const exportBtn = assayCard.getByRole("link", { name: /Экспорт матрицы \(CSV\)/i });
+  const exportBtn = assayCard.getByRole("link", { name: "Скачать таблицу (CSV)" });
   await expect(exportBtn).toBeVisible();
   const href = await exportBtn.getAttribute("href");
   expect(href).toContain(`/api/v1/batches/${batchId}/assay-matrix/download`);
@@ -83,6 +83,20 @@ test("Batch Quantitative Assay card renders matrix summary and allows CSV export
   // 5. Change confidence level to 99%
   const confSelect = assayCard.getByLabel(/Уровень доверия/i);
   await confSelect.selectOption("0.99");
-  await expect(assayCard.getByText("Доверие: 99%")).toBeVisible();
+  await expect(assayCard.getByText("Уровень доверия: 99%")).toBeVisible();
 });
 
+
+test("the example batch runs in one click and reopens the same queue", async ({ page }) => {
+  await page.goto("/batch");
+  await page.getByRole("button", { name: "Открыть пример" }).click();
+  await expect(page.locator('.tag[data-status="completed"]')).toBeVisible({ timeout: 60_000 });
+  for (const [file, found] of [["H-Na-Fe.csv", "H, Na, Fe"], ["He-Fe.csv", "He, Fe"], ["Mg-Ca.csv", "Mg, Ca"]])
+    await expect(page.locator(".batch-table tbody tr", { hasText: file }).first()).toContainText(`Обнаружены: ${found}`);
+  // Synthetic spectra are not ChemCam measurements, and the oxide table says so.
+  await expect(page.getByTestId("batch-assay-card")).toContainText("Все файлы вне калибровки");
+  const queue = page.url();
+  await page.getByRole("button", { name: "Новая очередь" }).click();
+  await page.getByRole("button", { name: "Открыть пример" }).click();
+  await expect(page).toHaveURL(queue);
+});

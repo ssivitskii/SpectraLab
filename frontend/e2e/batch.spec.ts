@@ -50,8 +50,7 @@ test("folder queue preserves bad files, independent model results, reload, retry
     await page.getByLabel("Название очереди").fill("E2E folder");
     await page
       .getByRole("checkbox", {
-        name: `${trained.model_id} · v${trained.version}`,
-        exact: true,
+        name: new RegExp(`${trained.model_id} · версия ${trained.version}$`),
       })
       .check();
     await expect(page.getByLabel("Выбрать папку CSV")).toBeEnabled();

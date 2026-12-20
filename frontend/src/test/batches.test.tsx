@@ -282,7 +282,7 @@ it("shows independent model failure and provenance, exports and resumes the same
   const exportFile = vi.spyOn(api, "export").mockResolvedValue(undefined);
   mount(current.batch_id);
   expect(await screen.findByText("Артефакт изменился")).toBeInTheDocument();
-  expect(screen.getByText("v1 · demo_fixture")).toBeInTheDocument();
+  expect(screen.getByText("версия 1 · справочник demo_fixture")).toBeInTheDocument();
   await userEvent.click(screen.getByText("Оценки и пороги"));
   expect(
     screen.getByText("Не является вероятностью", { exact: false }),
@@ -300,7 +300,7 @@ it("shows independent model failure and provenance, exports and resumes the same
       screen.queryByRole("button", { name: "Повторить незавершённые" }),
     ).not.toBeInTheDocument(),
   );
-  expect(screen.getByText("v1 · demo_fixture")).toBeInTheDocument();
+  expect(screen.getByText("версия 1 · справочник demo_fixture")).toBeInTheDocument();
 });
 it("does not allocate bytes for an oversized file but retains its rejection descriptor", async () => {
   const oversized = file();

@@ -50,7 +50,7 @@ describe("Measured page scenarios", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Ожидаемый прибор:")).toBeInTheDocument();
     expect(screen.getByText("chemcam-lanl-testbed")).toBeInTheDocument();
-    expect(screen.getByText("Поддерживаемые элементы:")).toBeInTheDocument();
+    expect(screen.getByText("Определяет элементы:")).toBeInTheDocument();
     expect(screen.getByText("Ca")).toBeInTheDocument();
   });
 
@@ -83,10 +83,10 @@ describe("Measured page scenarios", () => {
       screen.getByText("Укажите идентификатор прибора измерения."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Требуется явное подтверждение единиц шкалы (нм / nm)."),
+      screen.getByText("Подтвердите, что шкала указана в нанометрах."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Выберите среду измерения: воздух (air) или вакуум (vacuum)."),
+      screen.getByText("Выберите среду измерения: воздух или вакуум."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Укажите источник калибровки или описание шкалы длин волн."),
@@ -165,7 +165,7 @@ describe("Measured page scenarios", () => {
       "ChemCam-Protocol-v2",
     );
     await userEvent.type(
-      screen.getByPlaceholderText(/64 hex-символа SHA-256/),
+      screen.getByPlaceholderText(/64 символа SHA-256/),
       "c".repeat(64),
     );
 
@@ -189,10 +189,10 @@ describe("Measured page scenarios", () => {
     expect(screen.getByText("Не поддерживается")).toBeInTheDocument(); // H status
     expect(
       screen.getByText(
-        "Элемент не входит в набор определяемых данным приборным профилем",
+        "Нет в профиле",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("код: unsupported_by_profile")).toBeInTheDocument();
+    expect(screen.getByTitle("unsupported_by_profile")).toBeInTheDocument();
 
     // Check refusal reason code and explanation
     expect(
@@ -200,7 +200,7 @@ describe("Measured page scenarios", () => {
         "Низкое отношение сигнал/шум аналитических линий (недостаточно для надёжного подтверждения)",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("код: low_snr")).toBeInTheDocument();
+    expect(screen.getByTitle("low_snr")).toBeInTheDocument();
   });
 
   it("restores result from URL prediction parameter", async () => {
@@ -213,7 +213,7 @@ describe("Measured page scenarios", () => {
     expect(
       screen.getAllByText("chemcam-lanl-testbed").length,
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("air → vacuum")).toBeInTheDocument();
+    expect(screen.getByText("воздух → вакуум")).toBeInTheDocument();
   });
 
   it("displays server 422 errors clearly beside the form", async () => {
@@ -250,7 +250,7 @@ describe("Measured page scenarios", () => {
       "calib-source",
     );
     await userEvent.type(
-      screen.getByPlaceholderText(/64 hex-символа SHA-256/),
+      screen.getByPlaceholderText(/64 символа SHA-256/),
       "a".repeat(64),
     );
 
@@ -306,7 +306,7 @@ describe("Measured page scenarios", () => {
       "source-v1",
     );
     await userEvent.type(
-      screen.getByPlaceholderText(/64 hex-символа SHA-256/),
+      screen.getByPlaceholderText(/64 символа SHA-256/),
       "b".repeat(64),
     );
 

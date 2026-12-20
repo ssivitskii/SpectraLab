@@ -1,3 +1,5 @@
+import { parseSeriesCsvPreview } from "../api/client";
+
 /**
  * Real ChemCam measurement bundled for the "Серии" page: the original NASA PDS file, gzip only.
  * Metadata and composition repeat the record in data/reference/chemcam_adaptation_intake.json.
@@ -21,14 +23,42 @@ export const realSample = {
 
 export type CertifiedSample = { name: string; composition: Record<string, number> };
 
-export async function loadRealSample(): Promise<File> {
-  const response = await fetch(`${import.meta.env.BASE_URL}${realSample.asset}`);
-  if (!response.ok) throw new Error("Не удалось загрузить файл реального образца.");
+async function loadExample(asset: string, filename: string): Promise<File> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${asset}`).catch(() => null);
+  if (!response?.ok) throw new Error("Не удалось загрузить файл примера.");
   const bytes = new Uint8Array(await response.arrayBuffer());
   // Some servers mark .gz files with Content-Encoding, then the browser has already unpacked them.
   const packed = bytes[0] === 0x1f && bytes[1] === 0x8b;
   const csv = packed
     ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
     : bytes;
-  return new File([csv], realSample.filename, { type: "text/csv" });
+  return new File([csv], filename, { type: "text/csv" });
 }
+
+export const loadRealSample = () => loadExample(realSample.asset, realSample.filename);
+
+/** The first shots clean the surface; the instrument profile was trained on the mean of the others. */
+const CLEANING_SHOTS = 5;
+
+/** The same measurement as the two-column CSV the "Измерения" page accepts. */
+export async function loadRealSampleMean(): Promise<File> {
+  const { previewWavelengths, previewShots } = parseSeriesCsvPreview(await (await loadRealSample()).text());
+  const shots = previewShots.filter(({ shotNumber }) => shotNumber > CLEANING_SHOTS);
+  const rows = previewWavelengths.map((nm, index) =>
+    `${nm},${shots.reduce((sum, { values }) => sum + values[index], 0) / shots.length}`);
+  return new File([["wavelength_nm,intensity", ...rows].join("\n")], "saa1_mean.csv", { type: "text/csv" });
+}
+
+/** Synthetic spectra made by this project's generator; the file names tell what was put in. */
+export const batchExample = {
+  files: ["H-Na-Fe.csv", "He-Fe.csv", "Mg-Ca.csv"],
+  request: {
+    name: "Пример пакета",
+    model_ids: ["builtin-nnls"],
+    // Fixed: pressing the button again opens the same queue instead of adding a copy.
+    idempotency_key: "spectralab-example-batch-1",
+  },
+};
+
+export const loadBatchExample = () =>
+  Promise.all(batchExample.files.map((name) => loadExample(`examples/${name}.gz`, name)));

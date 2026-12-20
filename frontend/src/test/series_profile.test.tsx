@@ -49,7 +49,7 @@ it("runs the profile only after the instrument is confirmed and links to the ful
   await user.click(button);
 
   expect(run).toHaveBeenCalledWith("s1", { profile_id: "calcium-v4", instrument_id: "chemcam-lanl-testbed" });
-  expect(await screen.findByRole("row", { name: /Ca Оценен Обнаружен/ })).toBeInTheDocument();
+  expect(await screen.findByRole("row", { name: /Ca Оценён Обнаружен/ })).toBeInTheDocument();
   expect(screen.getByRole("row", { name: /Mg .*Не определено/ })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Полный результат/ })).toHaveAttribute(
     "href",
