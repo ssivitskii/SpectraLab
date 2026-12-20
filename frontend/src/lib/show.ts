@@ -6,7 +6,7 @@ export type SceneName =
 export type ShowStep = { chapter: number; scene: SceneName; from: number; at: number; extra: boolean; title: string; text: string; kind: string };
 
 /** Lines under the first title: topic, authors, supervisor, organisation. Empty lines are not shown. */
-export const cover: string[] = [];
+export const cover: string[] = ["Команда: Сивицкий Степан, Аристов Максим, Владимиров Артём, Никулин Марк, Корень Полина"];
 
 const art = "Художественная сцена, доли элементов из паспорта";
 const scheme = "Схема, линии из учебного справочника";
