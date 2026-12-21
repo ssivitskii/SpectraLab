@@ -49,6 +49,8 @@ const DEMO_METADATA = {
   instrument_id: "synthetic-fixture-only",
 };
 
+/** The server names what the visitor left empty "unspecified-…". */
+const given = (value: unknown) => typeof value === "string" && value && !value.startsWith("unspecified-") ? value : undefined;
 const EMPTY_METADATA = { measurement_id: "", physical_sample_id: "", family_id: "", session_id: "", instrument_id: "" };
 
 export function ShotSeries() {
@@ -526,9 +528,9 @@ export function ShotSeries() {
 
                 {activeSeries.measurement && (
                   <div className="cluster text-small text-muted">
-                    <span>Образец: <strong>{String(activeSeries.measurement.physical_sample_id ?? "—")}</strong></span>
+                    <span>Образец: <strong>{given(activeSeries.measurement.physical_sample_id) ?? "не указан"}</strong></span>
                     <span aria-hidden="true">·</span>
-                    <span>Сессия: <strong>{String(activeSeries.measurement.session_id ?? "—")}</strong></span>
+                    <span>Сессия: <strong>{given(activeSeries.measurement.session_id) ?? "не указана"}</strong></span>
                   </div>
                 )}
               </div>
@@ -753,7 +755,7 @@ export function ShotSeries() {
                         <td className="mono">
                           {item.accepted_shot_count} / {item.shot_count}
                         </td>
-                        <td>{item.physical_sample_id || item.measurement_id || "—"}</td>
+                        <td>{given(item.physical_sample_id) ?? given(item.measurement_id) ?? "не указан"}</td>
                         <td>
                           <div className="cluster">
                             <Link className="button button-small" to={`/series?series=${item.series_id}`}>
@@ -761,7 +763,7 @@ export function ShotSeries() {
                             </Link>
                             <HoldToConfirmButton
                               className="button button-small"
-                              label={`Удалить серию ${item.physical_sample_id || item.measurement_id || item.series_id}`}
+                              label={`Удалить серию ${given(item.physical_sample_id) ?? given(item.measurement_id) ?? item.series_id}`}
                               onConfirm={() => void handleDeleteSeries(item.series_id)}
                             >
                               Удалить

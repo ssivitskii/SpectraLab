@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { batchExample } from "../src/lib/realSample";
@@ -161,6 +162,26 @@ async function walk(page: Page) {
   // After a reload the result can only come from the saved answer, so that one is recorded too.
   await page.reload();
   await expect(page.getByTestId("measured-sample-note")).toContainText("SaA1");
+
+  // The files for uploading by hand, filled in as docs/local_runtime.md says: another file name or metadata is another request.
+  const example = (name: string) => fileURLToPath(new URL(`../../data/examples/${name}`, import.meta.url));
+  await page.goto("series");
+  await page.locator("#series-file-input").setInputFiles(example("limestone_series.csv"));
+  await page.getByRole("button", { name: "Анализировать серию", exact: true }).click();
+  await page.getByRole("checkbox", { name: /стенд|прибор/i }).check();
+  await page.getByRole("button", { name: "Распознать элементы", exact: true }).click();
+  await expect(page.getByText("Mg, Ca, Fe", { exact: true })).toBeVisible();
+  await diagnostics(page);
+  await page.goto("measured");
+  await page.getByLabel(/Файл спектра/).setInputFiles(example("limestone_mean.csv"));
+  await page.getByRole("button", { name: /Подставить прибор/ }).click();
+  await page.getByRole("checkbox", { name: /нанометр|нм/i }).check();
+  await page.getByLabel(/Среда измерения шкалы/).selectOption("vacuum");
+  await page.getByLabel(/Источник калибровки шкалы/).fill("ChemCam CCS");
+  await page.getByLabel(/Рассчитать SHA-256/).setInputFiles(example("limestone_series.csv"));
+  await expect(page.getByLabel(/SHA-256 источника шкалы/)).toHaveValue(/^[0-9a-f]{64}$/);
+  await page.locator("#submit-measured-analysis").click();
+  await expect(page.locator(".measured-summary")).toContainText("Mg, Ca, Fe");
 
   await page.goto("batch");
   await page.getByRole("button", { name: "Открыть пример" }).click();
