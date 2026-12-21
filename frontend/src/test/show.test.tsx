@@ -142,7 +142,7 @@ it("breaks the scale in one press, then shows the map", async () => {
   await waitFor(() => expect(screen.getByText("назвали состав верно", { exact: false })).toHaveTextContent("0 из 1"));
   expect(screen.getByText(/Сдвиг 1,0 нм/)).toBeVisible();
   await user.keyboard(" ");
-  expect(title()).toBe("Дольше всех держится регрессия по окнам линий");
+  expect(title()).toBe("Дольше всех держится регрессия по окнам");
 });
 
 it("heats the mixture from the coldest to the hottest point in one press", async () => {
