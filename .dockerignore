@@ -8,6 +8,8 @@
 .cache
 frontend/node_modules
 frontend/dist
+# Tests read reports that the image does not hold.
+frontend/src/test
 artifacts
 reports
 !reports/chemcam_assay_external_v1/summary.json

@@ -181,6 +181,8 @@ async function walk(page: Page) {
   await page.getByLabel(/Рассчитать SHA-256/).setInputFiles(example("limestone_series.csv"));
   await expect(page.getByLabel(/SHA-256 источника шкалы/)).toHaveValue(/^[0-9a-f]{64}$/);
   await page.locator("#submit-measured-analysis").click();
+  await expect(page).toHaveURL(/measured\?prediction=/);
+  await page.reload();
   await expect(page.locator(".measured-summary")).toContainText("Mg, Ca, Fe");
 
   await page.goto("batch");
