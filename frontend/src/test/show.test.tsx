@@ -6,10 +6,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import check from "../../../reports/chemcam_assay_external_v1/summary.json";
 import profile from "../../../reports/adaptation_v4/calcium-zero-20261019T190232-12a3f9cb/research_profile.json";
 import assay from "../../../reports/chemcam_assay_v4/summary.json";
+import intake from "../../../data/reference/chemcam_adaptation_intake.json";
 import cv from "../../../reports/chemcam_cv_v1/summary.json";
 import map from "../../../reports/model_stress_v1/summary.json";
+import data from "../../../reports/presentation_data_v1/summary.json";
 import { api, type PlasmaHeating, type PredictionAssembly, type StressResponse } from "../api/client";
 import { questions, stepFromAddress, steps, talkLength } from "../lib/show";
+import { bytes, scientific } from "../lib/spectraPicture";
 import { holdsUpTo, type StressMap } from "../lib/stress";
 import Show from "../pages/Show";
 
@@ -18,6 +21,9 @@ vi.mock("../lib/stressMap", () => ({ loadStressMap: async () => map }));
 vi.mock("../lib/assayReport", async () => ({
   reportUrl: "", isAnswered: (row: { v4_value: number | null }) => row.v4_value != null,
   assayReportQuery: { queryKey: ["assayExternalCheck"], queryFn: async () => check, staleTime: Infinity },
+}));
+vi.mock("../lib/presentationData", () => ({
+  presentationDataQuery: { queryKey: ["presentation-data"], queryFn: async () => data, staleTime: Infinity },
 }));
 vi.mock("../lib/sampleSpectrum", async (original) => ({
   ...await original<typeof import("../lib/sampleSpectrum")>(),
@@ -74,13 +80,52 @@ it("says only what the reports say", () => {
 });
 
 it("shows on the data slides the counts of the reports", async () => {
-  open(`/show?step=${number("Родственные образцы держим вместе")}`);
+  open(`/show?step=${number("Учим на одних образцах, проверяем на других")}`);
   const parts = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
   const count = (name: string) => Number(parts.find((text) => text?.includes(name))?.match(/\d+/)?.[0]);
   expect(count("Обучение") + count("Интервалы") + count("Оценка")).toBe(cv.standards);
   expect(count("Разовая проверка")).toBe(check.standards);
   expect(cv.spectral_points).toBe(6144);
   expect(steps.find((step) => step.scene === "unknown")?.title).toContain("6 144");
+});
+
+it("tells where the data come from as the intake records it", async () => {
+  const taken = intake.records.filter(({ status }) => status === "downloaded");
+  const days = new Set(taken.map(({ session_id: session }) => session));
+  open(`/show?step=${number("Измерения взяты из открытого архива NASA")}`);
+  const facts = screen.getByRole("list", { name: "Данные в числах" }).textContent!.replace(/\s/g, " ");
+  expect(facts).toContain(`${taken.length} образцов`);
+  expect(facts).toContain(`${days.size} день`);
+  expect(facts).toContain(`${Math.round(intake.total_downloaded_bytes / 1e6)} МБ`);
+  expect(new Set([...days].map((day) => day.split("-").at(-3)))).toEqual(new Set(["2013", "2017", "2018", "2019"]));
+  expect(steps.find(({ scene }) => scene === "source")!.kind).toContain(intake.provenance.doi);
+});
+
+it("shows one training example and all the spectra", async () => {
+  const user = userEvent.setup();
+  open(`/show?step=${number("Один пример: спектр и паспорт")}`);
+  const record = intake.records.find(({ composition_row: row }) => row.Target === data.example.name)!;
+  const passport = await screen.findByRole("list", { name: /Паспортный состав/ });
+  for (const [oxide, value] of Object.entries(data.example.composition)) expect(Number(record.composition_row[oxide as "MgO"])).toBe(value);
+  expect(within(passport).getByText("21,03%", { exact: false })).toBeVisible();
+  expect(scientific("7.5460661e+12")).toBe("7,55·10¹²");
+  await user.keyboard("{PageDown}");
+  expect(await screen.findByRole("heading", { level: 2, name: "288 расчётных спектров" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 2, name: `${cv.standards + check.standards} измерений` })).toBeVisible();
+  for (const { rows, columns } of [data.measured, data.computed]) expect(bytes(rows).length % columns).toBe(0);
+  expect(bytes(data.measured.rows).length / data.measured.columns).toBe(data.measured.names.length);
+});
+
+it("replays the training that chose the stored model", async () => {
+  const { steps: path, chosen } = data.training;
+  expect(chosen).toBe(assay.fitting.MgO.components);
+  expect(data.training.truth.length).toBe(assay.fitting.MgO.fit);
+  // The words of the slide: fewer features and more features both make the error on unseen samples larger.
+  const errors = path.map(({ rmse_held_out: error }) => error);
+  expect(errors.indexOf(Math.min(...errors)) + 1).toBe(chosen);
+  expect(path.at(-1)!.rmse_own).toBeLessThan(path[chosen - 1].rmse_own);
+  open(`/show?step=${number("Как модель учится")}`);
+  expect((await screen.findByText("Признаков в модели")).nextElementSibling).toHaveTextContent(`${chosen}`);
 });
 
 it("describes the models as they are stored", () => {
@@ -161,13 +206,14 @@ it("shows the slide that answers a question and comes back to the same answer", 
   expect(screen.queryByRole("button", { name: "К вопросам" })).toBeNull();
 });
 
-it("breaks the scale in one press, then shows the map", async () => {
+it("breaks the scale in one press and keeps the map in the reserve", async () => {
   const user = userEvent.setup();
   open(`/show?step=${number("Сломаем: шкала прибора сбилась на 1 нм")}`);
   await waitFor(() => expect(screen.getByText("назвали состав верно", { exact: false })).toHaveTextContent("0 из 1"));
   expect(screen.getByText(/Сдвиг 1,0 нм/)).toBeVisible();
-  await user.keyboard(" ");
-  expect(title()).toBe("Дольше всех держится регрессия по окнам");
+  await user.click(screen.getByRole("button", { name: "Запас" }));
+  await user.keyboard("{PageDown}".repeat(number("Дольше всех держится регрессия по окнам") - talkLength - 1));
+  expect(await screen.findByRole("cell", { name: "до 0,8 нм" })).toBeVisible();
 });
 
 it("heats the mixture from the coldest to the hottest point in one press", async () => {

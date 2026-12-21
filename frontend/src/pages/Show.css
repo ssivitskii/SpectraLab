@@ -153,10 +153,63 @@
 .show-data[data-split] h2 strong { display: block; }
 .show-dots { display: flex; flex-wrap: wrap; gap: clamp(4px, .5vw, 9px); }
 .show-dots i { width: clamp(8px, 1vw, 19px); height: clamp(8px, 1vw, 19px); border-radius: 50%; background: var(--accent); }
-.show-data [data-kind="computed"] h2 strong { color: var(--ink); }
-.show-data [data-kind="computed"] i { background: var(--subtle); animation: show-appear 400ms var(--ease-out) var(--delay) both; }
+.show-data[data-split] .show-dots i { width: clamp(9px, 1.3vw, 25px); height: clamp(9px, 1.3vw, 25px); }
 .show-data [data-last] h2 strong { color: var(--warning); }
 .show-data [data-last] i { background: var(--warning); }
+
+.show-facts strong { font-size: 1.5em; letter-spacing: -.02em; }
+
+/* One pair the model learns from: file, spectrum, certificate. */
+.show-example { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 3.4vw, 66px); align-self: center; width: 100%; max-width: 1800px; margin: 0 auto; }
+.show-example section { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; min-width: 0; animation: show-rise 600ms var(--ease-out) var(--delay) both; }
+.show-example section:not(:last-child)::after { content: "→"; position: absolute; top: 46%; left: 100%; width: clamp(28px, 3.4vw, 66px); color: var(--accent); font-size: clamp(20px, 2vw, 38px); text-align: center; }
+.show-example h2, .show-learning h2 { margin: 0; color: var(--accent); font-size: clamp(16px, 1.4vw, 28px); font-weight: 500; line-height: 1.2; }
+.show-example p { margin: 0; color: var(--muted); font-size: clamp(13px, 1.05vw, 21px); line-height: 1.35; }
+.show-example table { width: 100%; border-collapse: collapse; font-size: clamp(13px, 1.1vw, 22px); font-variant-numeric: tabular-nums; }
+.show-example :is(th, td) { padding: clamp(3px, .8vh, 12px) .6em clamp(3px, .8vh, 12px) 0; border: 0; background: none; color: var(--ink); font-weight: 400; text-align: left; white-space: nowrap; }
+.show-example thead th { border-bottom: 1px solid var(--border-strong); color: var(--subtle); font-size: .85em; white-space: normal; }
+.show-example td[colspan] { color: var(--subtle); line-height: .8; }
+.show-example svg { align-self: center; width: 100%; height: min(32vh, 24vw); border-radius: 8px; background: rgb(228 237 241 / .05); }
+.show-example path { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.show-example ul { display: grid; align-content: center; gap: clamp(8px, 1.8vh, 24px); margin: 0; padding: 0; list-style: none; font-size: clamp(16px, 1.4vw, 28px); font-variant-numeric: tabular-nums; }
+.show-example li { display: grid; grid-template-columns: 4em minmax(0, 1fr) 3.6em; align-items: center; gap: .5em; text-align: right; }
+.show-example li strong { text-align: left; }
+.show-example li span { height: .8em; border-radius: 4px; background: rgb(228 237 241 / .08); }
+.show-example li i { display: block; width: max(3px, calc(var(--part) * 100%)); height: 100%; border-radius: 4px; background: var(--ink); }
+
+.show-spectra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 60px); min-height: 0; }
+.show-spectra section { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 6px; min-height: 0; }
+.show-spectra h2 { margin: 0; font-size: clamp(17px, 1.6vw, 32px); font-weight: 500; }
+.show-spectra h2 strong { color: var(--accent); font-size: 1.5em; letter-spacing: -.03em; }
+.show-spectra p { min-height: 2.7em; margin: 0; color: var(--muted); font-size: clamp(14px, 1.1vw, 22px); line-height: 1.35; }
+
+/* The training as it goes: points come to the certificate, two errors part. */
+.show-learning { --plot: min(40vh, 27vw, 100vh - 430px); display: grid; grid-template-columns: var(--plot) minmax(0, 1fr) minmax(0, 15em); gap: clamp(24px, 3vw, 60px); align-self: center; width: 100%; max-width: 1760px; margin: 0 auto; }
+.show-learning section { min-width: 0; }
+.show-learning svg { display: block; width: 100%; height: var(--plot); margin-top: 10px; border-radius: 8px; background: rgb(228 237 241 / .05); }
+.show-learning section:nth-child(2) svg { height: calc(var(--plot) - 2em); }
+.show-learning line { stroke: var(--subtle); stroke-dasharray: 3 3; }
+.show-learning circle { fill: var(--accent); fill-opacity: .75; }
+.show-learning section:first-child circle { transition: transform 480ms var(--ease-out); }
+.show-learning path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.show-learning text { fill: var(--ink); font-size: 7px; text-anchor: middle; }
+.show-learning path[data-own] { stroke: var(--subtle); }
+.show-learning .show-axis { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--subtle); font-size: clamp(12px, .95vw, 19px); }
+.show-key { display: flex; flex-wrap: wrap; gap: .2em 1.6em; margin: .5em 0 0; font-size: clamp(14px, 1.15vw, 23px); }
+.show-key i { display: inline-block; width: 1.4em; height: 3px; margin-right: .5em; background: var(--accent); vertical-align: middle; }
+.show-key i[data-own] { background: var(--subtle); }
+.show-learning dl { display: grid; align-content: center; gap: clamp(8px, 1.6vh, 24px); margin: 0; font-size: clamp(14px, 1.1vw, 22px); }
+.show-learning dt, .show-learning dl p { margin: 0; color: var(--muted); line-height: 1.35; }
+.show-learning dd { margin: 0; font-size: 2em; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.show-computed { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)) auto; gap: clamp(8px, 1.4vh, 20px); min-height: 0; }
+.show-computed section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); align-items: center; gap: clamp(20px, 3vw, 60px); min-height: 0; animation: show-rise 600ms var(--ease-out) var(--delay) both; }
+.show-computed h2 { display: flex; align-items: center; gap: .6em; margin: 0; font-size: clamp(18px, 1.6vw, 32px); }
+.show-computed .show-number { font-size: .8em; }
+.show-computed p { margin: .3em 0 0; color: var(--muted); font-size: clamp(14px, 1.1vw, 22px); line-height: 1.35; }
+.show-computed svg { width: 100%; height: 100%; min-height: 0; border-radius: 8px; background: rgb(228 237 241 / .05); }
+.show-computed :is(line, path) { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.show-computed line { stroke-width: 3; }
 
 .show-models li { padding: clamp(16px, 1.8vw, 36px); }
 .show-models .icon { width: 1.6em; height: 1.6em; color: var(--accent); font-size: clamp(16px, 1.6vw, 32px); }
@@ -298,6 +351,15 @@
   .show-tasks, .show-models, .show-plan ol, .show-plan ul, .show-program ol, .show-program ul, .show-guards { grid-template-columns: minmax(0, 1fr); }
   .show-tasks, .show-models, .show-data, .show-plan, .show-program { align-self: start; }
   .show-data { flex-direction: column; }
+  .show-example, .show-learning, .show-spectra, .show-computed section { grid-template-columns: minmax(0, 1fr); }
+  .show-example, .show-learning { align-self: start; }
+  .show-example section:not(:last-child)::after { display: none; }
+  .show-example svg { height: 130px; }
+  .show-learning { --plot: calc(100vw - 32px); }
+  .show-learning section:nth-child(2) svg { height: auto; }
+  .show-spectra, .show-computed { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; }
+  .show-spectra section { grid-template-rows: auto auto 260px; }
+  .show-computed svg { height: 90px; }
   .show-plan ol li::after, .show-program ol li::after { display: none; }
   .show-engine, .show-training { align-self: start; }
   .show-training { width: 700px; }

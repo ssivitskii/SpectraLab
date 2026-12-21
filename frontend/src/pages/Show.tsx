@@ -2,12 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Icon, SpectrumMark } from "../components/Icon";
-import { ChoiceScene, CompositionScene, DataScene, EngineScene, ModelsScene, PlanScene, ProgramScene, QuestionsScene, ShotsScene, TasksScene, TrainingScene, TransferScene, UnknownScene, WindowScene } from "../components/DefenceScenes";
+import { ChoiceScene, CompositionScene, EngineScene, ModelsScene, PlanScene, ProgramScene, QuestionsScene, ShotsScene, SplitScene, TasksScene, TrainingScene, TransferScene, UnknownScene, WindowScene } from "../components/DefenceScenes";
+import { ComputedScene, ExampleScene, LearningScene, SourceScene, SpectraScene } from "../components/DataScenes";
 import { AssemblyScene, CheckScene, FlightScene, HeatingScene, LimitsScene, LinesScene, SampleScene, StressScene, TitleScene } from "../components/ShowScenes";
 import { assayReportQuery } from "../lib/assayReport";
 import { heatingQuery } from "../lib/heating";
 import { sampleShares, flightQuery } from "../lib/plasmaSample";
 import { atomColors } from "../lib/plasmaData";
+import { presentationDataQuery } from "../lib/presentationData";
 import { sampleSpectrumQuery } from "../lib/sampleSpectrum";
 import { chapters, chapterStart, cover, stepFromAddress, stepOf, steps, talkLength, type ShowStep } from "../lib/show";
 import { assemblyQuery, mapQuery, stressPreload } from "../lib/showQueries";
@@ -28,10 +30,15 @@ function picture({ scene, from, at }: ShowStep, caption: RefObject<HTMLDivElemen
     case "flight": return <FlightScene from={from} at={at} caption={caption} />;
     case "lines": return <LinesScene from={from} at={at} />;
     case "heating": return <HeatingScene from={from} at={at} />;
-    case "data": return <DataScene at={at} />;
+    case "source": return <SourceScene />;
+    case "example": return <ExampleScene />;
+    case "spectra": return <SpectraScene />;
+    case "split": return <SplitScene />;
+    case "computed": return <ComputedScene />;
     case "shots": return <ShotsScene at={at} />;
     case "models": return <ModelsScene />;
     case "engine": return <EngineScene />;
+    case "learning": return <LearningScene />;
     case "training": return <TrainingScene />;
     case "assembly": return <AssemblyScene from={from} at={at} />;
     case "window": return <WindowScene />;
@@ -82,7 +89,7 @@ export default function Show() {
   useEffect(() => {
     let wanted = true;
     void (async () => {
-      const queue = [sampleSpectrumQuery, flightQuery, heatingQuery, assayReportQuery, mapQuery, assemblyQuery, ...stressPreload] as Parameters<typeof client.prefetchQuery>[0][];
+      const queue = [sampleSpectrumQuery, flightQuery, presentationDataQuery, heatingQuery, assayReportQuery, mapQuery, assemblyQuery, ...stressPreload] as Parameters<typeof client.prefetchQuery>[0][];
       for (const query of queue) if (wanted) await client.prefetchQuery({ ...query, gcTime: Infinity });
     })();
     return () => { wanted = false; };

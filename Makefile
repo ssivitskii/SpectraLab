@@ -28,6 +28,10 @@ line-model-trace-benchmark:
 # Needs `make demo line-model line-model-robust` first.
 stress-map:
 	$(RUN) python scripts/benchmark_stress_map.py
+.PHONY: presentation-data
+# Pictures of all the spectra and the replayed PLS tuning for /show; needs the instrument data in data/raw.
+presentation-data:
+	$(RUN) python scripts/report_presentation_data.py
 # Every recognition model learns from the same 144 compositions, so the «Сломай модель» page compares methods, not data.
 demo:
 	$(RUN) spectralab demo --base-samples 144

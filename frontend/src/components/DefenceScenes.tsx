@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import cv from "../../../reports/chemcam_cv_v1/summary.json";
 import { assayReportQuery, isAnswered } from "../lib/assayReport";
@@ -40,7 +40,6 @@ export function TasksScene({ done = false }: { done?: boolean }) {
   );
 }
 
-const COMPUTED = 288;
 /** Standards of the composition model: what each part of the measurements is for. */
 const splits: { count: number; name: string; use: string }[] = [
   { count: 65, name: "Обучение", use: "модель подбирает веса" },
@@ -50,8 +49,13 @@ const splits: { count: number; name: string; use: string }[] = [
 ];
 const MEASURED = splits.reduce((sum, { count }) => sum + count, 0);
 
-/** One dot is one spectrum; on the second step the same measured dots fly into their parts. */
-export function DataScene({ at }: { at: number }) {
+/** One dot is one measurement: they lie together for a moment, then fly into their parts. */
+export function SplitScene() {
+  const [apart, setApart] = useState(reducedMotion);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setApart(true), 1100);
+    return () => window.clearTimeout(timer);
+  }, []);
   const box = useRef<HTMLDivElement>(null);
   const places = useRef(new Map<string, DOMRect>());
   useLayoutEffect(() => {
@@ -64,19 +68,14 @@ export function DataScene({ at }: { at: number }) {
           { duration: 900, delay: (Number(dot.dataset.dot) % 71) * 5, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "backwards" });
       return [dot.dataset.dot!, now];
     }));
-  }, [at]);
+  }, [apart]);
   const dots = (from: number, count: number) => Array.from({ length: count }, (_, index) => <i key={from + index} data-dot={from + index} />);
-  if (at === 0)
+  if (!apart)
     return (
       <div className="show-data" ref={box}>
-        <section data-kind="computed">
-          <h2><strong>{COMPUTED}</strong> расчётных спектров</h2>
-          <p>144 состава из 1–3 элементов: H, He, Na, Mg, Ca, Fe. У каждого два варианта шума и ширины линий.</p>
-          <div className="show-dots">{Array.from({ length: COMPUTED }, (_, index) => <i key={index} style={delay(index, 3)} />)}</div>
-        </section>
         <section>
           <h2><strong>{MEASURED}</strong> измерений</h2>
-          <p>Стандарты с известным составом: SiO₂, TiO₂, Al₂O₃, FeO(T), MgO, CaO и другие оксиды.</p>
+          <p>Каждая точка — один образец</p>
           <div className="show-dots">{dots(0, MEASURED)}</div>
         </section>
       </div>

@@ -15,6 +15,7 @@ reports
 !reports/chemcam_assay_external_v1/summary.json
 !reports/chemcam_cv_v1/summary.json
 !reports/model_stress_v1/summary.json
+!reports/presentation_data_v1/summary.json
 data/cache
 data/processed
 **/__pycache__
