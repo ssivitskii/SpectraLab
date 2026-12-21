@@ -106,15 +106,15 @@ it("describes the models as they are stored", () => {
   expect(table).toContain(`${weights} — веса, ${calibration} — интервалы, ${evaluation} — оценка`);
 });
 
-it("fits the talk in five to seven minutes and keeps the rest for questions", () => {
-  expect(talkLength).toBeLessThanOrEqual(22);
+it("fits the talk in five minutes and keeps the rest for questions", () => {
   expect(steps.slice(0, talkLength).every((step) => !step.extra)).toBe(true);
   expect(steps[talkLength - 1].scene).toBe("questions");
-  // Read aloud at 120 words a minute; symbols and units a speaker would stumble on stay in the line below.
+  // Read aloud calmly, 110 words a minute, with two seconds for every press of the remote.
+  // Symbols and units a speaker would stumble on stay in the line below.
   const speech = steps.slice(0, talkLength).map((step) => step.text);
-  const minutes = speech.join(" ").split(/\s+/).filter((word) => /[а-яёa-z0-9]/i.test(word)).length / 120;
-  expect(minutes).toBeGreaterThan(5);
-  expect(minutes).toBeLessThan(6.5);
+  const minutes = speech.join(" ").split(/\s+/).filter((word) => /[а-яёa-z0-9]/i.test(word)).length / 110 + (talkLength - 1) * 2 / 60;
+  expect(minutes).toBeGreaterThan(4.75);
+  expect(minutes).toBeLessThanOrEqual(5.1);
   for (const text of speech) expect(text).not.toMatch(/[₀-₉⁺→±−%°()]|п\.п\.| нм| K\b|PLS/);
   for (const { question, slide } of questions) if (slide) expect(steps.some((step) => step.scene === slide[0] && step.at === (slide[1] ?? 0)), question).toBe(true);
 });
@@ -199,11 +199,11 @@ it("goes on when a scene cannot be loaded, and Esc closes the talk", async () =>
   expect(await screen.findByText("Нет спектра образца")).toBeVisible();
   await user.keyboard("{PageDown}{PageDown}");
   expect(await screen.findByText("Нет файла образца")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Модели" }));
-  await user.keyboard("{PageDown}{PageDown}");
-  expect(await screen.findByText("Сервер не отвечает")).toBeVisible();
-  await user.keyboard("{PageDown}{PageDown}{PageDown}{PageDown}");
+  await user.click(screen.getByRole("button", { name: "Проверка" }));
   expect(await screen.findByRole("list", { name: /Состав образца SaA1/ })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Запас" }));
+  await user.keyboard("{PageDown}".repeat(number("Модель складывает спектр из шаблонов") - talkLength - 1));
+  expect(await screen.findByText("Сервер не отвечает")).toBeVisible();
   fireEvent.keyDown(window, { key: "Escape", repeat: true });
   expect(screen.getByTestId("address")).toHaveTextContent("/show");
   await user.keyboard("{Escape}");
