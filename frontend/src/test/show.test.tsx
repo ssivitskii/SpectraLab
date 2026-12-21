@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import check from "../../../reports/chemcam_assay_external_v1/summary.json";
+import profile from "../../../reports/adaptation_v4/calcium-zero-20261019T190232-12a3f9cb/research_profile.json";
+import assay from "../../../reports/chemcam_assay_v4/summary.json";
 import cv from "../../../reports/chemcam_cv_v1/summary.json";
 import map from "../../../reports/model_stress_v1/summary.json";
 import { api, type PlasmaHeating, type PredictionAssembly, type StressResponse } from "../api/client";
@@ -81,8 +83,31 @@ it("shows on the data slides the counts of the reports", async () => {
   expect(steps.find((step) => step.scene === "unknown")?.title).toContain("6 144");
 });
 
+it("describes the models as they are stored", () => {
+  open(`/show?step=${number("Что у моделей под капотом")}`);
+  const row = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("li")!.textContent!.replace(/\s/g, "");
+  const { states, plan, C } = profile.original_v3_profile;
+  const sizes = [states.Na, states.Mg, states.Fe].map((state) => state.coef.length).concat(profile.members[0].state.mean.length);
+  const measured = row("Элементы в измерениях");
+  expect(measured).toContain(String(plan.grid_nm.points));
+  expect(measured).toContain(`${Math.min(...sizes)}–${Math.max(...sizes)}признака`);
+  expect(measured).toContain(`${profile.members.length}SVM`);
+  const { SiO2, Al2O3, MgO } = assay.fitting;
+  const components = [SiO2, Al2O3, MgO].map((oxide) => oxide.components);
+  expect(row("Содержание оксидов")).toContain(`${components.join(",")}компонент`);
+
+  open(`/show?step=${number("Как модели обучали и настраивали")}`);
+  const table = screen.getByRole("table").textContent!;
+  const { fit, calibrate, tune } = profile.original_v3_profile.provenance.partition;
+  expect(table).toContain(`${fit.physical_ids.length} материалов — веса, ${calibrate.physical_ids.length} — калибровка, ${tune.physical_ids.length} — пороги`);
+  expect(profile.members.every(({ state }) => state.learner === "rbf" && state.C === 10 && Math.abs(state.gamma - 0.1 / 84) < 1e-12)).toBe(true);
+  expect(C).toBe(1);
+  const { fit: weights, calibration, evaluation } = assay.split_counts;
+  expect(table).toContain(`${weights} — веса, ${calibration} — интервалы, ${evaluation} — оценка`);
+});
+
 it("fits the talk in five to seven minutes and keeps the rest for questions", () => {
-  expect(talkLength).toBeLessThanOrEqual(20);
+  expect(talkLength).toBeLessThanOrEqual(22);
   expect(steps.slice(0, talkLength).every((step) => !step.extra)).toBe(true);
   expect(steps[talkLength - 1].scene).toBe("questions");
   // Read aloud at 120 words a minute; symbols and units a speaker would stumble on stay in the line below.
@@ -175,7 +200,7 @@ it("goes on when a scene cannot be loaded, and Esc closes the talk", async () =>
   await user.keyboard("{PageDown}{PageDown}");
   expect(await screen.findByText("Нет файла образца")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Модели" }));
-  await user.keyboard("{PageDown}");
+  await user.keyboard("{PageDown}{PageDown}");
   expect(await screen.findByText("Сервер не отвечает")).toBeVisible();
   await user.keyboard("{PageDown}{PageDown}{PageDown}{PageDown}");
   expect(await screen.findByRole("list", { name: /Состав образца SaA1/ })).toBeVisible();

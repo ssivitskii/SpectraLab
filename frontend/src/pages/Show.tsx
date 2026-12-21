@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Icon, SpectrumMark } from "../components/Icon";
-import { ChoiceScene, CompositionScene, DataScene, ModelsScene, PlanScene, ProgramScene, QuestionsScene, ShotsScene, TasksScene, TransferScene, UnknownScene, WindowScene } from "../components/DefenceScenes";
+import { ChoiceScene, CompositionScene, DataScene, EngineScene, ModelsScene, PlanScene, ProgramScene, QuestionsScene, ShotsScene, TasksScene, TrainingScene, TransferScene, UnknownScene, WindowScene } from "../components/DefenceScenes";
 import { AssemblyScene, CheckScene, FlightScene, HeatingScene, LimitsScene, LinesScene, SampleScene, StressScene, TitleScene } from "../components/ShowScenes";
 import { assayReportQuery } from "../lib/assayReport";
 import { heatingQuery } from "../lib/heating";
@@ -31,6 +31,8 @@ function picture({ scene, from, at }: ShowStep, caption: RefObject<HTMLDivElemen
     case "data": return <DataScene at={at} />;
     case "shots": return <ShotsScene at={at} />;
     case "models": return <ModelsScene />;
+    case "engine": return <EngineScene />;
+    case "training": return <TrainingScene />;
     case "assembly": return <AssemblyScene from={from} at={at} />;
     case "window": return <WindowScene />;
     case "stress": return <StressScene at={at} />;

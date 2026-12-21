@@ -122,15 +122,77 @@ const models: { icon: IconName; title: string; chips: string[]; rows: [string, s
 export function ModelsScene() {
   return (
     <ul className="show-models">
-      {models.map(({ icon, title, chips, rows }, index) => (
+      {models.map(({ icon, title, chips: names, rows }, index) => (
         <li key={title} style={delay(index, 220)}>
           <Icon name={icon} size={34} />
           <h2>{title}</h2>
-          <p className="show-chips">{chips.map((chip) => <span key={chip} style={{ "--chip": elementColor(chip) } as CSSProperties}>{chip}</span>)}</p>
+          {chips(names)}
           <dl>{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** What each algorithm does with its features, as a small drawing. */
+const sketches = {
+  sigmoid: <><path d="M4 40H76" data-axis /><path d="M4 38C34 38 36 34 40 22S48 6 76 6" /></>,
+  kernel: <><path d="M40 6C60 4 66 18 58 30S30 42 22 32 20 8 40 6Z" />{[[36, 16], [44, 24], [34, 27], [49, 15]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.6" />)}{[[8, 10], [12, 38], [70, 8], [72, 34]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.6" data-other />)}</>,
+  components: <>{[4, 13, 22, 31, 40].flatMap((y) => [12, 32].map((to) => <path key={`${y}-${to}`} d={`M8 ${y}L42 ${to}`} data-axis />))}<path d="M42 12L74 22M42 32L74 22" />{[4, 13, 22, 31, 40].map((y) => <circle key={y} cx="8" cy={y} r="2.4" data-other />)}{[[42, 12], [42, 32], [74, 22]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3.4" />)}</>,
+  line: <><path d="M4 38L76 8" />{[[12, 30], [24, 34], [36, 20], [48, 24], [60, 11], [70, 14]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.6" data-other />)}</>,
+};
+type Engine = { sketch: keyof typeof sketches; name: string; formula: string; chips: string[] };
+const engines: { title: string; input: string; features: [string, string]; algorithms: Engine[]; answer: string }[] = [
+  { title: "Элементы в учебных спектрах", input: "9 001", features: ["174 признака", "29 линий × 3 окна × 2 числа"], answer: "Есть или нет, порог у каждого элемента свой", algorithms: [
+    { sketch: "sigmoid", name: "Логистическая регрессия", formula: "w·x + b > порог", chips: ["H", "He", "Na", "Mg", "Ca", "Fe"] },
+  ] },
+  { title: "Элементы в измерениях", input: "6 601", features: ["59–84 признака", "линия над фоном и над шумом"], answer: "Оценка от 0 до 1 и свой порог", algorithms: [
+    { sketch: "sigmoid", name: "Логистическая регрессия", formula: "σ(w·x + b)", chips: ["Na", "Mg", "Fe"] },
+    { sketch: "kernel", name: "4 SVM, ядро RBF", formula: "среднее 4 ответов", chips: ["Ca"] },
+  ] },
+  { title: "Содержание оксидов", input: "6 144", features: ["Спектр или линии", "весь спектр для PLS, 2–5 линий для регрессии"], answer: "Проценты и интервал 95% или отказ", algorithms: [
+    { sketch: "components", name: "PLS", formula: "5, 13, 8 компонент", chips: ["SiO₂", "Al₂O₃", "MgO"] },
+    { sketch: "line", name: "Гребневая регрессия", formula: "w·x + b", chips: ["FeO(T)", "CaO", "TiO₂"] },
+  ] },
+];
+const chips = (names: string[]) => <span className="show-chips">{names.map((chip) => <span key={chip} style={{ "--chip": elementColor(chip) } as CSSProperties}>{chip}</span>)}</span>;
+
+/** From the numbers of the instrument to the answer: one row for each kind of model. */
+export function EngineScene() {
+  return (
+    <ul className="show-engine">
+      {engines.map(({ title, input, features, algorithms, answer }, row) => (
+        <li key={title}>
+          <header style={delay(row * 3)}><h2>{title}</h2><p><strong>{input}</strong> чисел спектра</p></header>
+          <p style={delay(row * 3 + 1)}><strong>{features[0]}</strong> {features[1]}</p>
+          <div style={delay(row * 3 + 2)}>
+            {algorithms.map(({ sketch, name, formula, chips: names }) => (
+              <section key={name}>
+                <svg viewBox="0 0 80 44" aria-hidden="true">{sketches[sketch]}</svg>
+                <div><h3>{name}</h3><p><code>{formula}</code>{chips(names)}</p></div>
+              </section>
+            ))}
+          </div>
+          <p style={delay(row * 3 + 3)}>{answer}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const training: [string, string, string, string][] = [
+  ["Алгоритм", "Логистическая регрессия по окнам", "Логистическая регрессия, для кальция SVM", "PLS и гребневая регрессия"],
+  ["Деление данных", "60 / 20 / 20% составов", "120 материалов — веса, 35 — калибровка, 44 — пороги", "65 — веса, 39 — интервалы, 23 — оценка"],
+  ["Настройки", "C = 1, признаки приведены к одному масштабу", "C = 1; для кальция C = 10, γ = 0,1/84", "α = 1; у PLS 5, 13 и 8 компонент"],
+  ["Как выбраны", "Заданы заранее", "Для кальция сравнили 45 вариантов на группах вне обучения", "Число компонент — проверкой по группам внутри обучения"],
+  ["Порог или интервал", "Лучшая F1 на отдельной части", "Калибровка Платта, порог на образцах вне обучения", "По ошибкам на отдельной части, метод split conformal"],
+];
+export function TrainingScene() {
+  return (
+    <table className="show-training">
+      <thead><tr><td />{engines.map(({ title }) => <th key={title} scope="col">{title}</th>)}</tr></thead>
+      <tbody>{training.map(([name, ...values], index) => <tr key={name} style={delay(index)}><th scope="row">{name}</th>{values.map((value, column) => <td key={column}>{value}</td>)}</tr>)}</tbody>
+    </table>
   );
 }
 
