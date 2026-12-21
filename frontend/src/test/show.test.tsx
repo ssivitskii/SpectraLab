@@ -85,6 +85,12 @@ it("fits the talk in five to seven minutes and keeps the rest for questions", ()
   expect(talkLength).toBeLessThanOrEqual(20);
   expect(steps.slice(0, talkLength).every((step) => !step.extra)).toBe(true);
   expect(steps[talkLength - 1].scene).toBe("questions");
+  // Read aloud at 120 words a minute; symbols and units a speaker would stumble on stay in the line below.
+  const speech = steps.slice(0, talkLength).map((step) => step.text);
+  const minutes = speech.join(" ").split(/\s+/).filter((word) => /[а-яёa-z0-9]/i.test(word)).length / 120;
+  expect(minutes).toBeGreaterThan(5);
+  expect(minutes).toBeLessThan(6.5);
+  for (const text of speech) expect(text).not.toMatch(/[₀-₉⁺→±−%°()]|п\.п\.| нм| K\b|PLS/);
   for (const { question, slide } of questions) if (slide) expect(steps.some((step) => step.scene === slide[0] && step.at === (slide[1] ?? 0)), question).toBe(true);
 });
 
@@ -147,7 +153,7 @@ it("heats the mixture from the coldest to the hottest point in one press", async
 });
 
 it("puts the certified values next to the estimates of the real sample", async () => {
-  open(`/show?step=${number("Настоящий образец SaA1 и его паспорт")}`);
+  open(`/show?step=${number("Открываем паспорт нашего образца")}`);
   const list = await screen.findByRole("list", { name: /Состав образца SaA1/ });
   expect(within(list).getByText("49,1%", { exact: false })).toBeVisible();
   expect(within(list).getByText("46,0%", { exact: false })).toBeVisible();

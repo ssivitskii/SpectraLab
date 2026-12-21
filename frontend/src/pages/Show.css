@@ -27,7 +27,8 @@
 .show-caption { z-index: 1; padding: 14px 32px 18px; pointer-events: none; }
 .show-caption > div { width: fit-content; min-height: 5.2em; animation: show-rise 600ms var(--ease-out) both; }
 .show-caption h1 { margin: 0; max-width: 24em; font-size: clamp(28px, 3.5vw, 68px); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
-.show-caption p { margin: .5em 0 0; max-width: 62em; color: var(--muted); font-size: clamp(16px, 1.55vw, 30px); line-height: 1.4; }
+/* The speaker reads this aloud from the screen: bright words and lines short enough not to lose the place. */
+.show-caption p { margin: .5em 0 0; max-width: 54em; color: color-mix(in srgb, var(--ink) 78%, var(--muted)); font-size: clamp(16px, 1.6vw, 31px); line-height: 1.42; text-wrap: pretty; }
 .show .flight-legend { font-size: inherit; }
 .show[data-scene="title"] .show-caption h1 { font-size: clamp(38px, 6vw, 116px); }
 
@@ -101,7 +102,8 @@
 .show-stress .stress-verdict { font-size: clamp(13px, 1vw, 19px); }
 .show-stress .stress-chips > span { font-size: clamp(15px, 1.25vw, 24px); }
 .show-stress .stress-why { display: none; }
-.show-stress [data-state="absent"] .stress-why { display: block; overflow-wrap: anywhere; }
+/* Only the command: the description would push the spectrum off the slide. */
+.show-stress [data-state="absent"] header + .stress-why { display: block; margin: 0; overflow-wrap: anywhere; }
 
 .show-strengths { align-self: center; width: 100%; max-width: 1640px; margin: 0 auto; border-collapse: collapse; font-size: clamp(16px, 1.5vw, 30px); font-variant-numeric: tabular-nums; }
 .show-strengths :is(th, td) { padding: clamp(6px, 1.5vh, 20px) 18px clamp(6px, 1.5vh, 20px) 0; border: 0; background: none; font-weight: 400; text-align: left; white-space: nowrap; }
